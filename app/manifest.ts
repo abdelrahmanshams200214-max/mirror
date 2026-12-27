@@ -12,6 +12,12 @@ export default function manifest(): MetadataRoute.Manifest {
     orientation: 'portrait-primary',
     lang: 'ar',
     dir: 'rtl',
-    icons: [],
+    icons: [
+      {
+        src: '/icon.svg',
+        sizes: 'any',
+        type: 'image/svg+xml',
+      },
+    ],
   };
 }

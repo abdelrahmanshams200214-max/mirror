@@ -1,0 +1,79 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #0a0d11;
+  --card: #12171f;
+  --card2: #0f141a;
+  --line: #1e2631;
+  --txt: #e9eff7;
+  --mut: #94a1b1;
+  --dim: #7b8798;
+  --acc: #4cc98d;
+  --acc-fg: #0a0d11;
+  --amber: #d8a94e;
+  --amber-fg: #0a0d11;
+  --font-ar: "Noto Sans Arabic Variable", "Noto Sans Arabic", system-ui, sans-serif;
+  --font-en: "Inter Variable", "Inter", system-ui, sans-serif;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-card2: var(--card2);
+  --color-line: var(--line);
+  --color-txt: var(--txt);
+  --color-mut: var(--mut);
+  --color-dim: var(--dim);
+  --color-acc: var(--acc);
+  --color-acc-fg: var(--acc-fg);
+  --color-amber: var(--amber);
+  --color-amber-fg: var(--amber-fg);
+}
+
+html {
+  background-color: var(--bg);
+  color: var(--txt);
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+}
+
+html[lang="ar"],
+html[dir="rtl"] {
+  font-family: var(--font-ar);
+  line-height: 1.7;
+}
+
+html[lang="en"],
+html[dir="ltr"] {
+  font-family: var(--font-en);
+  line-height: 1.55;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background-color: var(--bg);
+  color: var(--txt);
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-inline-start: env(safe-area-inset-left, 0px);
+  padding-inline-end: env(safe-area-inset-right, 0px);
+  overflow-x: clip;
+}
+
+.num-iso {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

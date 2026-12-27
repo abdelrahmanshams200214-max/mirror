@@ -1,0 +1,43 @@
+{
+  "app": {
+    "name": "Mirror",
+    "fullName": "Mirror — Goal & Habit Commitment",
+    "tagline": "What I want, what I did, and where I stand.",
+    "principle": "A mirror, not an advisor"
+  },
+  "nav": {
+    "today": "Today",
+    "goals": "Goals",
+    "period": "Period",
+    "habits": "Habits",
+    "progress": "Progress",
+    "settings": "Settings"
+  },
+  "common": {
+    "switchLanguage": "العربية",
+    "switchLanguageLabel": "Switch to Arabic",
+    "retry": "Try again",
+    "backHome": "Back to home",
+    "loading": "Loading...",
+    "offline": "Working offline; your records stay stored locally."
+  },
+  "foundation": {
+    "badge": "Foundation Phase",
+    "heading": "Mirror — Daily Commitment Ledger",
+    "summary": "An honest record of what you committed to and what you logged, in Arabic and English, with zero judgment.",
+    "directionLabel": "Layout direction",
+    "directionValue": "Left to right (LTR)",
+    "storageLabel": "Local storage",
+    "storageValue": "Offline-first on your device",
+    "numericsLabel": "Numeric display",
+    "numericsNote": "Consistent Latin numerals with tabular alignment",
+    "tabsTitle": "Five core destinations",
+    "phaseNote": "Pure calculation engine, database schema, and local storage verified in Phase 1."
+  },
+  "error": {
+    "title": "Unable to display this page",
+    "description": "An unexpected interruption occurred while loading. Your local records were not touched.",
+    "notFoundTitle": "Page not found",
+    "notFoundDescription": "The requested path is not available in this application."
+  }
+}

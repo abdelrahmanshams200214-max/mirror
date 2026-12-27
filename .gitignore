@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Next.js & build artifacts
+.next/
+out/
+dist/
+build/
+next-env.d.ts
+*.tsbuildinfo
+
+# Testing & coverage
+coverage/
+playwright-report/
+test-results/
+
+# Environment & secrets (keep .env.example tracked)
+.env
+.env.*
+!.env.example
+
+# Deployment & OS metadata
+.vercel/
+.DS_Store
+Thumbs.db
+
+# Legacy prototype kept locally only (excluded from public repo per ADR-17)
+docs/legacy-mvp/

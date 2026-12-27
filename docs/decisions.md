@@ -1,0 +1,144 @@
+# سجل القرارات المعمارية — مرآة (Mirror ADR)
+
+**التاريخ:** 27 ديسمبر 2026  
+**المرجع الملزم:** `docs/spec-ar-v1.15.md`  
+**المرجع التنفيذي السابق:** `docs/antigravity-handoff-v2.6.md`  
+**النموذج المرجعي للسلوك:** `docs/legacy-mvp/habits-11h.html`
+
+يوثّق هذا الملف جميع القرارات التي حسمت التعارضات والثغرات التقنية المكتشفة قبل بدء البناء الإنتاجي، ويُعدّ ملزمًا لكل مراحل التنفيذ.
+
+---
+
+## ADR-01: مقام هدف المراحل عند إلغاء مرحلة
+* **المشكلة:** وُجدت 3 صيغ مختلفة بين `§4.3`/`sync_stage_total` (إخراج كل ملغاة)، و`§10.9` (التفريق بين النشطة والمكتملة)، و`habits-11h`/`handoff §9.1` (إبقاء كل ملغاة).
+* **القرار:** اعتماد قاعدة `§10.9` الدقيقة في كل من `lib/calc/stages.ts` ومُشغّل SQL `sync_stage_total()`:
+  * إلغاء مرحلة **نشطة لم تكتمل قط (`completed_on IS NULL`)** ← تخرج من البسط والمقام معًا.
+  * إلغاء مرحلة **كانت مكتملة ثم أُلغيت (`completed_on IS NOT NULL`)** ← تخرج من البسط وتبقى في المقام (`4` مراحل: `1` مكتملة + `1` مكتملة ثم ملغاة + `2` نشطتان = `1/4 = 25%`).
+  * عند انعدام أي مرحلة محسوبة (`T = 0`) لا قسمة على صفر، وتُعرض رسالة «لا مراحل محسوبة».
+* **الأثر في SQL:**
+  ```sql
+  status IN ('active', 'done') OR (status = 'cancelled' AND completed_on IS NOT NULL)
+  ```
+
+## ADR-02: ملاحظات اليوم المستقلة عند استيراد `v11`
+* **المشكلة:** تعارض داخل `handoff v2.6` بين رفض ملاحظة يوم بلا علامة (`§4.3 و`) وبين إنشاء علامة لها (`§8 المهمة 9`).
+* **القرار:** حفظ بيانات المستخدم أولوية (`§1.3`). أي `notes[date]` في ملف `v11` بلا سبب/راحة مقابلة يُنشأ لها تلقائيًا صف `day_marks` بقيم `kind = 'justified'`, `reason = 'none'`, `note = ...` مع توثيق كل تاريخ صراحةً في **تقرير الترحيل**. كما أن `reason = 'other'` بلا ملاحظة مقبول تمامًا وفق `v1.15 §3.5`.
+
+## ADR-03: الترقية إلى Next.js 16.5.3 + React 19 + الحزم الحديثة
+* **المشكلة:** ملف التسليم حدّد Next.js 15، بينما بتاريخ 27 ديسمبر 2026 الإصدار النشط LTS هو `16.5.3` و`15.x` في وضع الصيانة فقط.
+* **القرار:** اعتماد `next@16.5.3`, `react@19`, `tailwindcss@4.3.5`, `next-intl@4.17.5`, `dexie@4.4.7`, `@supabase/supabase-js@2.121.0`, `@supabase/ssr@0.12.7`, `zod`, `vitest`, `@playwright/test`. والخطوط تُدمج محليًا (`@fontsource-variable/noto-sans-arabic` + `@fontsource-variable/inter` أو `next/font/local`) بصفر طلبات خطوط خارجية وقت التشغيل.
+
+## ADR-04: مؤشّر سحب المزامنة بترقيم خادمي صارم (`sync_seq`)
+* **المشكلة:** استخدام `updated_at > cursor LIMIT 500` يفشل لسببين: (1) 5 جداول في `0001_schema.sql` لا تملك عمود `updated_at`، (2) عند إدراج >500 صف في معاملة Postgres واحدة تتساوى قيمة `now()` فتُسقط الدفعة التالية الصفوف المتبقية.
+* **القرار:** إنشاء تسلسل خادمي عالمي `public.global_sync_seq`، وإضافة عمود `sync_seq bigint not null default nextval('public.global_sync_seq')` + `server_updated_at timestamptz not null default now()` إلى **كل الجداول الـ23**، مع مُشغّل `BEFORE INSERT OR UPDATE` يحدّثهما معًا، وفهرس `(user_id, sync_seq)` (و`(id, sync_seq)` على `profiles`). السحب يصبح: `WHERE sync_seq > cursor ORDER BY sync_seq ASC LIMIT 500` — صفر فقدان عند تساوي التوقيت.
+
+## ADR-05: إصلاح مُشغّلات الحماية الخمسة في `0002_guards.sql`
+1. **`check_link()`:** السماح دائمًا بعملية فكّ الربط (`UPDATE` الذي يعدّل `to_date` فقط مع `to_date >= from_date`) حتى لو كان الهدف أُرشف لاحقًا أو كان `from_date < first_log`.
+2. **`freeze_week()`:** السماح بالكتابة الأولى (`INSERT`)؛ وعند `UPDATE` لأسبوع مغلق: إن كانت القيم المجمّدة مطابقة لما هو محفوظ (إعادة إرسال آمنة من `outbox`) يُعيد `OLD` بدون خطأ، وإن اختلفت يرفض بخطأ `week_already_frozen`.
+3. **`prevent_hard_delete()`:** فحص `action_goal_links` و`child_goals` بالإضافة إلى `actions.goal_id` و`stage_items` قبل السماح بحذف هدف، وحماية `negative_habits` من الحذف النهائي عند وجود أي واقعة (مع سماح استثنائي محكوم بمتغير جلسة `app.allow_account_reset = 'on'` داخل دالة `reset_user_data` بعد التصدير الإلزامي).
+4. **`assert_same_owner()`:** توسيع الفحص ليشمل `goals.period_id` و`periods.main_goal_id` و`timer_sessions.log_id`.
+5. **توحيد طول الوحدة (`unit`):** `check (char_length(unit) between 1 and 24)` مطابقًا لـ `spec-ar-v1.15 §3.2/§3.3`، مع تحويل وحدة أهداف المراحل الفارغة عند الاستيراد من `v11` إلى `"مرحلة"` (أو `"stage"` حسب لغة الملف).
+
+## ADR-06: المعاملة الذرّية للاستيراد والرفع الأولي (`0005_atomic_sync_and_import_rpcs.sql`)
+* **القرار:** تنفيذ استيراد `v10/v11` والرفع الأولي من الجهاز إلى السحابة عبر دوال Postgres RPC (`import_user_snapshot`, `upload_local_snapshot`) داخل معاملة SQL ذرّية واحدة — إما نجاح 100% أو تراجع كامل بلا بقايا.
+
+## ADR-07: تصحيح الفروق الستة التي ظهرت في `habits-11h` مقابل `spec-ar-v1.15`
+1. **الفعل المستقل من اليوم الأول (`§6`, `§10.20`):** السماح بإنشاء فعل مستقل بدون أي هدف موجود مسبقًا.
+2. **الأسباب الخمسة في `isJustified` والعوائق (`§3.5`, `§8.4`):** كل من `travel`, `illness`, `busy`, `other`, `none` تُعدّ أيامًا مبرّرة في الانتظام والسلسلة، وتظهر جميعها في شاشة العوائق (بما فيها `other`).
+3. **الفترة تنظيمية فقط (`§3.1`, `§10.1`):** نسبة الهدف لا تُقصّ بتاريخ بداية/نهاية فترته، بل تُحسب من فترات الربط `action_goal_links` فقط.
+4. **مدى وزن الفعل (`§3.3`, `§7.6`):** `points_weight` يقبل `0..100` (`0` مسموح لفعل يخدم نسبة الهدف فقط بلا نقاط).
+5. **جدول الـ8 أسابيع (`§5.4`):** عمود النقاط يعرض نقاط الأفعال **قبل الخصم**، وعمود النسبة يعرض النسبة **الصافية بعد الخصم**، و`Calc.points.pct` يحسب الصافي.
+6. **تراجع السلبيات وتغطية التسجيل (`§12.3`, `§12.6`):** ضغطة «وقعت»/«لم تقع» توفّر شريط تراجع 10 ثوانٍ، والسلسلة النظيفة تعرض معها تغطية التسجيل («سجّلت قرارك في X من Y يومًا»).
+
+## ADR-08: ترتيب أولويات شاشة اليوم وإخفاء الخانات الصفرية
+* **القرار:** الالتزام الصارم بترتيب `spec-ar-v1.15 §5.1`:
+  1. رأس اليوم (التاريخ المحلي + أسهم التنقل + زر سبب التعطّل).
+  2. شريط أرقام مضغوط (يُخفي أي خانة سلسلة لا يملك المستخدم أفعالًا من نوعها؛ لا `0` لخانات غير مستخدمة).
+  3. قائمة «عادات اليوم» بضغطة واحدة فوق الطيّ (`Above the Fold`)، تليها «غير متاحة اليوم» (مطوية) ثم «سلبيات اليوم» (مخفية إن كانت فارغة).
+
+## ADR-09: التسليم المتدرج على 4 إصدارات مكتملة (المنهجية أ)
+* نبني البنية التحتية والقاعدة الـ23 وطبقة `lib/calc` كاملة في المرحلة 1، ثم نُطلق على 4 محطات متكاملة بحيث لا يرى المستخدم أي تبويب ناقص أو معطّل:
+  * **Phase 1:** التأسيس + مستودع GitHub العام `mirror` + هجرات Supabase `0001..0005` + `lib/calc` + `doc.test.ts` + طبقة Dexie/Outbox.
+  * **v1.0 (Core Local):** اليوم + الأهداف + الفترة + العادات + الإعدادات + أول استخدام + JSON تصدير/استيراد (4 تبويبات مكتملة، تبويب «التقدّم» يُفعّل في v1.2).
+  * **v1.1 (Cloud & Migration):** المصادقة برابط بريد + الرفع الذرّي + المزامنة بـ`sync_seq` + `log_correction` + مستورد `v10/v11` مع تقرير التحقق (جاهز للاستخدام اليومي متعدد الأجهزة والاختبار الميداني).
+  * **v1.2 (Progress & Negatives):** تفعيل التبويب الخامس «التقدّم» + اللقطات المجمّدة + جدول 8 أسابيع + الانتظام + السلاسل الثلاث + خريطة الأيام (عناوين الشهور: `>30` أسبوعًا كل شهرين، `>60` كل ثلاثة) + شاشة العوائق + واجهة العادات السلبية.
+  * **v1.3 (Advanced & Launch):** المؤقّت الزمني (ساعة/دقيقة) + سؤال التعثّر + القوالب الشخصية + CSV مع BOM + مراجعة WCAG 2.2 AA وRTL/LTR والأداء والنشر الإنتاجي.
+
+## ADR-10: هيكل المسارات والتبويبات الخمسة
+* إثبات مسار التبويب الرابع المفقود من شجرة `handoff §2.7`: `/[locale]/(app)/habits` مع مساراته الفرعية، واعتماد النماذج كصفحات كاملة (`§5.7` — لا نموذج فوق نموذج) والإعدادات كورقة من الرأس (`§5`).
+
+
+## ADR-11: تخزين غلاف التطبيق (PWA Service Worker App Shell)
+* **المشكلة:** `Dexie (IndexedDB)` يحفظ البيانات محليًا، لكنه لا يمنع شاشة «لا يوجد إنترنت» عند فتح أيقونة PWA أوفلاين ما لم يُخزَّن غلاف التطبيق (HTML/JS/CSS والخطوط المحلية) عبر Service Worker.
+* **القرار:** تثبيت استراتيجية Service Worker (عبر `Serwist` أو SW خفيف مضبوط) لتخزين غلاف التطبيق والخطوط المحلية في **الإصدار v1.0 (البرومبت #2)**، مع **استثناء صريح وحازم** لمسارات `/auth/*` وكل طلبات `*.supabase.co` من الكاش، وتوثيق هذا القرار في `docs/DEPLOY.md` مع اختبار إلزامي لفتح التطبيق وإعادة تحميله في وضع `Offline`.
+
+## ADR-12: تحصين دوال المعاملة الذرّية (`0005`) وعدم التكرار الخادمي لـ `log_correction`
+* **تحصين دوال `0005_atomic_sync_and_import_rpcs.sql`:**
+  1. ضبط `import_user_snapshot`, `upload_local_snapshot`, و`reset_user_data` بصلاحية `SECURITY INVOKER SET search_path = public` مع `REVOKE ALL FROM PUBLIC, anon` و`GRANT EXECUTE TO authenticated` فقط، وفحص إلزامي في السطر الأول: `IF auth.uid() IS NULL THEN RAISE EXCEPTION 'unauthenticated' USING ERRCODE = '42501'; END IF;`.
+  2. فرض سقف خادمي صلب قبل أي كتابة: `octet_length(p_payload::text) <= 10485760` (10MB) + سقف إجمالي للصفوف `<= 50000`.
+  3. تجاهل أي قيم `user_id` أو `sync_seq` أو `server_updated_at` قادمة داخل `p_payload` وفرض `auth.uid()` صراحةً في كل `INSERT`.
+  4. في وضع `p_mode = 'replace'` داخل `import_user_snapshot`: تنفيذ `PERFORM set_config('app.allow_account_reset', 'on', true);` بعد التحقق من `auth.uid()` وقصر `DELETE` حصريًا على `WHERE user_id = auth.uid()` بترتيب عكسي ثم الإدراج الذرّي (وبنفس المعاملة لحل التبعية الدائرية `periods.main_goal_id ↔ goals.period_id`: إدراج `periods` بـ`main_goal_id = NULL` ← إدراج `goals` ← تحديث `periods.main_goal_id`).
+* **عدم التكرار الخادمي (`Idempotency`) في `log_correction`:**
+  * إضافة عمود `client_mutation_id uuid` إلى جدول `logs` في `0001_schema.sql` مع فهرس فريد جزئي:
+    `CREATE UNIQUE INDEX logs_user_mutation_uidx ON public.logs (user_id, client_mutation_id) WHERE client_mutation_id IS NOT NULL;`
+  * إضافة معامل `p_client_mutation_id uuid DEFAULT NULL` إلى `public.log_correction(...)` في `0002_guards.sql`: عند وجود صف سابق بنفس `(auth.uid(), p_client_mutation_id)` تُعيده الدالة فورًا دون إنشاء صف مكرر ودون تسجيل تعارض زائف في `sync_conflicts`.
+
+## ADR-13: حماية المستودع العام، حدود ESLint، توكنات التباين، والتحقق من CSP الإنتاجي
+1. **حماية المستودع العام `mirror`:** توسيع `npm run security:check` لمسح جميع الملفات المتتبّعة بـ Git بما فيها `docs/` بحثًا عن مفاتيح `SUPABASE_SERVICE_ROLE_KEY`, رموز JWT (`eyJ[A-Za-z0-9_-]+\.`), مفاتيح `sbp_`, وعناوين بريد شخصية أو روابط Supabase حقيقية، مع عرض `git ls-files docs/` قبل أي `git push`.
+2. **إصدارات الحزم (`package.json`):** استخدام نطاقات متوافقة (`next@^16`, `react@^19`, `tailwindcss@^4`, `next-intl@^4`, `dexie@^4`, `@supabase/supabase-js@^2`, `@supabase/ssr`) مع التحقق من التثبيت النظيف عبر `npm ci` بلا `--legacy-peer-deps` وتثبيت الإصدارات الدقيقة في `package-lock.json`.
+3. **استثناء `app/global-error.tsx` في ESLint:** استثناء `app/global-error.tsx` صراحةً من قاعدة حظر النصوص الحرفية لأنها تعمل خارج `NextIntlClientProvider` (مع نص ثنائي اللغة هادئ وخالٍ من الكلمات المحظورة واختبار وحدة يعرضها منفردة بلا Provider)، وضبط قاعدة منع الحساب لتستهدف العمليات على بيانات التطبيق دون كسر رسوم SVG/التخطيط.
+4. **توكنات التباين المزدوجة (`WCAG 2.2 AA 1.4.3`):** إضافة `--acc-fg: #0a0d11` (تباين ~9.8:1 فوق `#4cc98d`) و`--amber-fg: #0a0d11` فوق `#d8a94e` في `app/globals.css`.
+5. **التحقق الإنتاجي من CSP:** اختبار التشغيل الإنتاجي الفعلي (`npm run build && npm run start`) على `/ar` و`/en` بمقاسات `390×844` و`1280×800` بصفر أخطاء Console أو CSP (`font-src 'self'`, `connect-src 'self' https://*.supabase.co`).
+6. **تطبيع المسافات في `doc.test.ts`:** توحيد المسافات والأسطر (`normalizeWhitespace`) عند مطابقة اقتباسات `docs/spec-ar-v1.15.md` لمنع فشل زائف بسبب التفاف السطور مع بقاء المطابقة الحرفية للكلمات.
+
+
+## ADR-14: عقد وحدات المدة مقابل وزن النقاط وحسم المعادلات الدقيقة في `lib/calc`
+1. **تحويل الثواني إلى وحدة المستخدم قبل ضرب الوزن (`CWE-682` — حرج):**
+   * تُخزَّن كميات `duration` (`logs.quantity`, `goals.total_target`, `action_targets.weekly_target`, `week_targets.original_target`, `week_targets.adjusted_target`, `actions.input_step`) في القاعدة وDexie و`CalcContext` **بالثواني** (`ساعة × 3600`, `دقيقة × 60`).
+   * `points_weight` يُعبّر دائمًا عن **نقاط لكل وحدة مستخدم** (`2` نقطة لكل ساعة، لا لكل ثانية)، و«لا يُضرب في معامل الثواني» (`§11.5`).
+   * **العقد الإلزامي:** دالة نقية واحدة في `lib/calc/units.ts`:
+     `toUserUnits(value: number, measureType: MeasureType, unitKey: UnitKey | null): number` (`÷3600` لـ`u_hour`، `÷60` لـ`u_minute`، `×1` لغيرها) تُستدعى إلزاميًا داخل `points.ts` و`snap.ts` (`required_points`) و`rate.ts` (للعرض).
+   * مثال التحقق الملزم (`§7.6`): حصة `28,800s` (8 ساعات)، مسجّل `36,000s` (10 ساعات)، `u_hour`، وزن `2` ← نقاط الأفعال `20`، المطلوب `16`، النسبة `125%`؛ ومع سلبية وزنها `6` ← الصافي `14` والنسبة `88%`.
+2. **تكرار `weekly_count` (`§7.6` و`§7.7`):**
+   * في `adjustedTarget`: `expected_days = 7`، و`available_days = 7 − (راحة + مبرَّر + استثناء الفعل)`، و`adjusted_target = weekly_target × available_days ÷ 7`.
+   * في `consistency.ts`: يُقاس لكل أسبوع كامل داخل المدى بـ `min(1, achievedDays / effectiveTimesPerWeek)` حيث `achievedDays` = عدد الأيام في ذلك الأسبوع التي فيها `dayTotal(action, d) > EPSILON` (بعد استثناء الراحة/المبرَّر/الاستثناء)، و`effectiveTimesPerWeek = times_per_week × available_days / 7` (وعند `available_days = 0` يُستثنى الأسبوع من المتوسط).
+3. **انتظام الدورات `interval_days` (`§7.8`):**
+   * `cycleRegularity` تحسب **جميع الدورات المكتملة المنقضية** من `interval_anchor` حتى `today` (مطابقًا لـ`§7.8` حرفيًا، وليس آخر 10 دورات فقط). الدورة بطول `k` محقّقة إذا بلغ مجموع `dayTotal` فيها `>= (weekly_target × k / 7) − EPSILON` (وتُتخطى الدورة إذا كانت كل أيامها راحة/مبرّرة/مستثناة).
+4. **معامل التسامح العشري (`EPSILON`):** `1e-4` (`0.0001` — مطابق لدقة 4 منازل في `§4.2`).
+5. **الفعل النشط في يوم غير متوقع والفعل المعطّل (`§5.1`, `§7.6`):**
+   * الفعل **النشط** (`!is_paused && !is_archived`): أي عمل مسجّل له في الأسبوع يدخل في `weekPoints(ws)` حتى لو سُجّل في يوم غير متوقع، ويدخل `required_points` في `weekTargetPoints(ws)` متى كان `adjusted_target > 0`.
+   * الفعل **المعطّل/المؤرشف** (`is_paused || is_archived`): يُستثنى من `weekTargetPoints(ws)` (المقام) ولا يدخل تسجيله في `weekPoints(ws)` للأسبوع الجاري (`§5.1`)، بينما تحتفظ الأسابيع المغلقة السابقة بلقطتها ونقاطها دون مساس.
+6. **تاريخ سجل قبل إنشاء الهدف (`§10.12`):** يُفرض في طبقة التحقق/المستودع عند الإنشاء اليدوي لفعل مرتبط بهدف، ولا يُفرض كـTrigger يمنع الأفعال المستقلة أو الاستيراد التاريخي.
+
+## ADR-15: إغلاق الثغرات الست في SQL (`0001..0005`) وحماية `PUBLIC`/التزامن
+1. **تجميد الجداول الثلاثة ضد `UPDATE OR DELETE`:** ربط `freeze_week()` بـ `BEFORE UPDATE OR DELETE` على `week_targets` و`week_snapshots` و**`goal_week_snapshots`**؛ يُسمح بـ`DELETE` فقط تحت `current_setting('app.allow_account_reset', true) = 'on'`.
+2. **حماية الدفتر الإضافي وسجلات التدقيق و`profiles` من `DELETE` المباشر (`§3.4`, `§11.3`):**
+   * منع `DELETE` المباشر على `logs`, `negative_occurrences`, `goal_changes`, `action_adjustments`, `sync_conflicts`, و`profiles` إلا تحت `app.allow_account_reset = 'on'`.
+   * على `logs` `BEFORE UPDATE`: منع تعديل الأعمدة الثابتة (`id`, `user_id`, `action_id`, `kind`, `source`, `stage_id`, `client_mutation_id`) والسماح فقط بـ`voided`/`voided_at` و`deleted_at` و`edited_at`/`quantity` (لتعديل جلسة المؤقّت `§8.2`) و`note`.
+3. **حماية عمق شجرة الأهداف بالاتجاهين (`§3.2`):** في `check_goal_hierarchy()` إضافة فحص يمنع تعيين `parent_goal_id` لهدف يملك بالفعل أبناءً نشطين (`EXISTS (SELECT 1 FROM public.goals c WHERE c.parent_goal_id = NEW.id AND c.deleted_at IS NULL)`).
+4. **قفل `measure_type`/`unit` على `actions` بعد الربط أيضًا (`§3.3`, `§10.6`):** في `lock_measure_type()` على `actions`: الرفض عند وجود صف في `logs` **أو** `action_goal_links` **أو** `OLD.goal_id IS NOT NULL`.
+5. **صلاحيات الدوال، `search_path`، السباق، والتحقق من المنطقة الزمنية و`day_marks`:**
+   * `SET search_path = public` على كل دوال `0002`, `0004`, `0005`.
+   * `REVOKE ALL ON FUNCTION public.log_correction(...) FROM PUBLIC, anon; GRANT EXECUTE TO authenticated;` و`REVOKE ALL ON FUNCTION public.handle_new_user() FROM PUBLIC, anon, authenticated;`.
+   * `PERFORM pg_advisory_xact_lock(hashtextextended(auth.uid()::text, 0));` في بداية دوال `0005` (`import_user_snapshot`, `upload_local_snapshot`, `reset_user_data`) لمنع سباق المعاملات المتزامنة وفجوات `global_sync_seq`.
+   * إعادة ضبط `PERFORM set_config('app.allow_account_reset', 'off', true);` فور انتهاء خطوة الحذف في `replace`، وإلزام `reset_user_data(p_confirm text, p_export_snapshot_id uuid)` بوجود صف تصدير مملوك لـ`auth.uid()` في `export_snapshots`.
+   * في `check_link()`: السماح بمتغير `app.snapshot_restore = 'on'` حصريًا أثناء إدراج `action_goal_links` داخل `0005` (ويُعاد فورًا لـ`'off'`) لتجاوز فحصَي `g.status` و`first_log` للروابط التاريخية فقط، مع **عدم تجاوز** تطابق `measure_type`/`unit` أو `assert_same_owner` أبدًا؛ ورفض إعادة فتح فترة مغلقة (`OLD.to_date IS NOT NULL AND NEW.to_date IS NULL`) إذا كان الهدف مؤرشفًا/متروكًا.
+   * في `0001`: إضافة `DEFERRABLE INITIALLY DEFERRED` لقيد `periods_main_goal_fk`، وقيد `CHECK ((kind = 'rest' AND reason IS NULL) OR (kind = 'justified' AND reason IS NOT NULL))` على `day_marks`.
+   * في `0002`: مشغّل `BEFORE INSERT OR UPDATE OF timezone` على `profiles` يتحقق من `EXISTS (SELECT 1 FROM pg_timezone_names WHERE name = NEW.timezone)`.
+   * في `log_correction()`: استثناء `v_other.id = ANY(coalesce(p_supersedes, '{}'))` ومطابقة النطاق (`scope = 'day'` مع `'day'`، أو `'row'` مع تداخل `supersedes && p_supersedes`) منعًا للتعارض الزائف عند تعديل جلستَي مؤقّت مختلفتين في اليوم نفسه.
+   * ترتيب حذف عكسي صارم يحترم `ON DELETE RESTRICT` في `reset_user_data` و`replace`، وفرز `logs` (`entry` قبل `correction` بترتيب `seq, logged_at`) قبل الإدراج في `0005`.
+
+## ADR-16: ترتيب `Outbox` السببي (`++seq`)، عقود الحذف للـ23 جدولًا، و`LOCAL_USER_ID`
+1. **مفتاح `outbox` التصاعدي (`++seq`):** المفتاح الأساسي لمخزن `outbox` في `Dexie` هو `++seq` (وليس `created_at`) مع فهرس فريد `&client_mutation_id` وفهارس `status` و`[table+row_id]` وقيم `op` الصريحة `'upsert' | 'soft_delete' | 'rpc_log_correction'` لضمان عدم كسر FK (`23503`) عند كتابة `actions` + `action_targets` + `action_goal_links` في المللي ثانية نفسها.
+2. **قصر `softDelete` على الجداول الـ12 التي تملك `deleted_at`:**
+   * الجداول الـ12 ذات `deleted_at`: `periods`, `goals`, `stage_items`, `actions`, `logs`, `goal_completions`, `day_marks`, `action_exceptions`, `goal_links`, `negative_habits`, `negative_occurrences`, `templates`.
+   * العمليات البديلة للجداول الأخرى: `voidLog` (`voided=true, voided_at`) على `logs`، `closeLink` (`to_date`) على `action_goal_links`، `discard` على `timer_sessions`؛ و`actionsRepository.create()` ينشئ الصف الأولي في `action_targets` ذرّيًا داخل المعاملة نفسها.
+3. **معرّف المستخدم المحلي (`LOCAL_USER_ID`):** تعريف ثابت `LOCAL_USER_ID = '00000000-0000-0000-0000-000000000000'` لوضع `anonymous_local` (صالح كـUUID في `Zod`). قبل ربط الحساب تُحفظ البيانات محليًا، وعند أول رفع ذرّي ناجح عبر `upload_local_snapshot` في v1.1 يُستبدل `LOCAL_USER_ID` بـ`auth.uid()` ويُفرَّغ أي `outbox` محلي سابق منعًا لإعادة إرسال مكررة.
+
+## ADR-17: التحقق الفعلي من SQL (`PGlite` + CI `postgres:16`)، أسبقية القرارات، ونظافة Git
+1. **التحقق التنفيذي من SQL:** توحيد اسم ملف الاختبار إلى `tests/integration/db-migrations.test.ts` على طبقتين:
+   * **(أ) محليًا في Phase 1:** فحص بنيوي شامل لـ`0001..0005` + محاولة تشغيل SQL فعلي عبر `@electric-sql/pglite` (مع طبقة `auth` تجريبية داخل الاختبار فقط، لا داخل الهجرات!)؛ إن دعم `PGlite` الامتدادين `pgcrypto` و`btree_gist` تُنفّذ الاختبارات كاملة (بما فيها 2-user RLS و>500 صف `sync_seq`)، وإن لم يدعم `btree_gist` يُختبر كامل ما عداه في `PGlite` مع توثيق فجوة `btree_gist` صراحةً كبوابة قبل v1.1.
+   * **(ب) في `.github/workflows/ci.yml`:** إضافة وظيفة `db-migrations` بحاوية خدمة **`postgres:16`** تُشغّل الهجرات `0001..0005` غير معدّلة + اختبارات RLS و`sync_seq` الفعلية على كل `push`/`pull_request`.
+2. **إثبات فاعلية حراس ESLint:** إلزام اختبار وحدة `tests/unit/eslint-guards.test.ts` (باستخدام ESLint `Linter`) يُثبت فشل القواعد الـ4 فعليًا على كود مخالف ونجاحها على الكود السليم (لا Testing Theater).
+3. **أسبقية الوثائق:** `docs/decisions.md` (`ADR-01..ADR-17`) له الأسبقية في **البنود المحسومة فيه صراحةً** كتصحيح معتمد لتعارضات `spec-ar-v1.15.md` و`antigravity-handoff-v2.6.md`؛ وفيما عدا ذلك تبقى `spec-ar-v1.15.md` المرجع الأعلى.
+4. **نظافة Git والمستودع العام:** إضافة `docs/legacy-mvp/` إلى `.gitignore` (مع الإبقاء على `docs/legacy-mvp/habits-11h.html` محفوظًا محليًا في `i:\Mirror` دون لمسه أو حذفه، حتى لا يُرفع ملف 424KB قديم إلى المستودع العام)، وتنفيذ `Commit 0` أولًا (`chore(docs): baseline specs, decisions, plans & handoff`) قبل التزامات المهام الـ4 ليبقى `git status` فارغًا تمامًا عند التسليم.

@@ -20,6 +20,7 @@ import {
 import { Calc } from '@/lib/calc';
 import { ensureClosedWeekSnapshots } from '@/lib/data/frozen-snapshots';
 import {
+  actionsRepository,
   getActiveUserId,
   goalsRepository,
   loadAppState,
@@ -75,6 +76,13 @@ export interface MirrorAuthActions extends AuthSessionSnapshot {
   ) => Promise<{
     ok: boolean;
     reason: 'sent' | 'unconfigured' | 'offline' | 'error';
+  }>;
+  updateEmail: (
+    newEmail: string,
+    emailRedirectTo?: string,
+  ) => Promise<{
+    ok: boolean;
+    reason: 'sent' | 'unconfigured' | 'offline' | 'unauthenticated' | 'error';
   }>;
   signOut: () => Promise<void>;
 }
@@ -255,6 +263,16 @@ export function MirrorDataProvider({
           if (!active) return;
           if (resumed.length > 0) {
             setAutoResumedGoalNames(resumed.map((g) => g.name));
+            shouldReload = true;
+          }
+          const resumedActions =
+            await actionsRepository.autoResumeExpiredPausedActions(
+              db,
+              current.ctx.today,
+              { timezone: current.ctx.timezone },
+            );
+          if (!active) return;
+          if (resumedActions.length > 0) {
             shouldReload = true;
           }
         }
@@ -644,6 +662,8 @@ export function MirrorDataProvider({
       ...authSnapshot,
       sendMagicLink: (email: string, redirectTo: string) =>
         sessionManager.sendMagicLink(email, redirectTo),
+      updateEmail: (newEmail: string, emailRedirectTo?: string) =>
+        sessionManager.updateEmail(newEmail, emailRedirectTo),
       signOut: async () => {
         await sessionManager.signOut();
         setUploadStage(null);

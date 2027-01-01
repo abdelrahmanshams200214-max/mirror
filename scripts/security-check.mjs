@@ -96,6 +96,10 @@ const SECRET_RULES = [
     re: /\bsb_secret_[A-Za-z0-9_-]{16,}\b/g,
   },
   {
+    name: 'Supabase publishable key (sb_publishable_) detected',
+    re: /\bsb_publishable_[A-Za-z0-9_-]{16,}\b/g,
+  },
+  {
     name: 'Live secret key (sk_live_) detected',
     re: /\bsk_live_[A-Za-z0-9]{16,}\b/g,
   },

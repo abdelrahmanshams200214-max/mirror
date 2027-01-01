@@ -22,16 +22,19 @@ import {
   timezoneSchema,
   uuidSchema,
 } from '@/lib/data/validators';
+import { buildSnapshotRpcPayloadFromTables } from '@/lib/db/cloud-upload';
 import {
   getEntityTable,
   type MirrorDatabase,
   type TableRowOf,
 } from '@/lib/db/schema';
+import type { SyncTransport } from '@/lib/db/sync-transport';
 import type {
   ExportSnapshotRow,
   PublicTableName,
 } from '@/lib/supabase/types';
 import {
+  ACTIVE_USER_META_KEY,
   generateUuid,
   resolveActiveUserId,
   resolveLocalToday,
@@ -85,6 +88,7 @@ export interface ImportValidationResult {
 
 export interface ImportBackupResult {
   mode: 'replace' | 'merge';
+  syncedToCloud: boolean;
   preImportSnapshot: ExportSnapshotRow;
   recordCounts: Record<string, number>;
   totalRows: number;
@@ -836,7 +840,7 @@ export async function importLocalBackup(
   db: MirrorDatabase,
   rawText: string,
   mode: 'replace' | 'merge',
-  opts?: { userId?: string; now?: Date },
+  opts?: { userId?: string; now?: Date; transport?: SyncTransport | null },
 ): Promise<ImportBackupResult> {
   const validation = await validateImportBackup(rawText);
   if (!validation.ok || !validation.backup || !validation.recordCounts) {
@@ -869,6 +873,47 @@ export async function importLocalBackup(
   };
 
   const tables = validation.backup.tables;
+  const normalizedTables = {} as Record<PublicTableName, unknown[]>;
+  for (const name of ALL_PUBLIC_TABLES) {
+    const rows = tables[name] ?? [];
+    if (name === 'profiles') {
+      normalizedTables[name] = rows.map((p) => ({
+        ...p,
+        id: userId,
+      }));
+    } else if (name === 'export_snapshots') {
+      normalizedTables[name] = [
+        ...rows.map((r) => ({
+          ...r,
+          user_id: userId,
+        })),
+        preImportSnapshot,
+      ];
+    } else {
+      normalizedTables[name] = rows.map((r) => ({
+        ...(r as unknown as Record<string, unknown>),
+        user_id: userId,
+      }));
+    }
+  }
+
+  // Cloud-first atomic import (P1-1): commit on Postgres BEFORE mutating Dexie.
+  // If the RPC rejects, Dexie stays completely untouched with zero split-brain.
+  let syncedToCloud = false;
+  if (opts?.transport) {
+    const rpcPayload = buildSnapshotRpcPayloadFromTables(
+      normalizedTables as unknown as BackupTablesPayload,
+    );
+    try {
+      await opts.transport.importUserSnapshot(rpcPayload, mode);
+      syncedToCloud = true;
+    } catch (err) {
+      throw new Error(
+        `cloud_import_error:${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+  }
+
   const dexieTables = [
     ...ALL_PUBLIC_TABLES.map((name) => getEntityTable(db, name)),
     db.outbox,
@@ -914,6 +959,7 @@ export async function importLocalBackup(
 
   return {
     mode,
+    syncedToCloud,
     preImportSnapshot,
     recordCounts: validation.recordCounts,
     totalRows: validation.totalRows ?? 0,
@@ -924,6 +970,8 @@ export async function importLocalBackup(
 /**
  * Resets all local user data (`§5.5`, `§10.8`) ONLY after confirming a valid export snapshot exists
  * and confirmation keyword matches (`مسح` in Arabic or `RESET` in English).
+ * When `preserveAuthenticatedUser` is supplied (P1-2), keeps `active_user_id` and the preserved
+ * `export_snapshots` row inside the exact same transaction (mirroring Postgres `0005` `reset_user_data`).
  */
 export async function resetLocalData(
   db: MirrorDatabase,
@@ -931,6 +979,10 @@ export async function resetLocalData(
     confirmWord: string;
     locale: 'ar' | 'en';
     exportSnapshotId: string;
+    preserveAuthenticatedUser?: {
+      userId: string;
+      preservedSnapshot: ExportSnapshotRow;
+    };
   },
 ): Promise<void> {
   const expectedWord = input.locale === 'ar' ? 'مسح' : 'RESET';
@@ -941,16 +993,32 @@ export async function resetLocalData(
   if (!snapshot) {
     throw new Error('reset_requires_export_snapshot');
   }
+  if (input.preserveAuthenticatedUser) {
+    uuidSchema.parse(input.preserveAuthenticatedUser.userId);
+  }
 
   const allTables = [
     ...ALL_PUBLIC_TABLES.map((name) => getEntityTable(db, name)),
     db.outbox,
     db.meta,
   ];
+  const nowIso = new Date().toISOString();
 
   await db.transaction('rw', allTables, async () => {
     for (const table of allTables) {
       await table.clear();
+    }
+    if (input.preserveAuthenticatedUser) {
+      const { userId, preservedSnapshot } = input.preserveAuthenticatedUser;
+      await db.meta.put({
+        key: ACTIVE_USER_META_KEY,
+        value: userId,
+        updated_at: nowIso,
+      });
+      await db.export_snapshots.put({
+        ...preservedSnapshot,
+        user_id: userId,
+      });
     }
   });
 }

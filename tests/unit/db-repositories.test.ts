@@ -712,4 +712,115 @@ describe('Dexie v1 schema, Outbox causal ++seq, Repositories & Dev Seed (Task 1.
       assertNoNaNOrInfinity(cs, `cleanStreak(${nh.id})`);
     }
   });
+
+  it('auto-resumes only expired paused actions (paused_until < today) and emits outbox upserts (P2-1)', async () => {
+    const db = createTestDb();
+    const today = '2026-04-15';
+    const now = new Date('2026-04-15T09:00:00.000Z');
+
+    const { action: expired } = await actionsRepository.create(
+      db,
+      {
+        name: 'فعل منتهي الإيقاف',
+        measure_type: 'count',
+        unit: 'مرة',
+        weekly_target: 7,
+        is_paused: true,
+        paused_until: '2026-04-14',
+      },
+      { now },
+    );
+    const { action: pausedUntilToday } = await actionsRepository.create(
+      db,
+      {
+        name: 'فعل موقوف حتى اليوم',
+        measure_type: 'count',
+        unit: 'مرة',
+        weekly_target: 7,
+        is_paused: true,
+        paused_until: '2026-04-15',
+      },
+      { now },
+    );
+    const { action: pausedFuture } = await actionsRepository.create(
+      db,
+      {
+        name: 'فعل موقوف لموعد قادم',
+        measure_type: 'count',
+        unit: 'مرة',
+        weekly_target: 7,
+        is_paused: true,
+        paused_until: '2026-04-20',
+      },
+      { now },
+    );
+    const { action: pausedIndefinite } = await actionsRepository.create(
+      db,
+      {
+        name: 'فعل موقوف بلا نهاية',
+        measure_type: 'count',
+        unit: 'مرة',
+        weekly_target: 7,
+        is_paused: true,
+        paused_until: null,
+      },
+      { now },
+    );
+    const { action: deletedExpired } = await actionsRepository.create(
+      db,
+      {
+        name: 'فعل محذوف منتهي الإيقاف',
+        measure_type: 'count',
+        unit: 'مرة',
+        weekly_target: 7,
+        is_paused: true,
+        paused_until: '2026-04-10',
+      },
+      { now },
+    );
+    await actionsRepository.softDelete(db, deletedExpired.id, { now });
+
+    await clearLocalOutbox(db);
+
+    const resumed = await actionsRepository.autoResumeExpiredPausedActions(
+      db,
+      today,
+      { now },
+    );
+
+    expect(resumed.map((a) => a.id)).toEqual([expired.id]);
+    expect(await db.actions.get(expired.id)).toMatchObject({
+      is_paused: false,
+      paused_until: null,
+    });
+    expect(await db.actions.get(pausedUntilToday.id)).toMatchObject({
+      is_paused: true,
+      paused_until: '2026-04-15',
+    });
+    expect(await db.actions.get(pausedFuture.id)).toMatchObject({
+      is_paused: true,
+      paused_until: '2026-04-20',
+    });
+    expect(await db.actions.get(pausedIndefinite.id)).toMatchObject({
+      is_paused: true,
+      paused_until: null,
+    });
+    expect(await db.actions.get(deletedExpired.id)).toMatchObject({
+      is_paused: true,
+      paused_until: '2026-04-10',
+    });
+
+    const outbox = await listPendingOutbox(db);
+    expect(outbox).toHaveLength(1);
+    expect(outbox[0]).toMatchObject({
+      table: 'actions',
+      row_id: expired.id,
+      op: 'upsert',
+      payload: {
+        id: expired.id,
+        is_paused: false,
+        paused_until: null,
+      },
+    });
+  });
 });

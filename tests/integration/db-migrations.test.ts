@@ -14,6 +14,7 @@ const MIGRATION_FILES = [
   '0003_rls.sql',
   '0004_auth_profile_trigger.sql',
   '0005_atomic_sync_and_import_rpcs.sql',
+  '0006_rls_initplan_and_fk_indexes.sql',
 ] as const;
 
 const ALL_23_TABLES = [
@@ -134,12 +135,13 @@ async function createSqlDriver(): Promise<SqlDriver> {
   };
 }
 
-describe('Layer 1: Static SQL structural & security assertions (0001..0005)', () => {
+describe('Layer 1: Static SQL structural & security assertions (0001..0006)', () => {
   const m1 = readMigration('0001_schema.sql');
   const m2 = readMigration('0002_guards.sql');
   const m3 = readMigration('0003_rls.sql');
   const m4 = readMigration('0004_auth_profile_trigger.sql');
   const m5 = readMigration('0005_atomic_sync_and_import_rpcs.sql');
+  const m6 = readMigration('0006_rls_initplan_and_fk_indexes.sql');
 
   it('defines all 23 tables with server_updated_at, sync_seq, and sync_seq indexes', () => {
     expect(fs.readdirSync(MIGRATIONS_DIR).sort()).toEqual([...MIGRATION_FILES]);
@@ -195,6 +197,14 @@ describe('Layer 1: Static SQL structural & security assertions (0001..0005)', ()
     expect(m5).toContain("set_config('app.allow_account_reset', 'off', true)");
     expect(m5).toContain("set_config('app.snapshot_restore', 'off', true)");
     expect(m5).toContain('p_export_snapshot_id uuid');
+
+    // 0006: initplan RLS policies & 4 FK covering indexes
+    expect(m6).toContain('DROP POLICY IF EXISTS profiles_self ON public.profiles');
+    expect(m6).toContain('(select auth.uid())');
+    expect(m6).toContain('periods_main_goal_idx');
+    expect(m6).toContain('timer_sessions_action_idx');
+    expect(m6).toContain('timer_sessions_log_idx');
+    expect(m6).toContain('action_adjustments_action_idx');
   });
 });
 
@@ -242,6 +252,9 @@ describe('Layer 2: Live PostgreSQL execution (PGlite locally / postgres:16 in CI
     await db.exec(readMigration('0003_rls.sql'));
     await db.exec(readMigration('0004_auth_profile_trigger.sql'));
     await db.exec(readMigration('0005_atomic_sync_and_import_rpcs.sql'));
+    await db.exec(readMigration('0006_rls_initplan_and_fk_indexes.sql'));
+    // Execute 0006 a second time to verify idempotency
+    await db.exec(readMigration('0006_rls_initplan_and_fk_indexes.sql'));
 
     // Seed two auth users (triggers 0004 handle_new_user -> public.profiles)
     await db.query('INSERT INTO auth.users (id) VALUES ($1), ($2) ON CONFLICT DO NOTHING', [
@@ -851,5 +864,70 @@ describe('Layer 2: Live PostgreSQL execution (PGlite locally / postgres:16 in CI
       db.query<{ c: string }>('SELECT count(*)::text AS c FROM public.logs'),
     );
     expect(Number(userALogs.rows[0]?.c)).toBeGreaterThan(0);
+  });
+
+  it('verifies 0006 FK covering indexes, initplan RLS policies, and anon 42501 denial across all 23 tables', async () => {
+    const idxRes = await db.query<{ indexname: string }>(
+      `SELECT indexname FROM pg_indexes
+       WHERE schemaname = 'public'
+         AND indexname = ANY($1::text[])
+       ORDER BY indexname`,
+      [
+        [
+          'action_adjustments_action_idx',
+          'periods_main_goal_idx',
+          'timer_sessions_action_idx',
+          'timer_sessions_log_idx',
+        ],
+      ],
+    );
+    expect(idxRes.rows.map((r) => r.indexname)).toEqual([
+      'action_adjustments_action_idx',
+      'periods_main_goal_idx',
+      'timer_sessions_action_idx',
+      'timer_sessions_log_idx',
+    ]);
+
+    const polRes = await db.query<{
+      tablename: string;
+      policyname: string;
+      qual: string | null;
+      with_check: string | null;
+    }>(
+      `SELECT tablename, policyname, qual, with_check
+       FROM pg_policies
+       WHERE schemaname = 'public'`,
+    );
+    expect(polRes.rows).toHaveLength(ALL_23_TABLES.length);
+    for (const pol of polRes.rows) {
+      expect(
+        (pol.qual ?? '').toLowerCase(),
+        `Policy ${pol.policyname} qual missing initplan select auth.uid()`,
+      ).toContain('select auth.uid()');
+      expect(
+        (pol.with_check ?? '').toLowerCase(),
+        `Policy ${pol.policyname} with_check missing initplan select auth.uid()`,
+      ).toContain('select auth.uid()');
+    }
+
+    for (const table of ALL_23_TABLES) {
+      let caughtCode: string | undefined;
+      let caughtMsg = '';
+      try {
+        await asRole('anon', null, () =>
+          db.query(`SELECT 1 FROM public.${table} LIMIT 1`),
+        );
+      } catch (err) {
+        caughtCode =
+          err && typeof err === 'object' && 'code' in err
+            ? String((err as { code?: unknown }).code)
+            : undefined;
+        caughtMsg = err instanceof Error ? err.message : String(err);
+      }
+      expect(
+        caughtCode,
+        `Table ${table} must deny anon with SQLSTATE 42501 (got ${caughtMsg})`,
+      ).toBe('42501');
+    }
   });
 });

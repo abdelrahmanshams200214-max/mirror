@@ -14,15 +14,17 @@ import {
   Info,
   Languages,
   LogOut,
+  Mail,
   Palette,
   RefreshCw,
   RotateCcw,
   SlidersHorizontal,
   Upload,
   UserRound,
+  WifiOff,
   X,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMirrorData } from '@/components/providers/mirror-data-provider';
 import { useTheme } from '@/components/providers/theme-provider';
@@ -30,6 +32,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Select } from '@/components/ui/select';
+import { authEmailSchema } from '@/lib/auth/redirect';
 import { CURRENT_SCHEMA_VERSION, MAX_IMPORT_BYTES } from '@/lib/data/constants';
 import {
   APP_VERSION,
@@ -126,6 +129,12 @@ export function SettingsSheet() {
   const [busyReset, setBusyReset] = useState(false);
   const [busySyncAction, setBusySyncAction] = useState(false);
   const [confirmSignOutOpen, setConfirmSignOutOpen] = useState(false);
+  const [emailChangeOpen, setEmailChangeOpen] = useState(false);
+  const [newEmail, setNewEmail] = useState('');
+  const [emailChangeError, setEmailChangeError] = useState<string | null>(null);
+  const [emailChangeStatus, setEmailChangeStatus] = useState<
+    'idle' | 'sending' | 'sent' | 'offline' | 'error'
+  >('idle');
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -177,6 +186,7 @@ export function SettingsSheet() {
   );
   const isAuthenticated =
     auth.status === 'authenticated' && Boolean(auth.user);
+  const cloudOfflineBlocked = isAuthenticated && isOffline;
 
   function renderSyncStatusLine(): string {
     if (sync.status.state === 'syncing') {
@@ -237,6 +247,45 @@ export function SettingsSheet() {
     setConfirmSignOutOpen(false);
     await auth.signOut();
     await refresh();
+  }
+
+  async function handleEmailChangeSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!isAuthenticated || !auth.user) return;
+    setEmailChangeError(null);
+    setEmailChangeStatus('idle');
+
+    const parsed = authEmailSchema.safeParse(newEmail);
+    if (!parsed.success) {
+      setEmailChangeError(tAuth('invalidEmail'));
+      return;
+    }
+
+    if (
+      auth.user.email &&
+      parsed.data.toLowerCase() === auth.user.email.trim().toLowerCase()
+    ) {
+      setEmailChangeError(tSettings('emailChangeSameError'));
+      return;
+    }
+
+    if (isOffline) {
+      setEmailChangeStatus('offline');
+      return;
+    }
+
+    setEmailChangeStatus('sending');
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const redirectTo = `${origin}/auth/callback?next=${encodeURIComponent(`/${locale}/today`)}`;
+    const res = await auth.updateEmail(parsed.data, redirectTo);
+    if (res.ok) {
+      setEmailChangeStatus('sent');
+      setNewEmail('');
+    } else if (res.reason === 'offline') {
+      setEmailChangeStatus('offline');
+    } else {
+      setEmailChangeStatus('error');
+    }
   }
 
   async function handleProfileChange(
@@ -325,10 +374,29 @@ export function SettingsSheet() {
 
   async function handleConfirmImport() {
     if (!importRawText) return;
+    if (cloudOfflineBlocked) {
+      setImportError(tSettings('cloudOfflineImportNotice'));
+      return;
+    }
     setBusyImport(true);
     setImportError(null);
     try {
-      const res = await importLocalBackup(db, importRawText, importMode);
+      const transport =
+        isAuthenticated && !isOffline ? sync.getTransport() : null;
+      if (isAuthenticated && !transport) {
+        setImportError(tSettings('importCloudError'));
+        return;
+      }
+
+      const res = await importLocalBackup(db, importRawText, importMode, {
+        userId: isAuthenticated && auth.user ? auth.user.id : undefined,
+        transport,
+      });
+
+      if (res.syncedToCloud) {
+        await sync.pullFullFromCloud();
+      }
+
       setImportSuccess(
         tSettings('importSuccess', {
           count: formatLatinNumber(res.totalRows, 0),
@@ -338,8 +406,13 @@ export function SettingsSheet() {
       setImportValidation(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
       await refresh();
-    } catch {
-      setImportError(tVal('genericError'));
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '';
+      if (message.startsWith('cloud_import_error:')) {
+        setImportError(tSettings('importCloudError'));
+      } else {
+        setImportError(tVal('genericError'));
+      }
     } finally {
       setBusyImport(false);
     }
@@ -347,20 +420,43 @@ export function SettingsSheet() {
 
   async function handleResetAll() {
     if (!resetExportSnapshotId) return;
+    if (cloudOfflineBlocked) {
+      setResetError(tSettings('cloudOfflineResetNotice'));
+      return;
+    }
     setBusyReset(true);
     setResetError(null);
     try {
       const transport = sync.getTransport();
-      if (isAuthenticated && !isOffline && transport) {
-        const snapshotRow = await db.export_snapshots.get(
-          resetExportSnapshotId,
-        );
-        if (snapshotRow) {
-          await transport.upsertRow(
-            'export_snapshots',
-            snapshotRow as unknown as Record<string, unknown>,
-          );
+      const snapshotRow = await db.export_snapshots.get(resetExportSnapshotId);
+      if (!snapshotRow) {
+        setResetError(tVal('genericError'));
+        return;
+      }
+
+      const preserveAuthenticatedUser =
+        isAuthenticated && auth.user
+          ? {
+              userId: auth.user.id,
+              preservedSnapshot: {
+                ...snapshotRow,
+                user_id: auth.user.id,
+              },
+            }
+          : undefined;
+
+      if (isAuthenticated && auth.user) {
+        if (!transport) {
+          setResetError(tSettings('resetCloudError'));
+          return;
         }
+        await transport.upsertRow(
+          'export_snapshots',
+          preserveAuthenticatedUser!.preservedSnapshot as unknown as Record<
+            string,
+            unknown
+          >,
+        );
         await transport.resetUserData('RESET', resetExportSnapshotId);
       }
 
@@ -368,14 +464,24 @@ export function SettingsSheet() {
         confirmWord: resetWord,
         locale,
         exportSnapshotId: resetExportSnapshotId,
+        preserveAuthenticatedUser,
       });
+
+      if (isAuthenticated) {
+        await sync.pullFullFromCloud();
+      }
+
       setResetWord('');
       setResetExportSnapshotId(null);
       closeSettings();
       await refresh();
       router.push(`/${locale}/onboarding`);
     } catch {
-      setResetError(tVal('genericError'));
+      setResetError(
+        isAuthenticated
+          ? tSettings('resetCloudError')
+          : tVal('genericError'),
+      );
     } finally {
       setBusyReset(false);
     }
@@ -385,7 +491,8 @@ export function SettingsSheet() {
   const canSubmitReset =
     Boolean(resetExportSnapshotId) &&
     resetWord.trim() === expectedResetWord &&
-    !busyReset;
+    !busyReset &&
+    !cloudOfflineBlocked;
 
   return (
     <div
@@ -589,6 +696,180 @@ export function SettingsSheet() {
                     <Download size={15} strokeWidth={1.75} aria-hidden="true" />
                     <span>{tSettings('syncPullFullBtn')}</span>
                   </Button>
+                </div>
+
+                {/* Change Email (§9.7) */}
+                <div className="space-y-3 border-t border-[var(--line)] pt-3.5">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      setEmailChangeOpen((prev) => !prev);
+                      setEmailChangeError(null);
+                      setEmailChangeStatus('idle');
+                    }}
+                    aria-expanded={emailChangeOpen}
+                    data-testid="settings-email-change-toggle"
+                    className="w-full"
+                  >
+                    <Mail size={15} strokeWidth={1.75} aria-hidden="true" />
+                    <span>{tSettings('emailChangeToggleBtn')}</span>
+                  </Button>
+
+                  {emailChangeOpen ? (
+                    <form
+                      onSubmit={(e) => void handleEmailChangeSubmit(e)}
+                      noValidate
+                      data-testid="settings-email-change-form"
+                      className="space-y-3 rounded-xl bg-[var(--card2)] p-3.5"
+                    >
+                      <p className="min-w-0 break-words text-xs font-semibold text-[var(--txt)]">
+                        {tSettings('emailChangeTitle')}
+                      </p>
+
+                      {isOffline ? (
+                        <div
+                          role="status"
+                          data-testid="settings-email-change-offline"
+                          className="flex items-start gap-2 rounded-xl border border-[var(--amber)]/35 border-s-2 border-s-[var(--amber)] bg-[var(--amber-soft)] px-3 py-2.5 text-xs font-medium text-[var(--amber)]"
+                        >
+                          <WifiOff
+                            size={15}
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                            className="mt-0.5 shrink-0"
+                          />
+                          <span className="min-w-0 break-words">
+                            {tSettings('emailChangeOfflineNotice')}
+                          </span>
+                        </div>
+                      ) : null}
+
+                      <label className="flex min-w-0 flex-col gap-1.5 text-xs font-medium text-[var(--mut)]">
+                        <span>{tSettings('emailChangeLabel')}</span>
+                        <div className="relative min-w-0" dir="ltr">
+                          <Mail
+                            size={15}
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--dim)]"
+                          />
+                          <input
+                            type="email"
+                            inputMode="email"
+                            autoComplete="email"
+                            dir="ltr"
+                            value={newEmail}
+                            onChange={(e) => {
+                              setNewEmail(e.target.value);
+                              if (emailChangeError) setEmailChangeError(null);
+                              if (emailChangeStatus !== 'idle') {
+                                setEmailChangeStatus('idle');
+                              }
+                            }}
+                            placeholder={tSettings('emailChangePlaceholder')}
+                            aria-invalid={emailChangeError ? 'true' : undefined}
+                            data-testid="settings-email-change-input"
+                            className={cn(
+                              INPUT_CLS,
+                              'bg-[var(--card)] pl-10 pr-3.5',
+                            )}
+                          />
+                        </div>
+                      </label>
+
+                      {emailChangeError ? (
+                        <p
+                          role="alert"
+                          data-testid="settings-email-change-error"
+                          className="min-w-0 break-words text-xs font-medium text-[var(--amber)]"
+                        >
+                          {emailChangeError}
+                        </p>
+                      ) : null}
+
+                      {emailChangeStatus === 'sent' ? (
+                        <div
+                          role="status"
+                          data-testid="settings-email-change-sent"
+                          className="flex items-start gap-2 rounded-xl border border-[var(--acc)]/30 bg-[var(--acc-soft)] px-3 py-2.5 text-xs font-medium text-[var(--acc-text)]"
+                        >
+                          <CheckCircle2
+                            size={15}
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                            className="mt-0.5 shrink-0"
+                          />
+                          <span className="min-w-0 break-words">
+                            {tSettings('emailChangeSentBanner')}
+                          </span>
+                        </div>
+                      ) : null}
+
+                      {emailChangeStatus === 'offline' && !isOffline ? (
+                        <div
+                          role="status"
+                          className="flex items-start gap-2 rounded-xl border border-[var(--amber)]/35 border-s-2 border-s-[var(--amber)] bg-[var(--amber-soft)] px-3 py-2.5 text-xs font-medium text-[var(--amber)]"
+                        >
+                          <WifiOff
+                            size={15}
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                            className="mt-0.5 shrink-0"
+                          />
+                          <span className="min-w-0 break-words">
+                            {tSettings('emailChangeOfflineNotice')}
+                          </span>
+                        </div>
+                      ) : null}
+
+                      {emailChangeStatus === 'error' ? (
+                        <div
+                          role="alert"
+                          className="flex items-start gap-2 rounded-xl border border-[var(--amber)]/35 border-s-2 border-s-[var(--amber)] bg-[var(--amber-soft)] px-3 py-2.5 text-xs font-medium text-[var(--amber)]"
+                        >
+                          <AlertTriangle
+                            size={15}
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                            className="mt-0.5 shrink-0"
+                          />
+                          <span className="min-w-0 break-words">
+                            {tSettings('emailChangeError')}
+                          </span>
+                        </div>
+                      ) : null}
+
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          type="submit"
+                          variant="primary"
+                          size="sm"
+                          disabled={
+                            isOffline || emailChangeStatus === 'sending'
+                          }
+                          data-testid="settings-email-change-submit"
+                          className="flex-1"
+                        >
+                          {emailChangeStatus === 'sending'
+                            ? tCommon('loading')
+                            : tSettings('emailChangeSubmitBtn')}
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => {
+                            setEmailChangeOpen(false);
+                            setNewEmail('');
+                            setEmailChangeError(null);
+                            setEmailChangeStatus('idle');
+                          }}
+                        >
+                          {tCommon('cancel')}
+                        </Button>
+                      </div>
+                    </form>
+                  ) : null}
                 </div>
 
                 {confirmSignOutOpen ? (
@@ -1000,6 +1281,17 @@ export function SettingsSheet() {
               <p className="text-sm font-semibold text-[var(--txt)]">
                 {tSettings('importTitle')}
               </p>
+
+              {cloudOfflineBlocked ? (
+                <p
+                  role="status"
+                  data-testid="settings-import-cloud-offline"
+                  className="min-w-0 break-words rounded-xl border border-[var(--amber)]/35 border-s-2 border-s-[var(--amber)] bg-[var(--amber-soft)] px-3.5 py-3 text-xs font-medium text-[var(--amber)]"
+                >
+                  {tSettings('cloudOfflineImportNotice')}
+                </p>
+              ) : null}
+
               <label
                 className={cn(
                   buttonVariants({ variant: 'secondary' }),
@@ -1095,7 +1387,7 @@ export function SettingsSheet() {
 
                   <Button
                     variant="primary"
-                    disabled={busyImport}
+                    disabled={busyImport || cloudOfflineBlocked}
                     onClick={() => void handleConfirmImport()}
                     data-testid="settings-import-confirm-btn"
                     className="w-full"
@@ -1138,6 +1430,17 @@ export function SettingsSheet() {
               <p className="text-sm font-semibold text-[var(--amber)]">
                 {tSettings('resetSectionTitle')}
               </p>
+
+              {cloudOfflineBlocked ? (
+                <p
+                  role="status"
+                  data-testid="settings-reset-cloud-offline"
+                  className="min-w-0 break-words rounded-xl border border-[var(--amber)]/35 border-s-2 border-s-[var(--amber)] bg-[var(--amber-soft)] px-3.5 py-3 text-xs font-medium text-[var(--amber)]"
+                >
+                  {tSettings('cloudOfflineResetNotice')}
+                </p>
+              ) : null}
+
               <p className="min-w-0 break-words text-xs text-[var(--mut)]">
                 {tSettings('resetStep1Hint')}
               </p>

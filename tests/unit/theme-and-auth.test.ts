@@ -29,6 +29,7 @@ function createMockAuthAdapter(
   refreshMock: ReturnType<typeof vi.fn>;
   signOutMock: ReturnType<typeof vi.fn>;
   signInWithOtpMock: ReturnType<typeof vi.fn>;
+  updateEmailMock: ReturnType<typeof vi.fn>;
   emitAuthEvent: (event: string, session: AuthSessionData | null) => void;
 } {
   let listener: ((event: string, session: AuthSessionData | null) => void) | null =
@@ -40,11 +41,13 @@ function createMockAuthAdapter(
   }));
   const signOutMock = vi.fn(async () => ({ error: null as unknown }));
   const signInWithOtpMock = vi.fn(async () => ({ error: null as unknown }));
+  const updateEmailMock = vi.fn(async () => ({ error: null as unknown }));
 
   const adapter: AuthClientAdapter = {
     getSession: vi.fn(async () => ({ data: initialSession, error: null })),
     refreshSession: refreshMock,
     signInWithOtp: signInWithOtpMock,
+    updateEmail: updateEmailMock,
     signOut: signOutMock,
     onAuthStateChange(cb) {
       listener = cb;
@@ -59,6 +62,7 @@ function createMockAuthAdapter(
     refreshMock,
     signOutMock,
     signInWithOtpMock,
+    updateEmailMock,
     emitAuthEvent: (event, session) => listener?.(event, session),
   };
 }
@@ -309,5 +313,79 @@ describe('Theme Preferences (ADR-18) & Auth Security/Resilience (§6 Step 5, §1
 
     expect(THEME_COLORS.dark).toBe('#080c12');
     expect(THEME_COLORS.light).toBe('#f8fafc');
+  });
+
+  it('guards updateEmail across unconfigured, unauthenticated, offline, sent, and error states (§9.7)', async () => {
+    const redirectTo = 'http://localhost/auth/callback?next=%2Far%2Ftoday';
+
+    // 1. unconfigured
+    const unconfiguredMgr = new AuthSessionManager({ adapter: null });
+    expect(
+      await unconfiguredMgr.updateEmail('new@example.com', redirectTo),
+    ).toEqual({ ok: false, reason: 'unconfigured' });
+
+    // 2. unauthenticated
+    const anonMock = createMockAuthAdapter(null);
+    const anonMgr = new AuthSessionManager({
+      adapter: anonMock.adapter,
+      isOnline: () => true,
+    });
+    await anonMgr.start();
+    expect(await anonMgr.updateEmail('new@example.com', redirectTo)).toEqual({
+      ok: false,
+      reason: 'unauthenticated',
+    });
+    expect(anonMock.updateEmailMock).not.toHaveBeenCalled();
+
+    // 3. offline
+    let online = false;
+    const session: AuthSessionData = {
+      accessToken: 'tok_email',
+      expiresAt: 9999999999,
+      user: { id: 'u-email', email: 'old@example.com' },
+    };
+    const authMock = createMockAuthAdapter(session);
+    const authMgr = new AuthSessionManager({
+      adapter: authMock.adapter,
+      isOnline: () => online,
+    });
+    await authMgr.start();
+    expect(await authMgr.updateEmail('new@example.com', redirectTo)).toEqual({
+      ok: false,
+      reason: 'offline',
+    });
+    expect(authMock.updateEmailMock).not.toHaveBeenCalled();
+
+    // 4. sent
+    online = true;
+    expect(await authMgr.updateEmail('new@example.com', redirectTo)).toEqual({
+      ok: true,
+      reason: 'sent',
+    });
+    expect(authMock.updateEmailMock).toHaveBeenCalledWith(
+      'new@example.com',
+      redirectTo,
+    );
+
+    // 5. server error
+    authMock.updateEmailMock.mockResolvedValueOnce({
+      error: { status: 422, message: 'email_change_rejected' },
+    });
+    expect(await authMgr.updateEmail('new@example.com', redirectTo)).toEqual({
+      ok: false,
+      reason: 'error',
+    });
+
+    // 6. network error while online -> classified as offline
+    authMock.updateEmailMock.mockRejectedValueOnce(
+      new TypeError('Failed to fetch'),
+    );
+    expect(await authMgr.updateEmail('new@example.com', redirectTo)).toEqual({
+      ok: false,
+      reason: 'offline',
+    });
+
+    anonMgr.destroy();
+    authMgr.destroy();
   });
 });

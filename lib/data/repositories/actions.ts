@@ -486,6 +486,32 @@ export const actionsRepository = {
     );
   },
 
+  /**
+   * Auto-resumes any paused action whose `paused_until < today` (§3.3).
+   * Clears `is_paused = false, paused_until = null` and emits causal `outbox` upserts.
+   */
+  async autoResumeExpiredPausedActions(
+    db: MirrorDatabase,
+    today: ISODate,
+    opts?: RepoWriteOptions,
+  ): Promise<ActionRow[]> {
+    const uid = await resolveActiveUserId(db, opts);
+    const all = await db.actions.where('user_id').equals(uid).toArray();
+    const expired = all.filter(
+      (a) =>
+        a.deleted_at === null &&
+        a.is_paused &&
+        a.paused_until !== null &&
+        a.paused_until < today,
+    );
+    const resumed: ActionRow[] = [];
+    for (const action of expired) {
+      const next = await this.setPaused(db, action.id, false, null, opts);
+      if (next) resumed.push(next);
+    }
+    return resumed;
+  },
+
   async setArchived(
     db: MirrorDatabase,
     actionId: string,

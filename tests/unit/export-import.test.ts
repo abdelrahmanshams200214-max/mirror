@@ -13,7 +13,13 @@ import {
   resetLocalData,
   validateImportBackup,
 } from '@/lib/data/export-import';
-import { goalsRepository, snapshotsRepository } from '@/lib/data/repositories';
+import {
+  getActiveUserId,
+  goalsRepository,
+  setActiveUserId,
+  snapshotsRepository,
+} from '@/lib/data/repositories';
+import type { SyncTransport } from '@/lib/db/sync-transport';
 import {
   createMirrorDatabase,
   getEntityTable,
@@ -210,5 +216,164 @@ describe('Export / Import JSON with canonical SHA-256, Zod path errors & Reset (
     }
     expect(await db.outbox.count()).toBe(0);
     expect(await db.profiles.get(LOCAL_USER_ID)).toBeUndefined();
+  });
+
+  it('performs cloud-first atomic JSON import (replace & merge), rolls back safely on RPC failure, and prevents split-brain (P1-1)', async () => {
+    const authUserId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const db = createTestDb();
+    const t1 = new Date('2026-04-15T09:00:00.000Z');
+    const t2 = new Date('2026-04-15T10:00:00.000Z');
+    await setActiveUserId(db, authUserId, t1.toISOString());
+    await snapshotsRepository.ensureProfile(
+      db,
+      { locale: 'ar', timezone: 'Africa/Cairo' },
+      { userId: authUserId, now: t1, skipOutbox: true },
+    );
+
+    const existingGoal = await goalsRepository.create(
+      db,
+      { name: 'هدف قائم على السحابة', measure_type: 'count', unit: 'صفحة', total_target: 100 },
+      { userId: authUserId, now: t1 },
+    );
+    const snapsBefore = await db.export_snapshots.count();
+
+    // Prepare a backup authored under LOCAL_USER_ID to verify normalization to authUserId
+    const sourceDb = createTestDb();
+    const importedGoal = await goalsRepository.create(
+      sourceDb,
+      { name: 'هدف من النسخة', measure_type: 'count', unit: 'صفحة', total_target: 250 },
+      { userId: LOCAL_USER_ID, now: t2 },
+    );
+    const backupExp = await exportLocalBackup(sourceDb, {
+      userId: LOCAL_USER_ID,
+      now: t2,
+      recordSnapshot: false,
+    });
+
+    // 1. Failing transport -> Dexie MUST remain completely untouched (zero mutation, zero preImportSnapshot)
+    const failingTransport: Pick<SyncTransport, 'importUserSnapshot'> = {
+      importUserSnapshot: async () => {
+        // Verify Dexie has NOT been mutated before the RPC rejects
+        expect(await db.goals.count()).toBe(1);
+        expect(await db.goals.get(existingGoal.id)).toBeDefined();
+        expect(await db.goals.get(importedGoal.id)).toBeUndefined();
+        expect(await db.export_snapshots.count()).toBe(snapsBefore);
+        throw new Error('rpc_rejected');
+      },
+    };
+
+    await expect(
+      importLocalBackup(db, backupExp.jsonText, 'replace', {
+        userId: authUserId,
+        now: t2,
+        transport: failingTransport as SyncTransport,
+      }),
+    ).rejects.toThrow(/cloud_import_error:rpc_rejected/);
+
+    expect(await db.goals.count()).toBe(1);
+    expect(await db.goals.get(existingGoal.id)).toBeDefined();
+    expect(await db.goals.get(importedGoal.id)).toBeUndefined();
+    expect(await db.export_snapshots.count()).toBe(snapsBefore);
+
+    // 2. Succeeding transport in 'replace' mode -> cloud called FIRST with normalized authUserId & preImportSnapshot
+    const calls: Array<{
+      mode: 'replace' | 'merge';
+      goalUserIds: unknown[];
+      snapshotIds: unknown[];
+    }> = [];
+    let expectedGoalIdBeforeRpc = existingGoal.id;
+    const okTransport: Pick<SyncTransport, 'importUserSnapshot'> = {
+      importUserSnapshot: async (payload, mode) => {
+        // Must still reflect pre-import Dexie state when RPC fires!
+        expect(await db.goals.get(expectedGoalIdBeforeRpc)).toBeDefined();
+        calls.push({
+          mode,
+          goalUserIds: payload.goals.map((g) => g.user_id),
+          snapshotIds: payload.export_snapshots.map((s) => s.id),
+        });
+        return { ok: true };
+      },
+    };
+
+    const replaceRes = await importLocalBackup(
+      db,
+      backupExp.jsonText,
+      'replace',
+      {
+        userId: authUserId,
+        now: t2,
+        transport: okTransport as SyncTransport,
+      },
+    );
+    expect(replaceRes.syncedToCloud).toBe(true);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.mode).toBe('replace');
+    expect(calls[0]?.goalUserIds).toEqual([authUserId]);
+    expect(calls[0]?.snapshotIds).toContain(replaceRes.preImportSnapshot.id);
+    expect(await db.goals.count()).toBe(1);
+    expect((await db.goals.get(importedGoal.id))?.user_id).toBe(authUserId);
+    expect((await db.export_snapshots.get(replaceRes.preImportSnapshot.id))?.user_id).toBe(
+      authUserId,
+    );
+
+    // 3. Succeeding transport in 'merge' mode -> preserves existing & adds new normalized to authUserId
+    const extraDb = createTestDb();
+    const extraGoal = await goalsRepository.create(
+      extraDb,
+      { name: 'هدف إضافي للدمج', measure_type: 'count', unit: 'صفحة', total_target: 60 },
+      { userId: LOCAL_USER_ID, now: t2 },
+    );
+    const extraExp = await exportLocalBackup(extraDb, {
+      userId: LOCAL_USER_ID,
+      now: t2,
+      recordSnapshot: false,
+    });
+
+    expectedGoalIdBeforeRpc = importedGoal.id;
+    const mergeRes = await importLocalBackup(db, extraExp.jsonText, 'merge', {
+      userId: authUserId,
+      now: t2,
+      transport: okTransport as SyncTransport,
+    });
+    expect(mergeRes.syncedToCloud).toBe(true);
+    expect(calls).toHaveLength(2);
+    expect(calls[1]?.mode).toBe('merge');
+    expect(calls[1]?.goalUserIds).toEqual([authUserId]);
+    expect(calls[1]?.snapshotIds).toContain(mergeRes.preImportSnapshot.id);
+    expect(await db.goals.count()).toBe(2);
+    expect((await db.goals.get(importedGoal.id))?.user_id).toBe(authUserId);
+    expect((await db.goals.get(extraGoal.id))?.user_id).toBe(authUserId);
+  });
+
+  it('preserves active_user_id and export snapshot row during authenticated resetLocalData (P1-2)', async () => {
+    const authUserId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    const db = createTestDb();
+    const now = new Date('2026-04-15T10:00:00.000Z');
+    await setActiveUserId(db, authUserId, now.toISOString());
+    await goalsRepository.create(
+      db,
+      { name: 'هدف قبل إعادة التعيين', measure_type: 'count', unit: 'صفحة', total_target: 100 },
+      { userId: authUserId, now },
+    );
+    const exp = await exportLocalBackup(db, { userId: authUserId, now });
+    expect(exp.snapshot).not.toBeNull();
+
+    await resetLocalData(db, {
+      confirmWord: 'RESET',
+      locale: 'en',
+      exportSnapshotId: exp.snapshot!.id,
+      preserveAuthenticatedUser: {
+        userId: authUserId,
+        preservedSnapshot: exp.snapshot!,
+      },
+    });
+
+    expect(await getActiveUserId(db)).toBe(authUserId);
+    expect(await db.goals.count()).toBe(0);
+    expect(await db.outbox.count()).toBe(0);
+    expect(await db.export_snapshots.count()).toBe(1);
+    const preserved = await db.export_snapshots.get(exp.snapshot!.id);
+    expect(preserved?.id).toBe(exp.snapshot!.id);
+    expect(preserved?.user_id).toBe(authUserId);
   });
 });

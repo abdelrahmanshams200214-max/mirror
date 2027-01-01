@@ -40,6 +40,10 @@ export interface AuthClientAdapter {
     email: string,
     emailRedirectTo: string,
   ): Promise<{ error: unknown }>;
+  updateEmail(
+    newEmail: string,
+    emailRedirectTo?: string,
+  ): Promise<{ error: unknown }>;
   signOut(scope?: 'local' | 'global'): Promise<{ error: unknown }>;
   onAuthStateChange(
     callback: (event: string, session: AuthSessionData | null) => void,
@@ -135,6 +139,13 @@ export function createSupabaseAuthAdapter(
         email,
         options: { emailRedirectTo },
       });
+      return { error };
+    },
+    async updateEmail(newEmail, emailRedirectTo) {
+      const { error } = await supabase.auth.updateUser(
+        { email: newEmail },
+        emailRedirectTo ? { emailRedirectTo } : undefined,
+      );
       return { error };
     },
     async signOut(scope) {
@@ -402,6 +413,42 @@ export class AuthSessionManager implements SingleFlightAuthGuard {
     try {
       const { error } = await this.adapter.signInWithOtp(
         email,
+        emailRedirectTo,
+      );
+      if (error) {
+        if (isNetworkAuthError(error, this.isOnlineFn())) {
+          return { ok: false, reason: 'offline' };
+        }
+        return { ok: false, reason: 'error' };
+      }
+      return { ok: true, reason: 'sent' };
+    } catch (err) {
+      if (isNetworkAuthError(err, this.isOnlineFn())) {
+        return { ok: false, reason: 'offline' };
+      }
+      return { ok: false, reason: 'error' };
+    }
+  }
+
+  async updateEmail(
+    newEmail: string,
+    emailRedirectTo?: string,
+  ): Promise<{
+    ok: boolean;
+    reason: 'sent' | 'unconfigured' | 'offline' | 'unauthenticated' | 'error';
+  }> {
+    if (!this.adapter) {
+      return { ok: false, reason: 'unconfigured' };
+    }
+    if (!this.isOnlineFn()) {
+      return { ok: false, reason: 'offline' };
+    }
+    if (this.snapshot.status !== 'authenticated' || !this.snapshot.user) {
+      return { ok: false, reason: 'unauthenticated' };
+    }
+    try {
+      const { error } = await this.adapter.updateEmail(
+        newEmail,
         emailRedirectTo,
       );
       if (error) {

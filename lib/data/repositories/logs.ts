@@ -15,9 +15,10 @@ import type { MirrorDatabase } from '@/lib/db/schema';
 import type { LogRow } from '@/lib/supabase/types';
 import {
   generateUuid,
+  getActiveUserId,
+  resolveActiveUserId,
   resolveLocalToday,
   resolveNowIso,
-  resolveUserId,
   softDeleteRow,
   upsertRowWithOutbox,
 } from './base';
@@ -42,7 +43,7 @@ export const logsRepository = {
     }
 
     const nowIso = resolveNowIso(opts);
-    const userId = resolveUserId(opts);
+    const userId = await resolveActiveUserId(db, opts);
     const id = parsed.id ?? generateUuid();
     const clientMutationId = opts?.clientMutationId ?? generateUuid();
 
@@ -92,7 +93,7 @@ export const logsRepository = {
     assertNotFutureLogDate(parsed.log_date, today);
 
     const nowIso = resolveNowIso(opts);
-    const userId = resolveUserId(opts);
+    const userId = await resolveActiveUserId(db, opts);
     const id = parsed.id ?? generateUuid();
     const clientMutationId = opts?.clientMutationId ?? generateUuid();
 
@@ -232,7 +233,7 @@ export const logsRepository = {
     toDate: ISODate,
     userId?: string,
   ): Promise<LogRow[]> {
-    const uid = userId ?? resolveUserId();
+    const uid = userId ?? (await getActiveUserId(db));
     return db.logs
       .where('[user_id+log_date]')
       .between([uid, fromDate], [uid, toDate], true, true)

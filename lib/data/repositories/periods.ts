@@ -11,8 +11,9 @@ import type { MirrorDatabase } from '@/lib/db/schema';
 import type { AppLocaleCode, PeriodRow } from '@/lib/supabase/types';
 import {
   generateUuid,
+  getActiveUserId,
+  resolveActiveUserId,
   resolveNowIso,
-  resolveUserId,
   softDeleteRow,
   upsertRowWithOutbox,
 } from './base';
@@ -38,7 +39,7 @@ export const periodsRepository = {
     userId?: string,
     excludePeriodId?: string,
   ): Promise<void> {
-    const uid = userId ?? resolveUserId();
+    const uid = userId ?? (await getActiveUserId(db));
     const existing = await db.periods.where('user_id').equals(uid).toArray();
     for (const p of existing) {
       if (p.deleted_at !== null) continue;
@@ -62,7 +63,7 @@ export const periodsRepository = {
   ): Promise<PeriodRow> {
     const parsed = createPeriodSchema.parse(input);
     const nowIso = resolveNowIso(opts);
-    const userId = resolveUserId(opts);
+    const userId = await resolveActiveUserId(db, opts);
     const id = parsed.id ?? generateUuid();
 
     await this.assertNoOverlap(db, parsed.starts_on, parsed.ends_on, userId, id);
@@ -168,7 +169,7 @@ export const periodsRepository = {
     if (!Number.isInteger(year) || year < 2000 || year > 2100) {
       throw new Error(`invalid_quarter_year:${year}`);
     }
-    const userId = resolveUserId(opts);
+    const userId = await resolveActiveUserId(db, opts);
     const nowIso = resolveNowIso(opts);
     const y = String(year);
 
@@ -326,7 +327,7 @@ export const periodsRepository = {
     db: MirrorDatabase,
     userId?: string,
   ): Promise<PeriodRow[]> {
-    const uid = userId ?? resolveUserId();
+    const uid = userId ?? (await getActiveUserId(db));
     const rows = await db.periods.where('user_id').equals(uid).toArray();
     return rows
       .filter((p) => p.deleted_at === null)

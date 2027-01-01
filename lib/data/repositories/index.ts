@@ -1,5 +1,4 @@
 import type { CalcContext, ISODate } from '@/lib/calc/date';
-import { LOCAL_USER_ID } from '@/lib/data/constants';
 import { buildCalcContextFromSnapshot } from '@/lib/data/mappers';
 import type { MirrorDatabase } from '@/lib/db/schema';
 import type {
@@ -8,7 +7,9 @@ import type {
   GoalCompletionRow,
   GoalLinkRow,
   ProfileRow,
+  SyncConflictRow,
 } from '@/lib/supabase/types';
+import { getActiveUserId } from './base';
 
 export * from './base';
 export * from './periods';
@@ -24,12 +25,15 @@ export * from './timer-sessions';
 export * from './templates';
 
 export interface AppLocalState {
+  activeUserId: string;
   profile: ProfileRow | null;
   ctx: CalcContext;
   goalChanges: readonly GoalChangeRow[];
   goalLinks: readonly GoalLinkRow[];
   goalCompletions: readonly GoalCompletionRow[];
   exportSnapshots: readonly ExportSnapshotRow[];
+  syncConflicts: readonly SyncConflictRow[];
+  pendingOutboxCount: number;
   meta: Readonly<Record<string, string>>;
 }
 
@@ -38,7 +42,7 @@ export async function loadAppState(
   db: MirrorDatabase,
   options?: { userId?: string; now?: Date; todayOverride?: ISODate },
 ): Promise<AppLocalState> {
-  const userId = options?.userId ?? LOCAL_USER_ID;
+  const userId = options?.userId ?? (await getActiveUserId(db));
 
   const [
     profile,
@@ -60,6 +64,8 @@ export async function loadAppState(
     goalLinks,
     goalCompletions,
     exportSnapshots,
+    syncConflicts,
+    pendingOutboxCount,
     metaEntries,
   ] = await Promise.all([
     db.profiles.get(userId),
@@ -81,6 +87,8 @@ export async function loadAppState(
     db.goal_links.where('user_id').equals(userId).toArray(),
     db.goal_completions.where('user_id').equals(userId).toArray(),
     db.export_snapshots.where('user_id').equals(userId).toArray(),
+    db.sync_conflicts.where('user_id').equals(userId).toArray(),
+    db.outbox.count(),
     db.meta.toArray(),
   ]);
 
@@ -111,6 +119,7 @@ export async function loadAppState(
   }
 
   return {
+    activeUserId: userId,
     profile: profile ?? null,
     ctx,
     goalChanges: goalChanges.sort((a, b) =>
@@ -123,6 +132,10 @@ export async function loadAppState(
     exportSnapshots: exportSnapshots.sort((a, b) =>
       b.created_at.localeCompare(a.created_at),
     ),
+    syncConflicts: syncConflicts.sort((a, b) =>
+      b.created_at.localeCompare(a.created_at),
+    ),
+    pendingOutboxCount,
     meta,
   };
 }

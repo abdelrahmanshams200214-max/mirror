@@ -12,8 +12,9 @@ import type { MirrorDatabase } from '@/lib/db/schema';
 import type { ActionExceptionRow, DayMarkRow } from '@/lib/supabase/types';
 import {
   generateUuid,
+  getActiveUserId,
+  resolveActiveUserId,
   resolveNowIso,
-  resolveUserId,
   softDeleteRow,
   upsertRowWithOutbox,
 } from './base';
@@ -24,7 +25,7 @@ export const dayMarksRepository = {
     dayDate: ISODate,
     userId?: string,
   ): Promise<DayMarkRow | null> {
-    const uid = userId ?? resolveUserId();
+    const uid = userId ?? (await getActiveUserId(db));
     const existing = await db.day_marks
       .where('[user_id+day_date]')
       .equals([uid, dayDate])
@@ -39,7 +40,7 @@ export const dayMarksRepository = {
   ): Promise<DayMarkRow> {
     const parsed = upsertDayMarkSchema.parse(input);
     const nowIso = resolveNowIso(opts);
-    const userId = resolveUserId(opts);
+    const userId = await resolveActiveUserId(db, opts);
 
     // Reuse existing live mark id for the same (user_id, day_date) if caller did not pass id
     let targetId = parsed.id;
@@ -86,7 +87,7 @@ export const dayMarksRepository = {
     dayDate: ISODate,
     opts?: RepoWriteOptions,
   ): Promise<DayMarkRow | null> {
-    const userId = resolveUserId(opts);
+    const userId = await resolveActiveUserId(db, opts);
     const live = await this.getMarkByDate(db, dayDate, userId);
     if (!live) return null;
     return this.softDeleteMark(db, live.id, opts);
@@ -99,7 +100,7 @@ export const dayMarksRepository = {
   ): Promise<ActionExceptionRow> {
     const parsed = createActionExceptionSchema.parse(input);
     const nowIso = resolveNowIso(opts);
-    const userId = resolveUserId(opts);
+    const userId = await resolveActiveUserId(db, opts);
 
     const row: ActionExceptionRow = {
       id: parsed.id ?? generateUuid(),

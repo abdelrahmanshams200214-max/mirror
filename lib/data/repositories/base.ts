@@ -7,6 +7,7 @@ import {
   type SoftDeletableTableName,
 } from '@/lib/data/constants';
 import type { RepoWriteOptions } from '@/lib/data/types';
+import { uuidSchema } from '@/lib/data/validators';
 import { enqueueOutboxMutation } from '@/lib/db/outbox';
 import {
   getEntityTable,
@@ -15,12 +16,65 @@ import {
 } from '@/lib/db/schema';
 import type { PublicTableName } from '@/lib/supabase/types';
 
+export const ACTIVE_USER_META_KEY = 'active_user_id' as const;
+export const DEVICE_ID_META_KEY = 'device_id' as const;
+
 export function generateUuid(): string {
   return crypto.randomUUID();
 }
 
 export function resolveUserId(opts?: RepoWriteOptions): string {
   return opts?.userId ?? LOCAL_USER_ID;
+}
+
+/**
+ * Returns the active user id stored in `db.meta` (`active_user_id`),
+ * falling back to `LOCAL_USER_ID` in anonymous local mode (ADR-16 #3).
+ */
+export async function getActiveUserId(db: MirrorDatabase): Promise<string> {
+  const row = await db.meta.get(ACTIVE_USER_META_KEY);
+  if (row && uuidSchema.safeParse(row.value).success) {
+    return row.value;
+  }
+  return LOCAL_USER_ID;
+}
+
+/** Persists the active user id into `db.meta`. */
+export async function setActiveUserId(
+  db: MirrorDatabase,
+  userId: string,
+  nowIso: string = new Date().toISOString(),
+): Promise<void> {
+  uuidSchema.parse(userId);
+  await db.meta.put({
+    key: ACTIVE_USER_META_KEY,
+    value: userId,
+    updated_at: nowIso,
+  });
+}
+
+/** Resolves explicit `opts.userId` if given, otherwise reads `active_user_id` from `db.meta`. */
+export async function resolveActiveUserId(
+  db: MirrorDatabase,
+  opts?: RepoWriteOptions,
+): Promise<string> {
+  if (opts?.userId) return opts.userId;
+  return getActiveUserId(db);
+}
+
+/** Returns a stable local device identifier persisted in `db.meta` for `log_correction` & `sync_conflicts`. */
+export async function getOrCreateDeviceId(db: MirrorDatabase): Promise<string> {
+  const existing = await db.meta.get(DEVICE_ID_META_KEY);
+  if (existing && existing.value.trim().length > 0) {
+    return existing.value;
+  }
+  const nextId = `web-${generateUuid()}`;
+  await db.meta.put({
+    key: DEVICE_ID_META_KEY,
+    value: nextId,
+    updated_at: new Date().toISOString(),
+  });
+  return nextId;
 }
 
 export function resolveNowDate(opts?: RepoWriteOptions): Date {

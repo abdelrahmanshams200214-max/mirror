@@ -26,9 +26,10 @@ import type {
 } from '@/lib/supabase/types';
 import {
   generateUuid,
+  getActiveUserId,
+  resolveActiveUserId,
   resolveLocalToday,
   resolveNowIso,
-  resolveUserId,
   softDeleteRow,
   upsertRowWithOutbox,
 } from './base';
@@ -145,7 +146,7 @@ export const goalsRepository = {
   ): Promise<GoalRow> {
     const parsed = createGoalSchema.parse(input);
     const nowIso = resolveNowIso(opts);
-    const userId = resolveUserId(opts);
+    const userId = await resolveActiveUserId(db, opts);
     const id = parsed.id ?? generateUuid();
 
     let effectivePeriodId = parsed.period_id ?? null;
@@ -569,7 +570,7 @@ export const goalsRepository = {
     today: ISODate,
     opts?: RepoWriteOptions,
   ): Promise<GoalRow[]> {
-    const uid = resolveUserId(opts);
+    const uid = await resolveActiveUserId(db, opts);
     const all = await db.goals.where('user_id').equals(uid).toArray();
     const expired = all.filter(
       (g) =>
@@ -709,7 +710,7 @@ export const goalsRepository = {
   ): Promise<ActionRow[]> {
     const nowIso = resolveNowIso(opts);
     const today = resolveLocalToday(opts);
-    const userId = resolveUserId(opts);
+    const userId = await resolveActiveUserId(db, opts);
 
     const sourceActions = (
       await db.actions.where('goal_id').equals(sourceGoalId).toArray()
@@ -848,7 +849,7 @@ export const goalsRepository = {
     opts?: RepoWriteOptions,
   ): Promise<GoalChangeRow> {
     const nowIso = resolveNowIso(opts);
-    const userId = resolveUserId(opts);
+    const userId = await resolveActiveUserId(db, opts);
     const row = buildGoalChangeRow(
       userId,
       goalId,
@@ -876,7 +877,7 @@ export const goalsRepository = {
   },
 
   async listActive(db: MirrorDatabase, userId?: string): Promise<GoalRow[]> {
-    const uid = userId ?? resolveUserId();
+    const uid = userId ?? (await getActiveUserId(db));
     const rows = await db.goals.where('user_id').equals(uid).toArray();
     return rows
       .filter((g) => g.deleted_at === null)
@@ -898,7 +899,7 @@ export const goalsRepository = {
   ): Promise<GoalLinkRow> {
     const parsed = createGoalLinkSchema.parse(input);
     const nowIso = resolveNowIso(opts);
-    const userId = resolveUserId(opts);
+    const userId = await resolveActiveUserId(db, opts);
     const row: GoalLinkRow = {
       id: parsed.id ?? generateUuid(),
       user_id: userId,
@@ -934,7 +935,7 @@ export const goalsRepository = {
     opts?: RepoWriteOptions,
   ): Promise<GoalCompletionRow> {
     const nowIso = resolveNowIso(opts);
-    const userId = resolveUserId(opts);
+    const userId = await resolveActiveUserId(db, opts);
     const row: GoalCompletionRow = {
       id: input.id ?? generateUuid(),
       user_id: userId,

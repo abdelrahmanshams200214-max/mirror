@@ -19,9 +19,10 @@ import type {
 } from '@/lib/supabase/types';
 import {
   generateUuid,
+  getActiveUserId,
+  resolveActiveUserId,
   resolveLocalToday,
   resolveNowIso,
-  resolveUserId,
   softDeleteRow,
   upsertRowWithOutbox,
 } from './base';
@@ -94,7 +95,7 @@ export const actionsRepository = {
   ): Promise<CreateActionResult> {
     const parsed = createActionSchema.parse(input);
     const nowIso = resolveNowIso(opts);
-    const userId = resolveUserId(opts);
+    const userId = await resolveActiveUserId(db, opts);
     const startsOn = parsed.starts_on ?? resolveLocalToday(opts);
 
     const actionId = parsed.id ?? generateUuid();
@@ -435,7 +436,7 @@ export const actionsRepository = {
   ): Promise<ActionTargetRow> {
     const parsed = upsertActionTargetSchema.parse(input);
     const nowIso = resolveNowIso(opts);
-    const userId = resolveUserId(opts);
+    const userId = await resolveActiveUserId(db, opts);
 
     let targetId = parsed.id;
     let createdAt = nowIso;
@@ -497,7 +498,7 @@ export const actionsRepository = {
   },
 
   async listActive(db: MirrorDatabase, userId?: string): Promise<ActionRow[]> {
-    const uid = userId ?? resolveUserId();
+    const uid = userId ?? (await getActiveUserId(db));
     const rows = await db.actions.where('user_id').equals(uid).toArray();
     return rows
       .filter((a) => a.deleted_at === null)

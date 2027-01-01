@@ -19,8 +19,9 @@ import type {
 } from '@/lib/supabase/types';
 import {
   generateUuid,
+  getActiveUserId,
+  resolveActiveUserId,
   resolveNowIso,
-  resolveUserId,
   upsertRowWithOutbox,
 } from './base';
 
@@ -35,7 +36,7 @@ export const snapshotsRepository = {
     settings?: ProfileSettingsInput,
     opts?: RepoWriteOptions,
   ): Promise<ProfileRow> {
-    const userId = resolveUserId(opts);
+    const userId = await resolveActiveUserId(db, opts);
     const nowIso = resolveNowIso(opts);
     const existing = await db.profiles.get(userId);
     const tz = settings?.timezone ?? existing?.timezone ?? DEFAULT_TIMEZONE;
@@ -98,7 +99,7 @@ export const snapshotsRepository = {
     input: RecordExportSnapshotInput,
     opts?: RepoWriteOptions,
   ): Promise<ExportSnapshotRow> {
-    const userId = resolveUserId(opts);
+    const userId = await resolveActiveUserId(db, opts);
     const nowIso = resolveNowIso(opts);
     const row: ExportSnapshotRow = {
       id: input.id ?? generateUuid(),
@@ -120,7 +121,7 @@ export const snapshotsRepository = {
     db: MirrorDatabase,
     userId?: string,
   ): Promise<ExportSnapshotRow[]> {
-    const uid = userId ?? resolveUserId();
+    const uid = userId ?? (await getActiveUserId(db));
     const rows = await db.export_snapshots
       .where('user_id')
       .equals(uid)

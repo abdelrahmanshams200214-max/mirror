@@ -19,18 +19,46 @@ import {
 } from '@/lib/auth/session-manager';
 import { Calc } from '@/lib/calc';
 import {
+  getActiveUserId,
   goalsRepository,
   loadAppState,
   snapshotsRepository,
   type AppLocalState,
 } from '@/lib/data/repositories';
 import { detectDeviceTimezone } from '@/lib/data/timezones';
+import {
+  uploadLocalDataToCloud,
+  type CloudUploadStage,
+} from '@/lib/db/cloud-upload';
+import {
+  DISMISSED_CONFLICTS_META_KEY,
+  parseDismissedConflictIds,
+  serializeDismissedConflictIds,
+} from '@/lib/db/conflicts';
 import { getMirrorDb, type MirrorDatabase } from '@/lib/db/schema';
+import {
+  MirrorSyncEngine,
+  type SyncStatusSummary,
+} from '@/lib/db/sync';
+import {
+  createSupabaseSyncTransport,
+  type SyncTransport,
+} from '@/lib/db/sync-transport';
 import type { AppLocale } from '@/lib/i18n/routing';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 
 export const FIRST_LOG_NOTICE_META_KEY = 'first_log_notice_shown';
 export const UNDO_DURATION_SECONDS = 10;
+const SYNC_DEBOUNCE_MS = 2000;
+const SYNC_INTERVAL_MS = 300_000;
+
+const INITIAL_LOCAL_SYNC_STATUS: SyncStatusSummary = {
+  state: 'local_only',
+  pendingCount: 0,
+  failedCount: 0,
+  lastSyncedAt: null,
+  lastError: null,
+};
 
 export interface UndoState {
   id: number;
@@ -50,6 +78,17 @@ export interface MirrorAuthActions extends AuthSessionSnapshot {
   signOut: () => Promise<void>;
 }
 
+export interface MirrorSyncActions {
+  status: SyncStatusSummary;
+  uploadStage: CloudUploadStage | null;
+  uploadError: string | null;
+  syncNow: () => Promise<void>;
+  pullFullFromCloud: () => Promise<void>;
+  retryCloudUpload: () => Promise<void>;
+  dismissConflict: (conflictId: string) => Promise<void>;
+  getTransport: () => SyncTransport | null;
+}
+
 export interface MirrorDataContextValue {
   db: MirrorDatabase;
   locale: AppLocale;
@@ -58,6 +97,7 @@ export interface MirrorDataContextValue {
   error: boolean;
   isOffline: boolean;
   auth: MirrorAuthActions;
+  sync: MirrorSyncActions;
   isSettingsOpen: boolean;
   openSettings: () => void;
   closeSettings: () => void;
@@ -114,6 +154,11 @@ export function MirrorDataProvider({
   const [authSnapshot, setAuthSnapshot] = useState<AuthSessionSnapshot>(() =>
     sessionManager.getSnapshot(),
   );
+  const [syncStatus, setSyncStatus] = useState<SyncStatusSummary>(
+    INITIAL_LOCAL_SYNC_STATUS,
+  );
+  const [uploadStage, setUploadStage] = useState<CloudUploadStage | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [state, setState] = useState<AppLocalState | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -132,6 +177,11 @@ export function MirrorDataProvider({
   const undoCounterRef = useRef(0);
   const undoTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const autoResumeCheckedRef = useRef(false);
+  const syncEngineRef = useRef<MirrorSyncEngine | null>(null);
+  const transportRef = useRef<SyncTransport | null>(null);
+  const debounceSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
 
   const clearUndoTimer = useCallback(() => {
     if (undoTimerRef.current !== null) {
@@ -208,6 +258,140 @@ export function MirrorDataProvider({
       sessionManager.destroy();
     };
   }, [sessionManager]);
+
+  const authenticatedUserId =
+    authSnapshot.status === 'authenticated' && authSnapshot.user
+      ? authSnapshot.user.id
+      : null;
+
+  useEffect(() => {
+    if (!authenticatedUserId) {
+      syncEngineRef.current = null;
+      transportRef.current = null;
+      return;
+    }
+
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) return;
+
+    let active = true;
+    const transport = createSupabaseSyncTransport(supabase, authenticatedUserId);
+    const engine = new MirrorSyncEngine({
+      db,
+      transport,
+      userId: authenticatedUserId,
+      authGuard: sessionManager,
+      onStatusChange: (nextStatus) => {
+        if (active) setSyncStatus(nextStatus);
+      },
+    });
+
+    transportRef.current = transport;
+    syncEngineRef.current = engine;
+
+    const runSyncAndRefresh = async () => {
+      if (!active) return;
+      await engine.syncAll();
+      if (active) {
+        await refresh();
+      }
+    };
+
+    const scheduleDebouncedSync = () => {
+      if (!active) return;
+      if (debounceSyncTimerRef.current !== null) {
+        clearTimeout(debounceSyncTimerRef.current);
+      }
+      debounceSyncTimerRef.current = setTimeout(() => {
+        debounceSyncTimerRef.current = null;
+        void runSyncAndRefresh();
+      }, SYNC_DEBOUNCE_MS);
+    };
+
+    const onVisibilityChange = () => {
+      if (
+        document.visibilityState === 'visible' &&
+        (typeof navigator === 'undefined' || navigator.onLine)
+      ) {
+        void runSyncAndRefresh();
+      }
+    };
+
+    const onOnline = () => {
+      void runSyncAndRefresh();
+    };
+
+    const onOutboxCreating = () => {
+      scheduleDebouncedSync();
+    };
+
+    // Trigger 1: initial open / initial atomic cloud upload on first sign-in
+    const initializeCloudSession = async () => {
+      try {
+        const currentActive = await getActiveUserId(db);
+        if (!active) return;
+        if (currentActive !== authenticatedUserId) {
+          setUploadError(null);
+          const result = await uploadLocalDataToCloud(
+            db,
+            transport,
+            authenticatedUserId,
+            {
+              syncEngine: engine,
+              onProgress: (stage) => {
+                if (active) setUploadStage(stage);
+              },
+            },
+          );
+          if (!active) return;
+          if (!result.ok) {
+            setUploadError(result.error ?? 'upload_error');
+          } else {
+            setUploadStage(null);
+            await refresh();
+          }
+        } else {
+          await runSyncAndRefresh();
+        }
+      } catch {
+        if (active) {
+          setUploadError('upload_error');
+        }
+      }
+    };
+
+    void initializeCloudSession();
+
+    // Trigger 2: visibilitychange
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    // Trigger 3: online
+    window.addEventListener('online', onOnline);
+    // Trigger 4: 2-second debounced sync on local outbox writes
+    db.outbox.hook('creating', onOutboxCreating);
+    // Trigger 5: 5-minute periodic sync while tab stays visible
+    const intervalId = setInterval(() => {
+      if (
+        document.visibilityState === 'visible' &&
+        (typeof navigator === 'undefined' || navigator.onLine)
+      ) {
+        void runSyncAndRefresh();
+      }
+    }, SYNC_INTERVAL_MS);
+
+    return () => {
+      active = false;
+      if (debounceSyncTimerRef.current !== null) {
+        clearTimeout(debounceSyncTimerRef.current);
+        debounceSyncTimerRef.current = null;
+      }
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('online', onOnline);
+      db.outbox.hook('creating').unsubscribe(onOutboxCreating);
+      clearInterval(intervalId);
+      syncEngineRef.current = null;
+      transportRef.current = null;
+    };
+  }, [authenticatedUserId, db, refresh, sessionManager]);
 
   useEffect(() => {
     return () => {
@@ -303,12 +487,103 @@ export function MirrorDataProvider({
     [db, pathname, refresh, router, state?.profile?.timezone],
   );
 
+  const syncNow = useCallback(async () => {
+    const engine = syncEngineRef.current;
+    if (!engine) return;
+    await engine.syncAll();
+    await refresh();
+  }, [refresh]);
+
+  const pullFullFromCloud = useCallback(async () => {
+    const engine = syncEngineRef.current;
+    if (!engine) return;
+    await engine.pullFullFromCloud();
+    await refresh();
+  }, [refresh]);
+
+  const retryCloudUpload = useCallback(async () => {
+    const transport = transportRef.current;
+    const engine = syncEngineRef.current;
+    if (!transport || !authenticatedUserId) return;
+    setUploadError(null);
+    const result = await uploadLocalDataToCloud(
+      db,
+      transport,
+      authenticatedUserId,
+      {
+        syncEngine: engine ?? undefined,
+        onProgress: (stage) => setUploadStage(stage),
+      },
+    );
+    if (!result.ok) {
+      setUploadError(result.error ?? 'upload_error');
+    } else {
+      setUploadStage(null);
+      await refresh();
+    }
+  }, [authenticatedUserId, db, refresh]);
+
+  const dismissConflict = useCallback(
+    async (conflictId: string) => {
+      const raw = await snapshotsRepository.getMeta(
+        db,
+        DISMISSED_CONFLICTS_META_KEY,
+      );
+      const ids = parseDismissedConflictIds(raw ?? undefined);
+      ids.add(conflictId);
+      await snapshotsRepository.setMeta(
+        db,
+        DISMISSED_CONFLICTS_META_KEY,
+        serializeDismissedConflictIds(ids),
+      );
+      await refresh();
+    },
+    [db, refresh],
+  );
+
+  const effectiveSyncStatus = useMemo<SyncStatusSummary>(() => {
+    if (!authenticatedUserId) {
+      return {
+        ...INITIAL_LOCAL_SYNC_STATUS,
+        pendingCount: state?.pendingOutboxCount ?? 0,
+      };
+    }
+    return syncStatus;
+  }, [authenticatedUserId, state?.pendingOutboxCount, syncStatus]);
+
+  const sync = useMemo<MirrorSyncActions>(
+    () => ({
+      status: effectiveSyncStatus,
+      uploadStage,
+      uploadError,
+      syncNow,
+      pullFullFromCloud,
+      retryCloudUpload,
+      dismissConflict,
+      getTransport: () => transportRef.current,
+    }),
+    [
+      effectiveSyncStatus,
+      uploadStage,
+      uploadError,
+      syncNow,
+      pullFullFromCloud,
+      retryCloudUpload,
+      dismissConflict,
+    ],
+  );
+
   const auth = useMemo<MirrorAuthActions>(
     () => ({
       ...authSnapshot,
       sendMagicLink: (email: string, redirectTo: string) =>
         sessionManager.sendMagicLink(email, redirectTo),
-      signOut: () => sessionManager.signOut(),
+      signOut: async () => {
+        await sessionManager.signOut();
+        setUploadStage(null);
+        setUploadError(null);
+        setSyncStatus(INITIAL_LOCAL_SYNC_STATUS);
+      },
     }),
     [authSnapshot, sessionManager],
   );
@@ -322,6 +597,7 @@ export function MirrorDataProvider({
       error,
       isOffline,
       auth,
+      sync,
       isSettingsOpen,
       openSettings: () => setIsSettingsOpen(true),
       closeSettings: () => setIsSettingsOpen(false),
@@ -346,6 +622,7 @@ export function MirrorDataProvider({
       error,
       isOffline,
       auth,
+      sync,
       isSettingsOpen,
       refresh,
       undoState,

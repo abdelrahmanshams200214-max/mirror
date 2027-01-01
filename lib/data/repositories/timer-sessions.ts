@@ -8,8 +8,8 @@ import type { MirrorDatabase } from '@/lib/db/schema';
 import type { TimerSessionRow } from '@/lib/supabase/types';
 import {
   generateUuid,
+  resolveActiveUserId,
   resolveNowIso,
-  resolveUserId,
   upsertRowWithOutbox,
 } from './base';
 
@@ -25,7 +25,7 @@ export const timerSessionsRepository = {
   ): Promise<TimerSessionRow> {
     const parsed = startTimerSessionSchema.parse(input);
     const nowIso = resolveNowIso(opts);
-    const userId = resolveUserId(opts);
+    const userId = await resolveActiveUserId(db, opts);
 
     const row: TimerSessionRow = {
       id: parsed.id ?? generateUuid(),

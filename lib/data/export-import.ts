@@ -32,9 +32,9 @@ import type {
 } from '@/lib/supabase/types';
 import {
   generateUuid,
+  resolveActiveUserId,
   resolveLocalToday,
   resolveNowIso,
-  resolveUserId,
 } from './repositories/base';
 import { snapshotsRepository } from './repositories/snapshots';
 
@@ -663,7 +663,7 @@ export async function exportLocalBackup(
     recordSnapshot?: boolean;
   },
 ): Promise<ExportBackupResult> {
-  const userId = resolveUserId(opts);
+  const userId = await resolveActiveUserId(db, opts);
   const nowIso = resolveNowIso(opts);
   const today = resolveLocalToday(opts);
 
@@ -845,7 +845,7 @@ export async function importLocalBackup(
     throw err;
   }
 
-  const userId = resolveUserId(opts);
+  const userId = await resolveActiveUserId(db, opts);
   const nowIso = resolveNowIso(opts);
 
   // Automatic pre-import backup audit record preserved across replace (P1-3, §8.1)

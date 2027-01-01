@@ -11,8 +11,8 @@ import type { MirrorDatabase } from '@/lib/db/schema';
 import type { GoalChangeRow, StageItemRow } from '@/lib/supabase/types';
 import {
   generateUuid,
+  resolveActiveUserId,
   resolveNowIso,
-  resolveUserId,
   softDeleteRow,
 } from './base';
 
@@ -91,7 +91,7 @@ export const stageItemsRepository = {
   ): Promise<StageItemRow> {
     const parsed = createStageItemSchema.parse(input);
     const nowIso = resolveNowIso(opts);
-    const userId = resolveUserId(opts);
+    const userId = await resolveActiveUserId(db, opts);
 
     const row: StageItemRow = {
       id: parsed.id ?? generateUuid(),

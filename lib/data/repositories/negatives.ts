@@ -15,9 +15,9 @@ import type {
 } from '@/lib/supabase/types';
 import {
   generateUuid,
+  resolveActiveUserId,
   resolveLocalToday,
   resolveNowIso,
-  resolveUserId,
   softDeleteRow,
   upsertRowWithOutbox,
 } from './base';
@@ -30,7 +30,7 @@ export const negativesRepository = {
   ): Promise<NegativeHabitRow> {
     const parsed = createNegativeHabitSchema.parse(input);
     const nowIso = resolveNowIso(opts);
-    const userId = resolveUserId(opts);
+    const userId = await resolveActiveUserId(db, opts);
 
     const row: NegativeHabitRow = {
       id: parsed.id ?? generateUuid(),
@@ -82,7 +82,7 @@ export const negativesRepository = {
     assertNotFutureLogDate(parsed.log_date, resolveLocalToday(opts));
 
     const nowIso = resolveNowIso(opts);
-    const userId = resolveUserId(opts);
+    const userId = await resolveActiveUserId(db, opts);
 
     let targetId = parsed.id;
     let createdAt = nowIso;

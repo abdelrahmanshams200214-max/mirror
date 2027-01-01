@@ -4,8 +4,9 @@ import type { MirrorDatabase } from '@/lib/db/schema';
 import type { Json, TemplateRow } from '@/lib/supabase/types';
 import {
   generateUuid,
+  getActiveUserId,
+  resolveActiveUserId,
   resolveNowIso,
-  resolveUserId,
   softDeleteRow,
   upsertRowWithOutbox,
 } from './base';
@@ -18,7 +19,7 @@ export const templatesRepository = {
   ): Promise<TemplateRow> {
     const parsed = createTemplateSchema.parse(input);
     const nowIso = resolveNowIso(opts);
-    const userId = resolveUserId(opts);
+    const userId = await resolveActiveUserId(db, opts);
 
     const row: TemplateRow = {
       id: parsed.id ?? generateUuid(),
@@ -40,7 +41,7 @@ export const templatesRepository = {
     db: MirrorDatabase,
     userId?: string,
   ): Promise<TemplateRow[]> {
-    const uid = userId ?? resolveUserId();
+    const uid = userId ?? (await getActiveUserId(db));
     const rows = await db.templates.where('user_id').equals(uid).toArray();
     return rows.filter((t) => t.deleted_at === null);
   },

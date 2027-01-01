@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
@@ -17,9 +18,15 @@ import {
 import { snapshotsRepository } from '@/lib/data/repositories';
 import { getAllIanaTimezones, searchTimezones } from '@/lib/data/timezones';
 import {
+  DISMISSED_CONFLICTS_META_KEY,
+  extractVisibleConflicts,
+  parseDismissedConflictIds,
+} from '@/lib/db/conflicts';
+import {
   formatByteSize,
   formatLatinNumber,
   formatLocalDateTime,
+  formatShortDate,
 } from '@/lib/i18n/format';
 
 const WEEKDAY_INDICES = [0, 1, 2, 3, 4, 5, 6] as const;
@@ -32,11 +39,15 @@ export function SettingsSheet() {
   const tWeekdays = useTranslations('weekdays');
   const tOnboarding = useTranslations('onboarding');
   const tVal = useTranslations('validation');
+  const tAuth = useTranslations('auth');
 
   const {
     db,
     locale,
     state,
+    isOffline,
+    auth,
+    sync,
     isSettingsOpen,
     closeSettings,
     refresh,
@@ -68,6 +79,8 @@ export function SettingsSheet() {
   const [resetWord, setResetWord] = useState('');
   const [resetError, setResetError] = useState<string | null>(null);
   const [busyReset, setBusyReset] = useState(false);
+  const [busySyncAction, setBusySyncAction] = useState(false);
+  const [confirmSignOutOpen, setConfirmSignOutOpen] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -99,6 +112,78 @@ export function SettingsSheet() {
   const exportReminder =
     exportReminderOptimistic ?? profile?.export_reminder ?? true;
   const snapshots = state?.exportSnapshots ?? [];
+  const pendingOutboxCount = state?.pendingOutboxCount ?? 0;
+
+  const dismissedConflictIds = parseDismissedConflictIds(
+    state?.meta[DISMISSED_CONFLICTS_META_KEY],
+  );
+  const visibleConflicts = extractVisibleConflicts(
+    state?.syncConflicts ?? [],
+    dismissedConflictIds,
+  );
+  const isAuthenticated =
+    auth.status === 'authenticated' && Boolean(auth.user);
+
+  function renderSyncStatusLine(): string {
+    if (sync.status.state === 'syncing') {
+      return tSettings('syncStatusSyncing');
+    }
+    if (sync.status.state === 'offline' || isOffline) {
+      if (pendingOutboxCount > 0) {
+        return tSettings('syncStatusWaitingOffline', {
+          count: formatLatinNumber(pendingOutboxCount, 0),
+        });
+      }
+      return tCommon('offline');
+    }
+    if (sync.status.pendingCount > 0) {
+      return tSettings('syncStatusPending', {
+        count: formatLatinNumber(sync.status.pendingCount, 0),
+      });
+    }
+    if (visibleConflicts.length > 0 && visibleConflicts[0]) {
+      const dateStr = visibleConflicts[0].logDate
+        ? formatShortDate(visibleConflicts[0].logDate, locale)
+        : formatLocalDateTime(
+            visibleConflicts[0].createdAt,
+            locale,
+            currentTimezone,
+          );
+      return tSettings('syncStatusConflict', { date: dateStr });
+    }
+    if (sync.status.state === 'error') {
+      return tSettings('syncStatusNeedsAttention');
+    }
+    return tSettings('syncStatusSynced');
+  }
+
+  async function handleSyncNow() {
+    setBusySyncAction(true);
+    try {
+      await sync.syncNow();
+    } finally {
+      setBusySyncAction(false);
+    }
+  }
+
+  async function handlePullFull() {
+    setBusySyncAction(true);
+    try {
+      await sync.pullFullFromCloud();
+    } finally {
+      setBusySyncAction(false);
+    }
+  }
+
+  async function handleSignOutClick() {
+    if (pendingOutboxCount > 0 && !confirmSignOutOpen) {
+      setConfirmSignOutOpen(true);
+      return;
+    }
+    setConfirmSignOutOpen(false);
+    await auth.signOut();
+    await refresh();
+  }
 
   async function handleProfileChange(
     patch: Parameters<typeof snapshotsRepository.ensureProfile>[1],
@@ -211,6 +296,20 @@ export function SettingsSheet() {
     setBusyReset(true);
     setResetError(null);
     try {
+      const transport = sync.getTransport();
+      if (isAuthenticated && !isOffline && transport) {
+        const snapshotRow = await db.export_snapshots.get(
+          resetExportSnapshotId,
+        );
+        if (snapshotRow) {
+          await transport.upsertRow(
+            'export_snapshots',
+            snapshotRow as unknown as Record<string, unknown>,
+          );
+        }
+        await transport.resetUserData('RESET', resetExportSnapshotId);
+      }
+
       await resetLocalData(db, {
         confirmWord: resetWord,
         locale,
@@ -265,6 +364,197 @@ export function SettingsSheet() {
         </header>
 
         <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
+          {/* Account & Sync (§5.5 #1, §11.3, §11.4) */}
+          <section
+            data-testid="settings-account-section"
+            className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 space-y-3"
+          >
+            <h3 className="text-sm font-semibold text-[var(--txt)]">
+              {tSettings('accountSection')}
+            </h3>
+
+            {auth.status === 'expired_reauth_required' ? (
+              <div className="rounded-xl border border-[var(--amber)] bg-[var(--card2)] p-3 text-xs text-[var(--amber)]">
+                {tAuth('reauthRequiredNotice')}
+              </div>
+            ) : null}
+
+            {isAuthenticated && auth.user ? (
+              <div className="space-y-3">
+                <p className="text-xs text-[var(--mut)]">
+                  {tSettings('accountSignedInLabel')}{' '}
+                  <span className="num-iso font-semibold text-[var(--txt)]">
+                    {auth.user.email ?? auth.user.id}
+                  </span>
+                </p>
+
+                <p
+                  data-testid="settings-sync-status"
+                  className="rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 py-2 text-xs font-medium text-[var(--txt)]"
+                >
+                  {renderSyncStatusLine()}
+                </p>
+
+                {sync.status.lastSyncedAt ? (
+                  <p className="text-xs text-[var(--dim)]">
+                    {tSettings('syncLastSyncedLabel')}{' '}
+                    <span className="tabular-nums text-[var(--mut)]">
+                      {formatLocalDateTime(
+                        sync.status.lastSyncedAt,
+                        locale,
+                        currentTimezone,
+                      )}
+                    </span>
+                  </p>
+                ) : null}
+
+                {sync.uploadStage &&
+                sync.uploadStage !== 'done' &&
+                sync.uploadStage !== 'error' ? (
+                  <p
+                    role="status"
+                    className="rounded-xl border border-[var(--acc)] bg-[var(--card2)] px-3 py-2 text-xs text-[var(--acc)]"
+                  >
+                    {tSettings('syncUploadInProgress')}
+                  </p>
+                ) : null}
+
+                {sync.uploadError ? (
+                  <div className="space-y-2 rounded-xl border border-[var(--amber)] bg-[var(--card2)] p-3">
+                    <p className="text-xs text-[var(--amber)]">
+                      {tSettings('syncUploadError')}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => void sync.retryCloudUpload()}
+                      className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--amber)] px-4 text-xs font-semibold text-[var(--amber-fg)]"
+                    >
+                      {tSettings('syncUploadRetryBtn')}
+                    </button>
+                  </div>
+                ) : null}
+
+                {visibleConflicts.length > 0 ? (
+                  <div
+                    data-testid="settings-sync-conflicts"
+                    className="space-y-2 rounded-xl border border-[var(--amber)] bg-[var(--card2)] p-3"
+                  >
+                    <p className="text-xs font-semibold text-[var(--amber)]">
+                      {tSettings('syncConflictsTitle')}
+                    </p>
+                    <ul className="space-y-2">
+                      {visibleConflicts.map((conflict) => (
+                        <li
+                          key={conflict.id}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--line)] bg-[var(--card)] px-3 py-2 text-xs"
+                        >
+                          <span className="tabular-nums text-[var(--txt)]">
+                            {tSettings('syncConflictRowSummary', {
+                              date:
+                                conflict.logDate ??
+                                formatLocalDateTime(
+                                  conflict.createdAt,
+                                  locale,
+                                  currentTimezone,
+                                ),
+                              existing:
+                                conflict.existingQuantity !== null
+                                  ? formatLatinNumber(conflict.existingQuantity, 2)
+                                  : '—',
+                              current:
+                                conflict.newQuantity !== null
+                                  ? formatLatinNumber(conflict.newQuantity, 2)
+                                  : '—',
+                            })}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void sync.dismissConflict(conflict.id)
+                            }
+                            className="inline-flex min-h-12 items-center justify-center rounded-lg border border-[var(--line)] px-3 text-xs text-[var(--mut)] hover:text-[var(--txt)]"
+                          >
+                            {tSettings('syncConflictAckBtn')}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    disabled={busySyncAction || isOffline}
+                    onClick={() => void handleSyncNow()}
+                    data-testid="settings-sync-now-btn"
+                    className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--acc)] px-4 py-2.5 text-xs font-semibold text-[var(--acc-fg)] disabled:opacity-50"
+                  >
+                    {tSettings('syncNowBtn')}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busySyncAction || isOffline}
+                    onClick={() => void handlePullFull()}
+                    data-testid="settings-pull-full-btn"
+                    className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 py-2.5 text-xs font-medium text-[var(--txt)] hover:border-[var(--mut)] disabled:opacity-50"
+                  >
+                    {tSettings('syncPullFullBtn')}
+                  </button>
+                </div>
+
+                {confirmSignOutOpen ? (
+                  <div className="space-y-2 rounded-xl border border-[var(--amber)] bg-[var(--card2)] p-3">
+                    <p className="text-xs text-[var(--amber)]">
+                      {tSettings('accountSignOutPendingWarning', {
+                        count: formatLatinNumber(pendingOutboxCount, 0),
+                      })}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void handleSignOutClick()}
+                        className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--amber)] px-4 text-xs font-semibold text-[var(--amber-fg)]"
+                      >
+                        {tSettings('accountSignOutConfirmBtn')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmSignOutOpen(false)}
+                        className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card)] px-4 text-xs text-[var(--txt)]"
+                      >
+                        {tCommon('cancel')}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => void handleSignOutClick()}
+                    data-testid="settings-sign-out-btn"
+                    className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 py-2.5 text-xs font-medium text-[var(--mut)] hover:border-[var(--mut)] hover:text-[var(--txt)]"
+                  >
+                    {tSettings('accountSignOutBtn')}
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-xs text-[var(--mut)]">
+                  {tSettings('accountLocalOnlyStatus')}
+                </p>
+                <Link
+                  href={`/${locale}/auth`}
+                  onClick={closeSettings}
+                  data-testid="settings-open-auth"
+                  className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-[var(--acc)] bg-[var(--card2)] px-4 py-3 text-sm font-semibold text-[var(--acc)] hover:opacity-90"
+                >
+                  {tSettings('accountSignInBtn')}
+                </Link>
+              </div>
+            )}
+          </section>
+
           {/* Appearance (ADR-18: dark / light / system) */}
           <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4">
             <h3 className="text-sm font-semibold text-[var(--txt)]">
@@ -689,6 +979,24 @@ export function SettingsSheet() {
                   </button>
                 </div>
               ) : null}
+            </div>
+
+            {/* Legacy v10/v11 Migration Importer (§11.5) */}
+            <div className="border-t border-[var(--line)] pt-4 space-y-2">
+              <p className="text-sm font-medium text-[var(--txt)]">
+                {tSettings('v11ImportLinkTitle')}
+              </p>
+              <p className="text-xs text-[var(--mut)]">
+                {tSettings('v11ImportLinkBody')}
+              </p>
+              <Link
+                href={`/${locale}/import`}
+                onClick={closeSettings}
+                data-testid="settings-open-v11-import"
+                className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 py-3 text-sm font-medium text-[var(--txt)] hover:border-[var(--mut)]"
+              >
+                {tSettings('v11ImportLinkBtn')}
+              </Link>
             </div>
 
             {/* Reset local data (§5.5 #6, §10.8) */}

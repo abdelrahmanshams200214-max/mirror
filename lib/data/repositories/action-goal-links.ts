@@ -19,8 +19,8 @@ import type {
 } from '@/lib/supabase/types';
 import {
   generateUuid,
+  resolveActiveUserId,
   resolveNowIso,
-  resolveUserId,
   upsertRowWithOutbox,
 } from './base';
 
@@ -36,7 +36,7 @@ export const actionGoalLinksRepository = {
   ): Promise<ActionGoalLinkRow> {
     const parsed = openActionGoalLinkSchema.parse(input);
     const nowIso = resolveNowIso(opts);
-    const userId = resolveUserId(opts);
+    const userId = await resolveActiveUserId(db, opts);
 
     const existingLinks = await db.action_goal_links
       .where('action_id')
@@ -123,7 +123,7 @@ export const actionGoalLinksRepository = {
   ): Promise<{ action: ActionRow; link: ActionGoalLinkRow }> {
     isoDateSchema.parse(input.fromDate);
     const nowIso = resolveNowIso(opts);
-    const userId = resolveUserId(opts);
+    const userId = await resolveActiveUserId(db, opts);
 
     let updatedAction: ActionRow | null = null;
     let createdLink: ActionGoalLinkRow | null = null;
@@ -260,7 +260,7 @@ export const actionGoalLinksRepository = {
   ): Promise<{ action: ActionRow; closedLink: ActionGoalLinkRow | null } | null> {
     isoDateSchema.parse(input.toDate);
     const nowIso = resolveNowIso(opts);
-    const userId = resolveUserId(opts);
+    const userId = await resolveActiveUserId(db, opts);
 
     let updatedAction: ActionRow | null = null;
     let closedLink: ActionGoalLinkRow | null = null;

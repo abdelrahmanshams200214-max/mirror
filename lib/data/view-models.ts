@@ -10,6 +10,8 @@ import {
   toCanonicalUnits,
   toUserUnits,
   unitsMatch,
+  weekDates,
+  weekEndOf,
   weekStartOf,
   type CalcContext,
   type GoalRatioResult,
@@ -22,6 +24,7 @@ import {
   clampBarWidth,
   formatFullDateWithWeekday,
   formatLocalTime,
+  formatShortDate,
   splitDaysToWeeks,
 } from '@/lib/i18n/format';
 import type { AppLocale } from '@/lib/i18n/routing';
@@ -169,6 +172,17 @@ export interface TodayUnavailableActionVM extends TodayActionVM {
   exclusionReason: ExceptionReason | null;
 }
 
+export interface TodayWeekStripDayVM {
+  date: ISODate;
+  weekdayIndex: number;
+  dayNumber: number;
+  isSelected: boolean;
+  isToday: boolean;
+  isFuture: boolean;
+  hasLogs: boolean;
+  isMarked: boolean;
+}
+
 export interface TodayViewModel {
   selectedDate: ISODate;
   today: ISODate;
@@ -177,6 +191,12 @@ export interface TodayViewModel {
   prevDate: ISODate;
   nextDate: ISODate;
   formattedDate: string;
+  weekRangeStartLabel: string;
+  weekRangeEndLabel: string;
+  weekRangeLabel: string;
+  weekEndsOnDate: ISODate;
+  weekEndsOnLabel: string;
+  weekStripDays: TodayWeekStripDayVM[];
   dayMark: DayMarkRow | null;
   isWeeklyRestDay: boolean;
   isRest: boolean;
@@ -195,6 +215,9 @@ export interface TodayViewModel {
     pct: number;
     barWidth: number;
   };
+  overallConsistencyPct: number | null;
+  todayLoggedCount: number;
+  todayDueCount: number;
   doneCount: number;
   availableCount: number;
   hasAnyActions: boolean;
@@ -444,6 +467,53 @@ export function buildTodayViewModel(
   }
 
   const doneCount = dueActions.filter((a) => a.status === 'done').length;
+  const todayLoggedCount = dueActions.filter(
+    (a) => a.dayTotalUser > EPSILON,
+  ).length;
+  const overallConsistencyPct = Calc.consistency.detail(ctx).pct;
+
+  const currentWeekEnd = weekEndOf(currentWeekStart);
+  const stripWeekEnd = weekEndOf(weekStart);
+  const weekRangeStartLabel = formatShortDate(weekStart, locale);
+  const weekRangeEndLabel = formatShortDate(stripWeekEnd, locale);
+  const weekRangeLabel = `${weekRangeStartLabel} – ${weekRangeEndLabel}`;
+  const weekEndsOnLabel = formatShortDate(currentWeekEnd, locale);
+
+  const nonDeletedActionsByDate = new Map<ISODate, Set<string>>();
+  for (const log of ctx.logs) {
+    if (log.voided || log.deleted_at !== null) continue;
+    let actionIds = nonDeletedActionsByDate.get(log.log_date);
+    if (!actionIds) {
+      actionIds = new Set<string>();
+      nonDeletedActionsByDate.set(log.log_date, actionIds);
+    }
+    actionIds.add(log.action_id);
+  }
+
+  const weekStripDays: TodayWeekStripDayVM[] = weekDates(weekStart).map(
+    (date) => {
+      const candidateActionIds = nonDeletedActionsByDate.get(date);
+      let hasLogs = false;
+      if (candidateActionIds) {
+        for (const actionId of candidateActionIds) {
+          if (Calc.dayTotal(ctx.logs, actionId, date) > EPSILON) {
+            hasLogs = true;
+            break;
+          }
+        }
+      }
+      return {
+        date,
+        weekdayIndex: dayOfWeek(date),
+        dayNumber: Number(date.slice(8, 10)),
+        isSelected: date === safeDate,
+        isToday: date === ctx.today,
+        isFuture: date > ctx.today,
+        hasLogs,
+        isMarked: Calc.expectedDays.dayMarkOf(ctx, date) !== null,
+      };
+    },
+  );
 
   return {
     selectedDate: safeDate,
@@ -453,6 +523,12 @@ export function buildTodayViewModel(
     prevDate: addDays(safeDate, -1),
     nextDate: safeDate < ctx.today ? addDays(safeDate, 1) : ctx.today,
     formattedDate: formatFullDateWithWeekday(safeDate, locale),
+    weekRangeStartLabel,
+    weekRangeEndLabel,
+    weekRangeLabel,
+    weekEndsOnDate: currentWeekEnd,
+    weekEndsOnLabel,
+    weekStripDays,
     dayMark,
     isWeeklyRestDay,
     isRest,
@@ -474,6 +550,9 @@ export function buildTodayViewModel(
       pct: score.pct,
       barWidth: clampBarWidth(score.pct),
     },
+    overallConsistencyPct,
+    todayLoggedCount,
+    todayDueCount: dueActions.length,
     doneCount,
     availableCount: dueActions.length,
     hasAnyActions: nonArchivedActions.length > 0,

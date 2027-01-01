@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import {
   Archive,
+  Bookmark,
   ChevronDown,
   Link2,
   Pause,
@@ -134,26 +135,55 @@ export function GoalsListView() {
     (statusFilter === 'all' || statusFilter === 'abandoned') &&
     vm.abandonedGoals.length > 0;
 
+  const hasGoalTemplates = state.templates.some(
+    (tmpl) => tmpl.kind === 'goal' && tmpl.deleted_at === null,
+  );
+
   return (
-    <div className="space-y-5" data-testid="goals-screen">
-      {/* Header + fixed New Goal button */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-4" data-testid="goals-screen">
+      {/* Header + quiet emerald actions (ADR-20: reserve solid primary for forms) */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="min-w-0 break-words text-xl font-bold text-[var(--txt)]">
           {tGoals('title')}
         </h1>
-        <Link
-          href={`/${locale}/goals/new`}
-          data-testid="goals-new-btn"
-          className={buttonVariants({ variant: 'primary' })}
-        >
-          <Plus size={16} strokeWidth={2} aria-hidden="true" className="shrink-0" />
-          <span>{tGoals('newGoal')}</span>
-        </Link>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {hasGoalTemplates ? (
+            <Link
+              href={`/${locale}/goals/new`}
+              data-testid="goals-from-template-btn"
+              className={buttonVariants({
+                variant: 'quiet-accent',
+                size: 'sm',
+                className: 'px-3 text-xs sm:text-sm',
+              })}
+            >
+              <Bookmark
+                size={15}
+                strokeWidth={1.75}
+                aria-hidden="true"
+                className="shrink-0"
+              />
+              <span>{tGoals('fromTemplateBtn')}</span>
+            </Link>
+          ) : null}
+          <Link
+            href={`/${locale}/goals/new`}
+            data-testid="goals-new-btn"
+            className={buttonVariants({
+              variant: 'quiet-accent',
+              size: 'sm',
+              className: 'border border-[var(--acc-border)] bg-[var(--acc-soft)] px-3 text-xs sm:text-sm',
+            })}
+          >
+            <Plus size={15} strokeWidth={2} aria-hidden="true" className="shrink-0" />
+            <span>{tGoals('newGoal')}</span>
+          </Link>
+        </div>
       </div>
 
-      {/* Single toolbar: search, filter, sort, favorites toggle, view mode (§5.2 #1–#2) */}
-      <Card className="space-y-3.5 p-4 sm:p-5">
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+      {/* Compact search + single-row custom <Select> filters (§5.2 #1–#2, ADR-20) */}
+      <div className="space-y-2.5">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <div className="relative min-w-0 flex-1">
             <Search
               size={16}
@@ -168,181 +198,194 @@ export function GoalsListView() {
               placeholder={tGoals('searchPlaceholder')}
               aria-label={tGoals('searchLabel')}
               data-testid="goals-search-input"
-              className={cn(INPUT_CLS, 'ps-10')}
+              className={cn(INPUT_CLS, 'bg-[var(--card)] ps-10')}
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             <Button
-              variant={viewMode === 'by_period' ? 'primary' : 'secondary'}
+              variant={viewMode === 'by_period' ? 'outline-accent' : 'ghost'}
               size="sm"
               onClick={() => setViewMode('by_period')}
               data-testid="goals-view-by-period"
-              className="flex-1 sm:flex-initial"
+              className={cn(
+                'flex-1 px-3 text-xs sm:flex-initial',
+                viewMode === 'by_period'
+                  ? ''
+                  : 'border border-[var(--line)] bg-[var(--card)] text-[var(--mut)] hover:text-[var(--txt)]',
+              )}
             >
               {tGoals('viewByPeriod')}
             </Button>
             <Button
-              variant={viewMode === 'all' ? 'primary' : 'secondary'}
+              variant={viewMode === 'all' ? 'outline-accent' : 'ghost'}
               size="sm"
               onClick={() => setViewMode('all')}
               data-testid="goals-view-all"
-              className="flex-1 sm:flex-initial"
+              className={cn(
+                'flex-1 px-3 text-xs sm:flex-initial',
+                viewMode === 'all'
+                  ? ''
+                  : 'border border-[var(--line)] bg-[var(--card)] text-[var(--mut)] hover:text-[var(--txt)]',
+              )}
             >
               {tGoals('viewAll')}
             </Button>
           </div>
         </div>
 
-        <div className="border-t border-[var(--line)]/70 pt-3">
-          <div className="grid min-w-0 grid-cols-1 gap-2.5 lg:grid-cols-[3fr_2fr] lg:items-end">
-            <div className="grid min-w-0 grid-cols-3 gap-2">
-              <div className="flex min-w-0 flex-col gap-1">
-                <label
-                  htmlFor="goals-filter-status"
-                  className="min-w-0 break-words px-0.5 text-xs font-medium text-[var(--mut)]"
-                >
-                  {tGoals('filterStatus')}
-                </label>
-                <Select
-                  id="goals-filter-status"
-                  size="sm"
-                  value={statusFilter}
-                  onValueChange={(next) =>
-                    setStatusFilter(next as GoalsListFilters['statusFilter'])
-                  }
-                  ariaLabel={tGoals('filterStatus')}
-                  testId="goals-filter-status"
-                  triggerClassName="px-2 text-xs sm:px-3"
-                  options={[
-                    { value: 'all', label: tCommon('all') },
-                    { value: 'active', label: tGoals('filterActive') },
-                    {
-                      value: 'paused',
-                      label: tGoals('pausedSectionTitle', {
-                        count: vm.pausedGoals.length,
-                      }),
-                    },
-                    {
-                      value: 'archived',
-                      label: tGoals('archivedSectionTitle', {
-                        count: vm.archivedGoals.length,
-                      }),
-                    },
-                    {
-                      value: 'abandoned',
-                      label: tGoals('abandonedSectionTitle', {
-                        count: vm.abandonedGoals.length,
-                      }),
-                    },
-                  ]}
-                />
-              </div>
-
-              <div className="flex min-w-0 flex-col gap-1">
-                <label
-                  htmlFor="goals-filter-period"
-                  className="min-w-0 break-words px-0.5 text-xs font-medium text-[var(--mut)]"
-                >
-                  {tGoals('filterPeriod')}
-                </label>
-                <Select
-                  id="goals-filter-period"
-                  size="sm"
-                  value={periodFilter}
-                  onValueChange={setPeriodFilter}
-                  ariaLabel={tGoals('filterPeriod')}
-                  testId="goals-filter-period"
-                  triggerClassName="px-2 text-xs sm:px-3"
-                  options={[
-                    { value: 'all', label: tCommon('all') },
-                    {
-                      value: 'none',
-                      label: tGoals('withoutPeriodSection'),
-                    },
-                    ...vm.availablePeriods.map((p) => ({
-                      value: p.id,
-                      label: p.name,
-                    })),
-                  ]}
-                />
-              </div>
-
-              <div className="flex min-w-0 flex-col gap-1">
-                <label
-                  htmlFor="goals-filter-unit"
-                  className="min-w-0 break-words px-0.5 text-xs font-medium text-[var(--mut)]"
-                >
-                  {tGoals('filterUnit')}
-                </label>
-                <Select
-                  id="goals-filter-unit"
-                  size="sm"
-                  value={unitFilter}
-                  onValueChange={setUnitFilter}
-                  ariaLabel={tGoals('filterUnit')}
-                  testId="goals-filter-unit"
-                  triggerClassName="px-2 text-xs sm:px-3"
-                  options={[
-                    { value: 'all', label: tCommon('all') },
-                    ...vm.availableUnits.map((u) => ({
-                      value: u,
-                      label: u,
-                    })),
-                  ]}
-                />
-              </div>
+        <div className="grid min-w-0 grid-cols-1 gap-2 lg:grid-cols-[3fr_2fr] lg:items-end">
+          <div className="grid min-w-0 grid-cols-3 gap-1.5 sm:gap-2">
+            <div className="flex min-w-0 flex-col gap-1">
+              <label
+                htmlFor="goals-filter-status"
+                className="min-w-0 break-words px-0.5 text-[11px] font-medium text-[var(--dim)]"
+              >
+                {tGoals('filterStatus')}
+              </label>
+              <Select
+                id="goals-filter-status"
+                size="sm"
+                value={statusFilter}
+                onValueChange={(next) =>
+                  setStatusFilter(next as GoalsListFilters['statusFilter'])
+                }
+                ariaLabel={tGoals('filterStatus')}
+                testId="goals-filter-status"
+                triggerClassName="bg-[var(--card)] px-2 text-xs sm:px-3"
+                options={[
+                  { value: 'all', label: tCommon('all') },
+                  { value: 'active', label: tGoals('filterActive') },
+                  {
+                    value: 'paused',
+                    label: tGoals('pausedSectionTitle', {
+                      count: vm.pausedGoals.length,
+                    }),
+                  },
+                  {
+                    value: 'archived',
+                    label: tGoals('archivedSectionTitle', {
+                      count: vm.archivedGoals.length,
+                    }),
+                  },
+                  {
+                    value: 'abandoned',
+                    label: tGoals('abandonedSectionTitle', {
+                      count: vm.abandonedGoals.length,
+                    }),
+                  },
+                ]}
+              />
             </div>
 
-            <div className="grid min-w-0 grid-cols-2 items-end gap-2">
-              <div className="flex min-w-0 flex-col gap-1">
-                <label
-                  htmlFor="goals-sort-select"
-                  className="min-w-0 break-words px-0.5 text-xs font-medium text-[var(--mut)]"
-                >
-                  {tGoals('sortBy')}
-                </label>
-                <Select
-                  id="goals-sort-select"
-                  size="sm"
-                  value={sortBy}
-                  onValueChange={(next) => setSortBy(next as GoalsSortBy)}
-                  ariaLabel={tGoals('sortBy')}
-                  testId="goals-sort-select"
-                  triggerClassName="px-2 text-xs sm:px-3"
-                  options={[
-                    { value: 'manual', label: tGoals('sortManual') },
-                    { value: 'deadline', label: tGoals('sortDeadline') },
-                    { value: 'pct', label: tGoals('sortPct') },
-                    { value: 'updated', label: tGoals('sortUpdated') },
-                  ]}
-                />
-              </div>
-
-              <Button
-                variant={favoritesOnly ? 'amber' : 'secondary'}
-                size="sm"
-                onClick={() => setFavoritesOnly((v) => !v)}
-                aria-pressed={favoritesOnly}
-                data-testid="goals-favorites-only-btn"
-                className="w-full"
+            <div className="flex min-w-0 flex-col gap-1">
+              <label
+                htmlFor="goals-filter-period"
+                className="min-w-0 break-words px-0.5 text-[11px] font-medium text-[var(--dim)]"
               >
-                <Star
-                  size={15}
-                  strokeWidth={1.75}
-                  fill={favoritesOnly ? 'currentColor' : 'none'}
-                  aria-hidden="true"
-                  className={cn(
-                    'shrink-0',
-                    favoritesOnly ? '' : 'text-[var(--amber)]',
-                  )}
-                />
-                <span>{tGoals('favoritesOnly')}</span>
-              </Button>
+                {tGoals('filterPeriod')}
+              </label>
+              <Select
+                id="goals-filter-period"
+                size="sm"
+                value={periodFilter}
+                onValueChange={setPeriodFilter}
+                ariaLabel={tGoals('filterPeriod')}
+                testId="goals-filter-period"
+                triggerClassName="bg-[var(--card)] px-2 text-xs sm:px-3"
+                options={[
+                  { value: 'all', label: tCommon('all') },
+                  {
+                    value: 'none',
+                    label: tGoals('withoutPeriodSection'),
+                  },
+                  ...vm.availablePeriods.map((p) => ({
+                    value: p.id,
+                    label: p.name,
+                  })),
+                ]}
+              />
+            </div>
+
+            <div className="flex min-w-0 flex-col gap-1">
+              <label
+                htmlFor="goals-filter-unit"
+                className="min-w-0 break-words px-0.5 text-[11px] font-medium text-[var(--dim)]"
+              >
+                {tGoals('filterUnit')}
+              </label>
+              <Select
+                id="goals-filter-unit"
+                size="sm"
+                value={unitFilter}
+                onValueChange={setUnitFilter}
+                ariaLabel={tGoals('filterUnit')}
+                testId="goals-filter-unit"
+                triggerClassName="bg-[var(--card)] px-2 text-xs sm:px-3"
+                options={[
+                  { value: 'all', label: tCommon('all') },
+                  ...vm.availableUnits.map((u) => ({
+                    value: u,
+                    label: u,
+                  })),
+                ]}
+              />
             </div>
           </div>
+
+          <div className="grid min-w-0 grid-cols-2 items-end gap-1.5 sm:gap-2">
+            <div className="flex min-w-0 flex-col gap-1">
+              <label
+                htmlFor="goals-sort-select"
+                className="min-w-0 break-words px-0.5 text-[11px] font-medium text-[var(--dim)]"
+              >
+                {tGoals('sortBy')}
+              </label>
+              <Select
+                id="goals-sort-select"
+                size="sm"
+                value={sortBy}
+                onValueChange={(next) => setSortBy(next as GoalsSortBy)}
+                ariaLabel={tGoals('sortBy')}
+                testId="goals-sort-select"
+                triggerClassName="bg-[var(--card)] px-2 text-xs sm:px-3"
+                options={[
+                  { value: 'manual', label: tGoals('sortManual') },
+                  { value: 'deadline', label: tGoals('sortDeadline') },
+                  { value: 'pct', label: tGoals('sortPct') },
+                  { value: 'updated', label: tGoals('sortUpdated') },
+                ]}
+              />
+            </div>
+
+            <Button
+              variant={favoritesOnly ? 'subtle-amber' : 'ghost'}
+              size="sm"
+              onClick={() => setFavoritesOnly((v) => !v)}
+              aria-pressed={favoritesOnly}
+              data-testid="goals-favorites-only-btn"
+              className={cn(
+                'w-full text-xs',
+                favoritesOnly
+                  ? ''
+                  : 'border border-[var(--line)] bg-[var(--card)] text-[var(--mut)] hover:text-[var(--txt)]',
+              )}
+            >
+              <Star
+                size={14}
+                strokeWidth={1.75}
+                fill={favoritesOnly ? 'currentColor' : 'none'}
+                aria-hidden="true"
+                className={cn(
+                  'shrink-0',
+                  favoritesOnly ? '' : 'text-[var(--amber)]',
+                )}
+              />
+              <span>{tGoals('favoritesOnly')}</span>
+            </Button>
+          </div>
         </div>
-      </Card>
+      </div>
 
       {/* Active Goals (By Period or All) */}
       {showActiveSection ? (
@@ -370,26 +413,26 @@ export function GoalsListView() {
             ))}
           </section>
         ) : (
-          <div className="space-y-5" data-testid="goals-by-period-list">
+          <div className="space-y-4" data-testid="goals-by-period-list">
             {vm.periodGroups.map((group) => (
               <section
                 key={group.period.id}
                 data-testid={`period-group-${group.period.id}`}
-                className="min-w-0 space-y-3.5 rounded-2xl border border-[var(--line)] bg-[var(--card2)]/65 p-4 sm:p-5"
+                className="min-w-0 space-y-3 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex min-w-0 flex-wrap items-center gap-2">
-                      <h2 className="min-w-0 break-words text-base font-bold text-[var(--txt)]">
+                      <h2 className="min-w-0 break-words text-base font-semibold text-[var(--txt)]">
                         {group.period.name}
                       </h2>
                       {group.isEnded ? (
-                        <Badge variant="outline" className="bg-[var(--card)]">
+                        <Badge variant="outline">
                           {tGoals('periodEndedBadge')}
                         </Badge>
                       ) : null}
                     </div>
-                    <p className="tabular-nums mt-0.5 text-xs text-[var(--mut)]">
+                    <p className="tabular-nums mt-0.5 text-xs text-[var(--dim)]">
                       {formatLocalDate(group.period.starts_on, locale)}
                       {' — '}
                       {formatLocalDate(group.period.ends_on, locale)}
@@ -419,6 +462,7 @@ export function GoalsListView() {
                     barWidth={group.progress.barWidth}
                     isEmpty={group.progress.isEmptyProgress}
                     emptyLabel={tGoals('periodEmptyBar')}
+                    size="thin"
                     ariaLabel={group.period.name}
                   />
                 ) : group.progress.mixedUnits ? (
@@ -430,12 +474,13 @@ export function GoalsListView() {
                   </p>
                 ) : null}
 
-                <div className="space-y-3 pt-1">
+                <div className="divide-y divide-[var(--line)] border-t border-[var(--line)]">
                   {group.goals.map((card) => (
                     <GoalCard
                       key={card.goal.id}
                       card={card}
                       locale={locale}
+                      flat
                       onToggleFavorite={handleToggleFavorite}
                     />
                   ))}
@@ -468,25 +513,25 @@ export function GoalsListView() {
       {/* Always-visible "Actions without a goal" section (§5.2 #7) */}
       {vm.standaloneActions.length > 0 ? (
         <section data-testid="standalone-actions-section">
-          <Card className="space-y-3.5 p-4 sm:p-5">
-            <h2 className="min-w-0 break-words text-base font-semibold text-[var(--txt)]">
+          <Card className="p-0 overflow-hidden">
+            <h2 className="border-b border-[var(--line)] px-4 py-3 text-sm font-semibold text-[var(--txt)]">
               {tGoals('standaloneSectionTitle', {
                 count: formatLatinNumber(vm.standaloneActions.length, 0),
               })}
             </h2>
 
-            <ul className="space-y-2.5">
+            <ul className="divide-y divide-[var(--line)]">
               {vm.standaloneActions.map((item) => (
                 <li
                   key={item.action.id}
                   data-testid={`standalone-action-${item.action.id}`}
-                  className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)]/60 bg-[var(--card2)]/75 p-3.5 sm:p-4"
+                  className="flex min-w-0 flex-wrap items-center justify-between gap-3 px-4 py-3"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="min-w-0 break-words text-sm font-semibold text-[var(--txt)]">
                       {item.action.name}
                     </p>
-                    <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--mut)]">
+                    <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-[var(--dim)]">
                       <span className="tabular-nums">
                         {formatQuantityWithUnit(
                           item.weeklyTargetUser,
@@ -504,7 +549,7 @@ export function GoalsListView() {
                   </div>
 
                   <Button
-                    variant="secondary"
+                    variant="quiet-accent"
                     size="sm"
                     onClick={() => setLinkingAction(item)}
                     data-testid={`standalone-link-btn-${item.action.id}`}
@@ -513,7 +558,7 @@ export function GoalsListView() {
                       size={14}
                       strokeWidth={1.75}
                       aria-hidden="true"
-                      className="shrink-0 text-[var(--acc-text)]"
+                      className="shrink-0"
                     />
                     <span>{tGoals('linkToGoalButton')}</span>
                   </Button>
@@ -528,18 +573,18 @@ export function GoalsListView() {
       {showPausedSection ? (
         <section
           data-testid="goals-paused-section"
-          className="min-w-0 overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--card2)]/65 p-3.5"
+          className="min-w-0 overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--card)]"
         >
           <button
             type="button"
             onClick={() => setPausedOpen((v) => !v)}
             aria-expanded={pausedOpen}
             data-testid="goals-paused-toggle"
-            className="flex min-h-12 w-full min-w-0 items-center justify-between gap-2 rounded-xl px-2 text-start text-sm font-medium text-[var(--mut)] transition-colors hover:text-[var(--txt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]"
+            className="flex min-h-12 w-full min-w-0 items-center justify-between gap-2 px-4 text-start text-xs font-medium text-[var(--mut)] transition-colors hover:text-[var(--txt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]"
           >
             <span className="flex min-w-0 items-center gap-2">
               <Pause
-                size={15}
+                size={14}
                 strokeWidth={1.75}
                 aria-hidden="true"
                 className="shrink-0 text-[var(--amber)]"
@@ -551,23 +596,24 @@ export function GoalsListView() {
               </span>
             </span>
             <ChevronDown
-              size={16}
+              size={15}
               strokeWidth={1.75}
               aria-hidden="true"
               className={cn(
-                'shrink-0 transition-transform duration-200',
+                'shrink-0 text-[var(--dim)] transition-transform duration-200',
                 pausedOpen || statusFilter === 'paused' ? 'rotate-180' : '',
               )}
             />
           </button>
 
           {pausedOpen || statusFilter === 'paused' ? (
-            <div className="mt-3 space-y-3">
+            <div className="divide-y divide-[var(--line)] border-t border-[var(--line)] px-4">
               {vm.pausedGoals.map((pg) => (
                 <GoalCard
                   key={pg.goal.id}
                   card={pg}
                   locale={locale}
+                  flat
                   showProgress={false}
                   subtitle={`${tGoals('pausedFromLabel', {
                     date: formatLocalDate(pg.pausedFrom, locale),
@@ -595,18 +641,18 @@ export function GoalsListView() {
       {showArchivedSection ? (
         <section
           data-testid="goals-archived-section"
-          className="min-w-0 overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--card2)]/65 p-3.5"
+          className="min-w-0 overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--card)]"
         >
           <button
             type="button"
             onClick={() => setArchivedOpen((v) => !v)}
             aria-expanded={archivedOpen}
             data-testid="goals-archived-toggle"
-            className="flex min-h-12 w-full min-w-0 items-center justify-between gap-2 rounded-xl px-2 text-start text-sm font-medium text-[var(--mut)] transition-colors hover:text-[var(--txt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]"
+            className="flex min-h-12 w-full min-w-0 items-center justify-between gap-2 px-4 text-start text-xs font-medium text-[var(--mut)] transition-colors hover:text-[var(--txt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]"
           >
             <span className="flex min-w-0 items-center gap-2">
               <Archive
-                size={15}
+                size={14}
                 strokeWidth={1.75}
                 aria-hidden="true"
                 className="shrink-0 text-[var(--dim)]"
@@ -618,23 +664,24 @@ export function GoalsListView() {
               </span>
             </span>
             <ChevronDown
-              size={16}
+              size={15}
               strokeWidth={1.75}
               aria-hidden="true"
               className={cn(
-                'shrink-0 transition-transform duration-200',
+                'shrink-0 text-[var(--dim)] transition-transform duration-200',
                 archivedOpen || statusFilter === 'archived' ? 'rotate-180' : '',
               )}
             />
           </button>
 
           {archivedOpen || statusFilter === 'archived' ? (
-            <div className="mt-3 space-y-3">
+            <div className="divide-y divide-[var(--line)] border-t border-[var(--line)] px-4">
               {vm.archivedGoals.map((ag) => (
                 <GoalCard
                   key={ag.goal.id}
                   card={ag}
                   locale={locale}
+                  flat
                   showProgress={true}
                   extraAction={{
                     label: tGoals('reactivateButton'),
@@ -651,18 +698,18 @@ export function GoalsListView() {
       {showAbandonedSection ? (
         <section
           data-testid="goals-abandoned-section"
-          className="min-w-0 overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--card2)]/65 p-3.5"
+          className="min-w-0 overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--card)]"
         >
           <button
             type="button"
             onClick={() => setAbandonedOpen((v) => !v)}
             aria-expanded={abandonedOpen}
             data-testid="goals-abandoned-toggle"
-            className="flex min-h-12 w-full min-w-0 items-center justify-between gap-2 rounded-xl px-2 text-start text-sm font-medium text-[var(--mut)] transition-colors hover:text-[var(--txt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]"
+            className="flex min-h-12 w-full min-w-0 items-center justify-between gap-2 px-4 text-start text-xs font-medium text-[var(--mut)] transition-colors hover:text-[var(--txt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]"
           >
             <span className="flex min-w-0 items-center gap-2">
               <XCircle
-                size={15}
+                size={14}
                 strokeWidth={1.75}
                 aria-hidden="true"
                 className="shrink-0 text-[var(--dim)]"
@@ -674,11 +721,11 @@ export function GoalsListView() {
               </span>
             </span>
             <ChevronDown
-              size={16}
+              size={15}
               strokeWidth={1.75}
               aria-hidden="true"
               className={cn(
-                'shrink-0 transition-transform duration-200',
+                'shrink-0 text-[var(--dim)] transition-transform duration-200',
                 abandonedOpen || statusFilter === 'abandoned'
                   ? 'rotate-180'
                   : '',
@@ -687,12 +734,13 @@ export function GoalsListView() {
           </button>
 
           {abandonedOpen || statusFilter === 'abandoned' ? (
-            <div className="mt-3 space-y-3">
+            <div className="divide-y divide-[var(--line)] border-t border-[var(--line)] px-4">
               {vm.abandonedGoals.map((ab) => (
                 <GoalCard
                   key={ab.goal.id}
                   card={ab}
                   locale={locale}
+                  flat
                   showProgress={false}
                   extraAction={{
                     label: tGoals('reactivateButton'),

@@ -16,6 +16,7 @@ import { useMirrorData } from '@/components/providers/mirror-data-provider';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
+import { ProgressBar } from '@/components/ui/progress-bar';
 import { ErrorRetryCard, PageSkeleton } from '@/components/ui/skeleton-blocks';
 import {
   ACCOUNT_PROMPT_SNOOZE_COUNT_KEY,
@@ -63,6 +64,7 @@ const getServerPromptDismissed = () => true;
 
 export function TodayView() {
   const tToday = useTranslations('today');
+  const tWeekdaysLetter = useTranslations('weekdaysLetter');
   const tReasons = useTranslations('reasons');
   const tUndo = useTranslations('undo');
   const tNotices = useTranslations('notices');
@@ -620,40 +622,133 @@ export function TodayView() {
     await refresh();
   }
 
-  const summarySlots = [
+  const summaryTileCount = [
+    true,
+    true,
     vm.streaks.days !== null,
     vm.streaks.weeks !== null,
     vm.streaks.cycles !== null,
-    true,
-    true,
   ].filter(Boolean).length;
 
   const summaryGridClass =
-    summarySlots === 3
-      ? 'grid grid-cols-3 gap-2'
-      : summarySlots === 2
-        ? 'grid grid-cols-2 gap-2'
-        : summarySlots === 4
-          ? 'grid grid-cols-2 gap-2 sm:grid-cols-4'
-          : 'flex flex-wrap items-stretch gap-2';
+    summaryTileCount === 2
+      ? 'grid grid-cols-2 gap-2'
+      : summaryTileCount === 3
+        ? 'grid grid-cols-3 gap-2'
+        : 'grid grid-cols-2 gap-2 sm:grid-cols-4';
 
-  const summaryCardClass =
-    summarySlots === 5
-      ? 'card-surface flex min-w-[108px] flex-1 flex-col justify-center overflow-hidden rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-3'
-      : 'card-surface flex min-w-0 flex-col justify-center overflow-hidden rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-3';
+  const summaryTileClass =
+    'flex min-w-0 flex-col justify-between gap-0.5 rounded-xl border border-[var(--line)] bg-[var(--bg)]/55 px-3 py-2.5';
 
   return (
     <div className="space-y-4" data-testid="today-screen">
-      {/* 1. Local date header bar (§5.1 #1, ADR-08, ADR-19) */}
-      <Card className="p-4 sm:p-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      {/* 1. Compact Weekly Summary Card (ADR-20, ADR-08: hides unused streak kinds) */}
+      <Card
+        data-testid="today-summary-strip"
+        className="space-y-3.5 p-4 sm:p-5"
+      >
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <div className="flex min-w-0 items-baseline gap-2.5">
+            <span className="text-xs font-medium text-[var(--mut)]">
+              {tToday('weekSummaryTitle')}
+            </span>
+            <span className="num-iso text-3xl font-bold leading-none text-[var(--txt)] sm:text-4xl">
+              {formatPercent(vm.weekScore.pct)}
+            </span>
+          </div>
+          <p
+            data-testid="summary-week-points"
+            className="tabular-nums min-w-0 break-words text-xs text-[var(--mut)]"
+          >
+            {tToday('weekPointsWithUnit', {
+              net: formatLatinNumber(vm.weekScore.net, 2),
+              target: formatLatinNumber(vm.weekScore.target, 2),
+            })}
+            {' · '}
+            {tToday('weekEndsOn', { date: vm.weekEndsOnLabel })}
+          </p>
+        </div>
+
+        <ProgressBar
+          barWidth={vm.weekScore.barWidth}
+          isEmpty={vm.weekScore.target <= 0 || vm.weekScore.net <= 0}
+          size="thin"
+          ariaLabel={tToday('weekPointsLabel')}
+        />
+
+        <div className={summaryGridClass}>
+          <div data-testid="summary-today-done" className={summaryTileClass}>
+            <span className="min-w-0 break-words text-[11px] leading-tight text-[var(--mut)]">
+              {tToday('loggedTodayShort')}
+            </span>
+            <span className="tabular-nums min-w-0 break-words text-sm font-semibold leading-snug text-[var(--txt)] sm:text-base">
+              {tToday('todayDoneValue', {
+                done: formatLatinNumber(vm.todayLoggedCount, 0),
+                total: formatLatinNumber(vm.todayDueCount, 0),
+              })}
+            </span>
+          </div>
+
+          <div data-testid="summary-consistency" className={summaryTileClass}>
+            <span className="min-w-0 break-words text-[11px] leading-tight text-[var(--mut)]">
+              {tToday('consistencyShort')}
+            </span>
+            <span className="num-iso min-w-0 text-sm font-semibold leading-snug text-[var(--txt)] sm:text-base">
+              {vm.overallConsistencyPct !== null
+                ? formatPercent(vm.overallConsistencyPct)
+                : '—'}
+            </span>
+          </div>
+
+          {vm.streaks.days !== null ? (
+            <div data-testid="streak-slot-days" className={summaryTileClass}>
+              <span className="min-w-0 break-words text-[11px] leading-tight text-[var(--mut)]">
+                {tToday('streakDays')}
+              </span>
+              <span className="tabular-nums min-w-0 break-words text-sm font-semibold leading-snug text-[var(--txt)] sm:text-base">
+                {tToday('streakDaysValue', { count: vm.streaks.days })}
+              </span>
+            </div>
+          ) : null}
+
+          {vm.streaks.weeks !== null ? (
+            <div data-testid="streak-slot-weeks" className={summaryTileClass}>
+              <span className="min-w-0 break-words text-[11px] leading-tight text-[var(--mut)]">
+                {tToday('streakWeeks')}
+              </span>
+              <span className="tabular-nums min-w-0 break-words text-sm font-semibold leading-snug text-[var(--txt)] sm:text-base">
+                {tToday('streakWeeksValue', { count: vm.streaks.weeks })}
+              </span>
+            </div>
+          ) : null}
+
+          {vm.streaks.cycles !== null ? (
+            <div data-testid="streak-slot-cycles" className={summaryTileClass}>
+              <span className="min-w-0 break-words text-[11px] leading-tight text-[var(--mut)]">
+                {tToday('streakCycles')}
+              </span>
+              <span className="num-iso min-w-0 text-sm font-semibold leading-snug text-[var(--txt)] sm:text-base">
+                {formatPercent(vm.streaks.cycles)}
+              </span>
+            </div>
+          ) : null}
+        </div>
+      </Card>
+
+      {/* 2. Interactive 7-Day Week Strip & Day Mark Controls (§5.1 #1, ADR-20) */}
+      <Card
+        data-testid="today-week-strip"
+        className="space-y-3 p-3.5 sm:p-4"
+      >
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center justify-between gap-2 sm:justify-start">
             <Button
-              variant="secondary"
+              variant="ghost"
               size="icon"
               onClick={() => setSelectedDateOverride(vm.prevDate)}
               aria-label={tToday('prevDay')}
               data-testid="today-prev-day"
+              className="border border-[var(--line)] bg-[var(--card2)]/60"
             >
               <ChevronLeft
                 size={18}
@@ -663,20 +758,22 @@ export function TodayView() {
               />
             </Button>
 
-            <div className="min-w-0 flex-1 text-center sm:flex-initial sm:text-start">
+            <div className="min-w-0 flex-1 text-center sm:flex-initial sm:px-1 sm:text-start">
+              <p className="tabular-nums min-w-0 break-words text-sm font-semibold leading-snug text-[var(--txt)]">
+                {vm.weekRangeLabel}
+              </p>
               <h1
                 data-testid="today-date-heading"
-                className="min-w-0 break-words text-base font-bold leading-snug text-[var(--txt)]"
+                className="min-w-0 break-words text-[11px] font-medium leading-tight text-[var(--dim)]"
               >
-                {vm.formattedDate}
+                <span className="tabular-nums">{vm.formattedDate}</span>
+                {' · '}
+                <span className="num-iso">{vm.selectedDate}</span>
               </h1>
-              <p className="num-iso text-xs text-[var(--dim)]">
-                {vm.selectedDate}
-              </p>
             </div>
 
             <Button
-              variant="secondary"
+              variant="ghost"
               size="icon"
               disabled={!vm.canGoNext}
               onClick={() => {
@@ -684,6 +781,7 @@ export function TodayView() {
               }}
               aria-label={tToday('nextDay')}
               data-testid="today-next-day"
+              className="border border-[var(--line)] bg-[var(--card2)]/60"
             >
               <ChevronRight
                 size={18}
@@ -694,16 +792,16 @@ export function TodayView() {
             </Button>
           </div>
 
-          <div className="flex min-w-0 flex-wrap items-center gap-2 border-t border-[var(--line)] pt-3 sm:border-t-0 sm:pt-0">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 border-t border-[var(--line)] pt-2.5 sm:border-t-0 sm:pt-0">
             {!vm.isToday ? (
               <Button
-                variant="primary"
+                variant="quiet-accent"
                 size="sm"
                 onClick={() => setSelectedDateOverride(null)}
                 data-testid="today-back-to-today"
               >
                 <RotateCcw
-                  size={15}
+                  size={14}
                   strokeWidth={1.75}
                   aria-hidden="true"
                   className="shrink-0"
@@ -713,31 +811,36 @@ export function TodayView() {
             ) : null}
 
             <Button
-              variant={vm.dayMark?.kind === 'rest' ? 'amber' : 'secondary'}
+              variant={vm.dayMark?.kind === 'rest' ? 'amber' : 'ghost'}
               size="sm"
               disabled={busyDayMark}
               onClick={() => void handleToggleQuickRest()}
               data-testid="today-quick-rest-btn"
-              className="flex-1 sm:flex-initial"
+              className={cn(
+                'flex-1 sm:flex-initial',
+                vm.dayMark?.kind === 'rest'
+                  ? ''
+                  : 'border border-[var(--line)] text-[var(--mut)] hover:text-[var(--txt)]',
+              )}
             >
               <Moon
-                size={15}
+                size={14}
                 strokeWidth={1.75}
                 aria-hidden="true"
                 className="shrink-0"
               />
-              <span>{tToday('restDayButton')}</span>
+              <span>{tToday('restDayShort')}</span>
             </Button>
 
             <Button
-              variant="secondary"
+              variant="ghost"
               size="sm"
               onClick={() => setDayMarkSheetOpen(true)}
               data-testid="today-day-mark-btn"
-              className="flex-1 sm:flex-initial"
+              className="flex-1 border border-[var(--line)] text-[var(--mut)] hover:text-[var(--txt)] sm:flex-initial"
             >
               <CalendarClock
-                size={15}
+                size={14}
                 strokeWidth={1.75}
                 aria-hidden="true"
                 className="shrink-0"
@@ -747,11 +850,64 @@ export function TodayView() {
           </div>
         </div>
 
+        <div
+          role="group"
+          aria-label={tToday('weekStripLabel')}
+          className="grid grid-cols-7 gap-1 sm:gap-1.5"
+        >
+          {vm.weekStripDays.map((day) => {
+            const indicatorClass = day.isSelected
+              ? 'bg-[var(--acc)]'
+              : day.isMarked
+                ? 'bg-[var(--amber)]'
+                : day.hasLogs
+                  ? 'bg-[var(--acc)]/55'
+                  : 'bg-transparent';
+
+            return (
+              <button
+                key={day.date}
+                type="button"
+                disabled={day.isFuture}
+                aria-pressed={day.isSelected}
+                aria-label={day.date}
+                data-testid={`today-week-day-${day.date}`}
+                onClick={() =>
+                  setSelectedDateOverride(day.isToday ? null : day.date)
+                }
+                className={cn(
+                  'flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-0.5 py-1.5 transition-colors',
+                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]',
+                  day.isSelected
+                    ? 'border-[var(--acc-border)] bg-[var(--acc-soft)] text-[var(--txt)]'
+                    : day.isMarked
+                      ? 'border-[var(--amber)]/30 bg-[var(--amber-soft)]/50 text-[var(--txt)] hover:border-[var(--amber)]/50'
+                      : day.isToday
+                        ? 'border-[var(--line-strong)] bg-[var(--card2)]/80 text-[var(--txt)] hover:border-[var(--acc-border)]'
+                        : 'border-transparent bg-transparent text-[var(--mut)] hover:bg-[var(--card2)]/70 hover:text-[var(--txt)]',
+                  day.isFuture ? 'cursor-not-allowed opacity-35' : '',
+                )}
+              >
+                <span className="text-[11px] font-medium leading-none">
+                  {tWeekdaysLetter(String(day.weekdayIndex))}
+                </span>
+                <span className="num-iso text-xs font-semibold leading-tight">
+                  {formatLatinNumber(day.dayNumber, 0)}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className={cn('size-1.5 rounded-full', indicatorClass)}
+                />
+              </button>
+            );
+          })}
+        </div>
+
         {/* Active Day Mark single-line calm banner */}
         {vm.dayMark || vm.isWeeklyRestDay ? (
           <div
             data-testid="today-day-mark-banner"
-            className="mt-3.5 flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--amber)]/25 border-s-2 border-s-[var(--amber)] bg-[var(--amber-soft)] px-3.5 py-2.5 text-xs"
+            className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--amber)]/25 border-s-2 border-s-[var(--amber)] bg-[var(--amber-soft)] px-3.5 py-2 text-xs"
           >
             <div className="min-w-0 flex-1 break-words text-[var(--txt)]">
               <span className="font-semibold text-[var(--amber)]">
@@ -801,90 +957,7 @@ export function TodayView() {
         ) : null}
       </Card>
 
-      {/* 2. Compact Summary Strip (ADR-08: hides null streak slots completely; ADR-19: value-first KPI depth) */}
-      <section
-        data-testid="today-summary-strip"
-        className={summaryGridClass}
-      >
-        {vm.streaks.days !== null ? (
-          <div
-            data-testid="streak-slot-days"
-            className={summaryCardClass}
-          >
-            <span className="tabular-nums min-w-0 break-words text-sm font-bold leading-snug text-[var(--txt)] sm:text-base">
-              {tToday('streakDaysValue', { count: vm.streaks.days })}
-            </span>
-            <span className="mt-0.5 min-w-0 break-words text-xs leading-tight text-[var(--mut)]">
-              {tToday('streakDays')}
-            </span>
-          </div>
-        ) : null}
-
-        {vm.streaks.weeks !== null ? (
-          <div
-            data-testid="streak-slot-weeks"
-            className={summaryCardClass}
-          >
-            <span className="tabular-nums min-w-0 break-words text-sm font-bold leading-snug text-[var(--txt)] sm:text-base">
-              {tToday('streakWeeksValue', { count: vm.streaks.weeks })}
-            </span>
-            <span className="mt-0.5 min-w-0 break-words text-xs leading-tight text-[var(--mut)]">
-              {tToday('streakWeeks')}
-            </span>
-          </div>
-        ) : null}
-
-        {vm.streaks.cycles !== null ? (
-          <div
-            data-testid="streak-slot-cycles"
-            className={summaryCardClass}
-          >
-            <span className="num-iso min-w-0 text-sm font-bold leading-snug text-[var(--txt)] sm:text-base">
-              {formatPercent(vm.streaks.cycles)}
-            </span>
-            <span className="mt-0.5 min-w-0 break-words text-xs leading-tight text-[var(--mut)]">
-              {tToday('streakCycles')}
-            </span>
-          </div>
-        ) : null}
-
-        <div
-          data-testid="summary-week-points"
-          className={summaryCardClass}
-        >
-          <span className="tabular-nums min-w-0 break-words text-sm font-bold leading-snug text-[var(--txt)] sm:text-base">
-            {tToday('weekPointsValue', {
-              net: formatLatinNumber(vm.weekScore.net, 2),
-              target: formatLatinNumber(vm.weekScore.target, 2),
-            })}
-          </span>
-          <div className="mt-0.5 flex min-w-0 items-center justify-between gap-1.5">
-            <span className="min-w-0 break-words text-xs leading-tight text-[var(--mut)]">
-              {tToday('weekPointsLabel')}
-            </span>
-            <span className="num-iso shrink-0 text-xs font-semibold leading-tight text-[var(--acc-text)]">
-              {formatPercent(vm.weekScore.pct)}
-            </span>
-          </div>
-        </div>
-
-        <div
-          data-testid="summary-today-done"
-          className={summaryCardClass}
-        >
-          <span className="tabular-nums min-w-0 break-words text-sm font-bold leading-snug text-[var(--txt)] sm:text-base">
-            {tToday('todayDoneValue', {
-              done: formatLatinNumber(vm.doneCount, 0),
-              total: formatLatinNumber(vm.availableCount, 0),
-            })}
-          </span>
-          <span className="mt-0.5 min-w-0 break-words text-xs leading-tight text-[var(--mut)]">
-            {tToday('todayDoneLabel')}
-          </span>
-        </div>
-      </section>
-
-      {/* 3. Due Today Actions — Above the Fold (§5.1 #3, ADR-08) */}
+      {/* 3. Due Today Actions — Unified hairline-divided card (§5.1 #3, ADR-20) */}
       {!vm.hasAnyActions ? (
         <EmptyState
           testId="today-empty-state"
@@ -902,30 +975,47 @@ export function TodayView() {
           }}
         />
       ) : (
-        <section className="space-y-3" data-testid="today-due-list">
-          {vm.dueActions.map((item) => (
-            <HabitRow
-              key={`${item.action.id}-${vm.selectedDate}`}
-              item={item}
-              selectedDate={vm.selectedDate}
-              locale={locale}
-              onQuickAdd={handleQuickAdd}
-              onDayCorrection={handleDayCorrection}
-              onRowCorrection={handleRowCorrection}
-              onVoidRow={handleVoidRow}
-              onCreateException={handleCreateException}
-              onRemoveException={handleRemoveException}
-              timerSessions={state.timerSessions}
-              allLogs={state.ctx.logs}
-              timezone={timezone}
-              activeTimer={activeTimer}
-              onStartTimer={startTimer}
-              onStopTimer={stopTimer}
-              onEditSession={editTimerSession}
-              onDeleteSession={deleteTimerSession}
-              onApplyStalledAdjustment={handleApplyStalledAdjustment}
-            />
-          ))}
+        <section className="space-y-2" data-testid="today-due-section">
+          <div className="flex items-center justify-between px-1">
+            <h2 className="text-xs font-semibold text-[var(--mut)]">
+              {tToday('dueSectionTitle')}
+            </h2>
+            <span className="tabular-nums text-[11px] text-[var(--dim)]">
+              {tToday('todayDoneValue', {
+                done: formatLatinNumber(vm.doneCount, 0),
+                total: formatLatinNumber(vm.availableCount, 0),
+              })}
+            </span>
+          </div>
+
+          <Card
+            className="divide-y divide-[var(--line)] p-0"
+            data-testid="today-due-list"
+          >
+            {vm.dueActions.map((item) => (
+              <HabitRow
+                key={`${item.action.id}-${vm.selectedDate}`}
+                item={item}
+                selectedDate={vm.selectedDate}
+                locale={locale}
+                onQuickAdd={handleQuickAdd}
+                onDayCorrection={handleDayCorrection}
+                onRowCorrection={handleRowCorrection}
+                onVoidRow={handleVoidRow}
+                onCreateException={handleCreateException}
+                onRemoveException={handleRemoveException}
+                timerSessions={state.timerSessions}
+                allLogs={state.ctx.logs}
+                timezone={timezone}
+                activeTimer={activeTimer}
+                onStartTimer={startTimer}
+                onStopTimer={stopTimer}
+                onEditSession={editTimerSession}
+                onDeleteSession={deleteTimerSession}
+                onApplyStalledAdjustment={handleApplyStalledAdjustment}
+              />
+            ))}
+          </Card>
         </section>
       )}
 
@@ -933,14 +1023,14 @@ export function TodayView() {
       {vm.unavailableActions.length > 0 ? (
         <section
           data-testid="today-unavailable-section"
-          className="min-w-0 overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--card2)]/70 p-3.5"
+          className="min-w-0 overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--card)]"
         >
           <button
             type="button"
             onClick={() => setUnavailableOpen((v) => !v)}
             aria-expanded={unavailableOpen}
             data-testid="today-unavailable-toggle"
-            className="flex min-h-12 w-full min-w-0 items-center justify-between gap-2 rounded-xl px-2 text-start text-sm font-medium text-[var(--mut)] transition-colors hover:text-[var(--txt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]"
+            className="flex min-h-12 w-full min-w-0 items-center justify-between gap-2 px-4 text-start text-xs font-medium text-[var(--mut)] transition-colors hover:text-[var(--txt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]"
           >
             <span className="min-w-0 break-words">
               {tToday('unavailableSectionTitle', {
@@ -948,18 +1038,18 @@ export function TodayView() {
               })}
             </span>
             <ChevronDown
-              size={18}
+              size={16}
               strokeWidth={1.75}
               aria-hidden="true"
               className={cn(
-                'shrink-0 transition-transform duration-200',
+                'shrink-0 text-[var(--dim)] transition-transform duration-200',
                 unavailableOpen ? 'rotate-180' : '',
               )}
             />
           </button>
 
           {unavailableOpen ? (
-            <div className="mt-3 space-y-3">
+            <div className="divide-y divide-[var(--line)] border-t border-[var(--line)]">
               {vm.unavailableActions.map((item) => (
                 <HabitRow
                   key={`${item.action.id}-${vm.selectedDate}-unavail`}

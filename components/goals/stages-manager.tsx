@@ -135,7 +135,7 @@ export function StagesManager({
           />
           <Button
             type="submit"
-            variant="primary"
+            variant="outline-accent"
             disabled={busy}
             data-testid="stage-add-btn"
           >
@@ -161,7 +161,10 @@ export function StagesManager({
         {stages.length === 0 ? (
           <p className="text-sm text-[var(--mut)]">{tStages('empty')}</p>
         ) : (
-          <ol className="space-y-2.5" data-testid="stages-list">
+          <ol
+            className="divide-y divide-[var(--line)] border-t border-[var(--line)]"
+            data-testid="stages-list"
+          >
             {stages.map((stage, idx) => {
               const statusLabel =
                 stage.status === 'done'
@@ -186,7 +189,7 @@ export function StagesManager({
                   data-testid={`stage-item-${stage.id}`}
                   data-stage-name={stage.name}
                   data-stage-status={stage.status}
-                  className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)]/60 bg-[var(--card2)]/75 p-3.5"
+                  className="flex min-w-0 flex-wrap items-center justify-between gap-2.5 py-3"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -243,7 +246,7 @@ export function StagesManager({
                   <div className="flex flex-wrap items-center gap-2">
                     {stage.status === 'active' ? (
                       <Button
-                        variant="primary"
+                        variant="outline-accent"
                         size="sm"
                         disabled={busy}
                         onClick={() => void onMarkDone(stage.id, today)}
@@ -261,11 +264,12 @@ export function StagesManager({
 
                     {stage.status === 'done' ? (
                       <Button
-                        variant="secondary"
+                        variant="ghost"
                         size="sm"
                         disabled={busy}
                         onClick={() => void onReopen(stage.id)}
                         data-testid={`stage-reopen-btn-${stage.id}`}
+                        className="border border-[var(--line)] text-[var(--mut)] hover:text-[var(--txt)]"
                       >
                         <RotateCcw
                           size={14}
@@ -297,30 +301,32 @@ export function StagesManager({
 
                     {/* WCAG 2.5.7 keyboard & touch alternatives for drag-and-drop */}
                     <Button
-                      variant="secondary"
+                      variant="ghost"
                       size="icon"
                       disabled={busy || idx === 0}
                       onClick={() => void handleMove(idx, 'up')}
                       aria-label={tCommon('moveUp')}
                       data-testid={`stage-move-up-${stage.id}`}
+                      className="text-[var(--dim)] hover:text-[var(--txt)]"
                     >
                       <ArrowUp
-                        size={16}
+                        size={15}
                         strokeWidth={1.75}
                         aria-hidden="true"
                       />
                     </Button>
 
                     <Button
-                      variant="secondary"
+                      variant="ghost"
                       size="icon"
                       disabled={busy || idx === stages.length - 1}
                       onClick={() => void handleMove(idx, 'down')}
                       aria-label={tCommon('moveDown')}
                       data-testid={`stage-move-down-${stage.id}`}
+                      className="text-[var(--dim)] hover:text-[var(--txt)]"
                     >
                       <ArrowDown
-                        size={16}
+                        size={15}
                         strokeWidth={1.75}
                         aria-hidden="true"
                       />

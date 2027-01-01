@@ -7,7 +7,6 @@ import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ProgressBar } from '@/components/ui/progress-bar';
-import { ShineBorder } from '@/components/ui/shine-border';
 import type { GoalCardVM } from '@/lib/data/view-models';
 import {
   formatLatinNumber,
@@ -21,6 +20,7 @@ export interface GoalCardProps {
   locale: AppLocale;
   onToggleFavorite?: (goalId: string) => Promise<void>;
   showProgress?: boolean;
+  flat?: boolean;
   extraAction?: {
     label: string;
     onClick: () => void;
@@ -34,10 +34,12 @@ export function GoalCard({
   locale,
   onToggleFavorite,
   showProgress = true,
+  flat = false,
   extraAction,
   subtitle,
 }: GoalCardProps) {
   const tGoals = useTranslations('goals');
+  const tDetail = useTranslations('goals.detail');
   const tMeasure = useTranslations('measure');
   const tCommon = useTranslations('common');
   const [childrenOpen, setChildrenOpen] = useState(false);
@@ -55,37 +57,51 @@ export function GoalCard({
     return tCommon('daysCount', { count: absDays });
   }
 
+  const statusPillLabel =
+    card.goal.status === 'paused'
+      ? tGoals('statusPillPaused')
+      : card.goal.status === 'abandoned'
+        ? tGoals('statusPillAbandoned')
+        : card.goal.status === 'archived'
+          ? tGoals('statusPillArchived')
+          : null;
+
   return (
     <article
       data-testid={`goal-card-${card.goal.id}`}
       data-goal-name={card.goal.name}
-      className="card-surface relative min-w-0 overflow-hidden rounded-2xl p-4 sm:p-5"
+      className={cn(
+        'relative min-w-0',
+        flat
+          ? 'py-3.5'
+          : 'card-surface overflow-hidden rounded-2xl p-4 sm:p-5',
+      )}
     >
-      {celebrateCompleted ? (
-        <ShineBorder
-          borderWidth={1.5}
-          duration={14}
-          shineColor={['#10b981', '#34d399']}
-        />
-      ) : null}
-
-      <div className="relative flex min-w-0 items-start justify-between gap-3">
+      <div className="relative flex min-w-0 items-start justify-between gap-2.5">
         <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <Link
               href={`/${locale}/goals/${card.goal.id}`}
               data-testid={`goal-card-link-${card.goal.id}`}
-              className="min-w-0 break-words text-base font-bold leading-snug text-[var(--txt)] transition-colors hover:text-[var(--acc-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]"
+              className="min-w-0 break-words text-sm font-semibold leading-snug text-[var(--txt)] transition-colors hover:text-[var(--acc-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)] sm:text-base"
             >
               {card.goal.name}
             </Link>
-            <Badge variant="default">
+            <Badge variant="outline" className="text-[11px]">
               {tMeasure(card.goal.measure_type)}
             </Badge>
+            {statusPillLabel ? (
+              <Badge
+                variant={card.goal.status === 'paused' ? 'amber' : 'default'}
+                className="text-[11px]"
+              >
+                {statusPillLabel}
+              </Badge>
+            ) : null}
             {celebrateCompleted ? (
-              <Badge variant="accent">
+              <Badge variant="accent" className="text-[11px]">
                 <CheckCircle2
-                  size={13}
+                  size={12}
                   strokeWidth={1.75}
                   aria-hidden="true"
                   className="shrink-0"
@@ -96,16 +112,16 @@ export function GoalCard({
           </div>
 
           {subtitle ? (
-            <p className="mt-1.5 min-w-0 break-words text-xs text-[var(--dim)]">
+            <p className="mt-1 min-w-0 break-words text-xs text-[var(--dim)]">
               {subtitle}
             </p>
           ) : null}
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5">
           {onToggleFavorite ? (
             <Button
-              variant={card.goal.is_favorite ? 'subtle-amber' : 'secondary'}
+              variant={card.goal.is_favorite ? 'subtle-amber' : 'ghost'}
               size="icon"
               onClick={() => void onToggleFavorite(card.goal.id)}
               aria-label={
@@ -115,20 +131,25 @@ export function GoalCard({
               }
               aria-pressed={card.goal.is_favorite}
               data-testid={`goal-fav-btn-${card.goal.id}`}
+              className={
+                card.goal.is_favorite
+                  ? ''
+                  : 'text-[var(--dim)] hover:text-[var(--amber)]'
+              }
             >
               <Star
-                size={18}
+                size={16}
                 strokeWidth={1.75}
                 fill={card.goal.is_favorite ? 'currentColor' : 'none'}
                 aria-hidden="true"
-                className="text-[var(--amber)]"
+                className={card.goal.is_favorite ? 'text-[var(--amber)]' : ''}
               />
             </Button>
           ) : null}
 
           {extraAction ? (
             <Button
-              variant="secondary"
+              variant="quiet-accent"
               size="sm"
               onClick={extraAction.onClick}
               data-testid={extraAction.testId}
@@ -140,30 +161,52 @@ export function GoalCard({
       </div>
 
       {showProgress ? (
-        <div className="relative mt-3.5 space-y-2.5">
-          <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-2 text-xs">
-            {card.ratioStatus === 'no_united_children' ? (
-              <span className="min-w-0 break-words text-[var(--mut)]">
-                {tGoals('noUnitedChildren')}
-              </span>
-            ) : card.ratioStatus === 'no_calculable_stages' ? (
-              <span className="min-w-0 break-words text-[var(--mut)]">
-                {tGoals('noCalculableStages')}
-              </span>
-            ) : (
-              <>
-                <span
+        <div className="relative mt-2.5 space-y-2.5">
+          <ProgressBar
+            barWidth={card.barWidth}
+            isEmpty={card.isEmptyProgress}
+            emptyLabel={tGoals('goalEmptyBar')}
+            size="thin"
+            ariaLabel={card.goal.name}
+          />
+
+          {card.ratioStatus === 'no_united_children' ? (
+            <p className="min-w-0 break-words text-xs text-[var(--mut)]">
+              {tGoals('noUnitedChildren')}
+            </p>
+          ) : card.ratioStatus === 'no_calculable_stages' ? (
+            <p className="min-w-0 break-words text-xs text-[var(--mut)]">
+              {tGoals('noCalculableStages')}
+            </p>
+          ) : (
+            <div
+              className={cn(
+                'grid divide-x divide-[var(--line)] rounded-xl border border-[var(--line)] bg-[var(--bg)]/55 py-2 rtl:divide-x-reverse',
+                card.timeRemaining.hasDeadline ? 'grid-cols-3' : 'grid-cols-2',
+              )}
+            >
+              <div className="min-w-0 px-2.5">
+                <p className="text-[11px] leading-tight text-[var(--dim)]">
+                  {tDetail('metricDone')}
+                </p>
+                <p
                   data-testid={`goal-card-pct-${card.goal.id}`}
                   className={cn(
-                    'num-iso text-base font-bold',
+                    'num-iso mt-0.5 text-sm font-bold leading-snug',
                     celebrateCompleted
                       ? 'text-[var(--acc-text)]'
                       : 'text-[var(--txt)]',
                   )}
                 >
                   {formatPercent(card.pct ?? 0)}
-                </span>
-                <span className="min-w-0 break-words text-[var(--mut)]">
+                </p>
+              </div>
+
+              <div className="min-w-0 px-2.5">
+                <p className="text-[11px] leading-tight text-[var(--dim)]">
+                  {tDetail('remainingLabel')}
+                </p>
+                <p className="tabular-nums mt-0.5 min-w-0 break-words text-xs font-medium leading-snug text-[var(--txt)]">
                   {card.exceededByUser > 0
                     ? tGoals('exceededText', {
                         amount: formatLatinNumber(card.exceededByUser, 2),
@@ -173,43 +216,41 @@ export function GoalCard({
                         amount: formatLatinNumber(card.remainingUser, 2),
                         unit,
                       })}
-                </span>
-              </>
-            )}
-          </div>
+                </p>
+              </div>
 
-          <ProgressBar
-            barWidth={card.barWidth}
-            isEmpty={card.isEmptyProgress}
-            emptyLabel={tGoals('goalEmptyBar')}
-            ariaLabel={card.goal.name}
-          />
-
-          {card.timeRemaining.hasDeadline ? (
-            <p className="min-w-0 break-words text-xs text-[var(--dim)]">
-              {card.timeRemaining.isPast
-                ? tGoals('deadlinePassedDays', {
-                    text: renderDurationText(
-                      card.timeRemaining.weeks,
-                      card.timeRemaining.days,
-                      card.timeRemaining.absDays,
-                    ),
-                  })
-                : tGoals('deadlineRemainingDays', {
-                    text: renderDurationText(
-                      card.timeRemaining.weeks,
-                      card.timeRemaining.days,
-                      card.timeRemaining.absDays,
-                    ),
-                  })}
-            </p>
-          ) : null}
+              {card.timeRemaining.hasDeadline ? (
+                <div className="min-w-0 px-2.5">
+                  <p className="text-[11px] leading-tight text-[var(--dim)]">
+                    {tDetail('timeRemainingLabel')}
+                  </p>
+                  <p className="tabular-nums mt-0.5 min-w-0 break-words text-xs font-medium leading-snug text-[var(--txt)]">
+                    {card.timeRemaining.isPast
+                      ? tGoals('deadlinePassedDays', {
+                          text: renderDurationText(
+                            card.timeRemaining.weeks,
+                            card.timeRemaining.days,
+                            card.timeRemaining.absDays,
+                          ),
+                        })
+                      : tGoals('deadlineRemainingDays', {
+                          text: renderDurationText(
+                            card.timeRemaining.weeks,
+                            card.timeRemaining.days,
+                            card.timeRemaining.absDays,
+                          ),
+                        })}
+                  </p>
+                </div>
+              ) : null}
+            </div>
+          )}
         </div>
       ) : null}
 
       {/* Collapsible nested child goals (§5.2 #5) */}
       {card.childrenCards.length > 0 ? (
-        <div className="relative mt-3.5 border-t border-[var(--line)] pt-3">
+        <div className="relative mt-3 border-t border-[var(--line)] pt-2">
           <button
             type="button"
             onClick={() => setChildrenOpen((v) => !v)}
@@ -217,7 +258,7 @@ export function GoalCard({
             className="inline-flex min-h-12 max-w-full min-w-0 items-center gap-2 rounded-xl px-1 text-start text-xs font-medium text-[var(--mut)] transition-colors hover:text-[var(--txt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]"
           >
             <ChevronDown
-              size={15}
+              size={14}
               strokeWidth={1.75}
               aria-hidden="true"
               className={cn(
@@ -233,12 +274,13 @@ export function GoalCard({
           </button>
 
           {childrenOpen ? (
-            <div className="mt-2.5 space-y-2.5 border-s-2 border-[var(--acc)]/25 ps-3">
+            <div className="mt-1 divide-y divide-[var(--line)] border-s border-[var(--line-strong)] ps-3">
               {card.childrenCards.map((child) => (
                 <GoalCard
                   key={child.goal.id}
                   card={child}
                   locale={locale}
+                  flat
                   onToggleFavorite={onToggleFavorite}
                 />
               ))}

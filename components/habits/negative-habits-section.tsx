@@ -198,15 +198,15 @@ export function NegativeHabitsSection({
         key={item.habit.id}
         data-testid={`negatives-row-${item.habit.id}`}
         data-negative-name={item.habit.name}
-        className="card-surface min-w-0 overflow-hidden rounded-2xl p-4 sm:p-5"
+        className="min-w-0 px-3.5 py-3 sm:px-4 sm:py-3.5"
       >
-        <div className="flex min-w-0 items-start justify-between gap-3">
-          <div className="min-w-0 flex-1 space-y-2">
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <span className="min-w-0 break-words text-base font-bold leading-snug text-[var(--txt)]">
+        <div className="flex min-w-0 items-start justify-between gap-2.5">
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+              <span className="min-w-0 break-words text-sm font-semibold leading-snug text-[var(--txt)] sm:text-base">
                 {item.habit.name}
               </span>
-              <Badge variant="amber">
+              <Badge variant="amber" className="text-[11px]">
                 <span className="tabular-nums">
                   {tNeg('weightCurrentBadge', {
                     weight: formatLatinNumber(item.habit.weight, 2),
@@ -214,35 +214,36 @@ export function NegativeHabitsSection({
                 </span>
               </Badge>
               {isArchived ? (
-                <Badge variant="outline">{tNeg('archivedBadge')}</Badge>
+                <Badge variant="outline" className="text-[11px]">
+                  {tNeg('archivedBadge')}
+                </Badge>
               ) : null}
             </div>
 
             <p
               data-testid={`negatives-streak-${item.habit.id}`}
-              className="tabular-nums min-w-0 break-words text-xs font-medium text-[var(--txt)]"
+              className="tabular-nums min-w-0 break-words text-xs font-medium text-[var(--mut)]"
             >
               {tNeg('cleanStreakSummary', {
                 streak: item.cleanStreak.streak,
                 recorded: item.cleanStreak.recordedDays,
                 total: item.cleanStreak.totalDays,
               })}
-            </p>
-
-            <p className="tabular-nums min-w-0 break-words text-xs text-[var(--dim)]">
+              {' · '}
               {tNeg('recent30Count', { count: item.recentCount })}
             </p>
 
-            <div className="flex min-w-0 flex-wrap items-center gap-2 pt-1">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5 pt-1">
               <Button
-                variant="secondary"
+                variant="ghost"
                 size="sm"
                 disabled={busy}
                 onClick={() => openEditForm(item.habit)}
                 data-testid={`negatives-edit-${item.habit.id}`}
+                className="border border-[var(--line)] text-[var(--mut)] hover:text-[var(--txt)]"
               >
                 <Pencil
-                  size={14}
+                  size={13}
                   strokeWidth={1.75}
                   aria-hidden="true"
                   className="shrink-0"
@@ -252,14 +253,14 @@ export function NegativeHabitsSection({
 
               {isArchived ? (
                 <Button
-                  variant="outline-accent"
+                  variant="quiet-accent"
                   size="sm"
                   disabled={busy}
                   onClick={() => void handleRestore(item.habit.id)}
                   data-testid={`negatives-restore-${item.habit.id}`}
                 >
                   <ArchiveRestore
-                    size={14}
+                    size={13}
                     strokeWidth={1.75}
                     aria-hidden="true"
                     className="shrink-0"
@@ -268,14 +269,15 @@ export function NegativeHabitsSection({
                 </Button>
               ) : (
                 <Button
-                  variant="secondary"
+                  variant="ghost"
                   size="sm"
                   disabled={busy}
                   onClick={() => void handleArchive(item.habit.id)}
                   data-testid={`negatives-archive-${item.habit.id}`}
+                  className="border border-[var(--line)] text-[var(--mut)] hover:text-[var(--txt)]"
                 >
                   <Archive
-                    size={14}
+                    size={13}
                     strokeWidth={1.75}
                     aria-hidden="true"
                     className="shrink-0"
@@ -293,7 +295,7 @@ export function NegativeHabitsSection({
                   data-testid={`negatives-delete-${item.habit.id}`}
                 >
                   <Trash2
-                    size={14}
+                    size={13}
                     strokeWidth={1.75}
                     aria-hidden="true"
                     className="shrink-0"
@@ -306,7 +308,7 @@ export function NegativeHabitsSection({
             {item.hasHistory ? (
               <p
                 data-testid={`negatives-archive-only-${item.habit.id}`}
-                className="min-w-0 break-words text-xs text-[var(--dim)]"
+                className="min-w-0 break-words text-[11px] text-[var(--dim)]"
               >
                 {tNeg('archiveOnlyHint')}
               </p>
@@ -314,9 +316,9 @@ export function NegativeHabitsSection({
           </div>
 
           {!isArchived ? (
-            <div className="flex shrink-0 flex-col items-center gap-2 sm:flex-row">
+            <div className="flex shrink-0 items-center gap-1">
               <Button
-                variant="secondary"
+                variant="ghost"
                 size="icon"
                 disabled={busy || !item.canMoveUp}
                 onClick={() =>
@@ -324,11 +326,12 @@ export function NegativeHabitsSection({
                 }
                 aria-label={tCommon('moveUp')}
                 data-testid={`negatives-move-up-${item.habit.id}`}
+                className="text-[var(--dim)] hover:text-[var(--txt)]"
               >
-                <ArrowUp size={16} strokeWidth={1.75} aria-hidden="true" />
+                <ArrowUp size={15} strokeWidth={1.75} aria-hidden="true" />
               </Button>
               <Button
-                variant="secondary"
+                variant="ghost"
                 size="icon"
                 disabled={busy || !item.canMoveDown}
                 onClick={() =>
@@ -336,8 +339,9 @@ export function NegativeHabitsSection({
                 }
                 aria-label={tCommon('moveDown')}
                 data-testid={`negatives-move-down-${item.habit.id}`}
+                className="text-[var(--dim)] hover:text-[var(--txt)]"
               >
-                <ArrowDown size={16} strokeWidth={1.75} aria-hidden="true" />
+                <ArrowDown size={15} strokeWidth={1.75} aria-hidden="true" />
               </Button>
             </div>
           ) : null}
@@ -363,10 +367,11 @@ export function NegativeHabitsSection({
 
         {!formMode ? (
           <Button
-            variant="outline-accent"
+            variant="quiet-accent"
             size="sm"
             onClick={openCreateForm}
             data-testid="negatives-new-btn"
+            className="border border-[var(--acc-border)] bg-[var(--acc-soft)] px-3"
           >
             <Plus
               size={15}
@@ -486,23 +491,28 @@ export function NegativeHabitsSection({
           </p>
         ) : null
       ) : (
-        <ol className="space-y-3" data-testid="negatives-active-list">
-          {vm.active.map((item, idx) => renderHabitCard(item, idx, false))}
-        </ol>
+        <Card className="p-0 overflow-hidden">
+          <ol
+            className="divide-y divide-[var(--line)]"
+            data-testid="negatives-active-list"
+          >
+            {vm.active.map((item, idx) => renderHabitCard(item, idx, false))}
+          </ol>
+        </Card>
       )}
 
       {/* Collapsible archived negative habits */}
       {vm.archived.length > 0 ? (
         <div
           data-testid="negatives-archived-section"
-          className="min-w-0 overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--card2)]/60 p-3.5"
+          className="min-w-0 overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--card)]"
         >
           <button
             type="button"
             onClick={() => setArchivedOpen((v) => !v)}
             aria-expanded={archivedOpen}
             data-testid="negatives-archived-toggle"
-            className="flex min-h-12 w-full min-w-0 items-center justify-between gap-2 rounded-xl px-2 text-start text-sm font-medium text-[var(--mut)] transition-colors hover:text-[var(--txt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]"
+            className="flex min-h-12 w-full min-w-0 items-center justify-between gap-2 px-4 text-start text-xs font-medium text-[var(--mut)] transition-colors hover:text-[var(--txt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]"
           >
             <span className="min-w-0 break-words">
               {tNeg('archivedToggle', {
@@ -510,18 +520,21 @@ export function NegativeHabitsSection({
               })}
             </span>
             <ChevronDown
-              size={18}
+              size={16}
               strokeWidth={1.75}
               aria-hidden="true"
               className={cn(
-                'shrink-0 transition-transform duration-200',
+                'shrink-0 text-[var(--dim)] transition-transform duration-200',
                 archivedOpen ? 'rotate-180' : '',
               )}
             />
           </button>
 
           {archivedOpen ? (
-            <ol className="mt-3 space-y-3" data-testid="negatives-archived-list">
+            <ol
+              className="divide-y divide-[var(--line)] border-t border-[var(--line)]"
+              data-testid="negatives-archived-list"
+            >
               {vm.archived.map((item, idx) => renderHabitCard(item, idx, true))}
             </ol>
           ) : null}

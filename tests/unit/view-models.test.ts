@@ -457,4 +457,128 @@ describe('v1.0 View-Models & Repository Rules (Today, Goals, Stages ADR-01, Paus
     const mark = await dayMarksRepository.getMarkByDate(db, '2026-04-15');
     expect(mark?.reason).toBe('travel');
   });
+
+  it('builds 7-day weekStripDays ordered by weekStart with selection, future, hasLogs (excluding zeroed days), isMarked, and summary counts', async () => {
+    const db = createTestDb();
+    const tz = 'Africa/Cairo';
+    // 2026-04-15 is Wednesday; week_start=6 (Saturday) => 2026-04-11..2026-04-17
+    const today = '2026-04-15';
+    const now = new Date('2026-04-15T10:00:00.000Z');
+
+    await snapshotsRepository.ensureProfile(
+      db,
+      { locale: 'ar', timezone: tz, week_start: 6 },
+      { now },
+    );
+
+    const { action: a1 } = await actionsRepository.create(
+      db,
+      {
+        name: 'قراءة',
+        measure_type: 'count',
+        unit: 'صفحة',
+        recurrence: 'daily',
+        starts_on: '2026-04-10',
+        weekly_target: 70,
+        input_step: 5,
+        points_weight: 1,
+        sort_order: 0,
+      },
+      { now, timezone: tz },
+    );
+    const { action: a2 } = await actionsRepository.create(
+      db,
+      {
+        name: 'تمرين',
+        measure_type: 'count',
+        unit: 'مرة',
+        recurrence: 'daily',
+        starts_on: '2026-04-10',
+        weekly_target: 7,
+        input_step: 1,
+        points_weight: 2,
+        sort_order: 1,
+      },
+      { now, timezone: tz },
+    );
+
+    // Log positive on Saturday (2026-04-11) and today (2026-04-15) only for a1
+    await logsRepository.addEntry(
+      db,
+      { action_id: a1.id, log_date: '2026-04-11', quantity: 10 },
+      { now, timezone: tz },
+    );
+    await logsRepository.addEntry(
+      db,
+      { action_id: a1.id, log_date: '2026-04-15', quantity: 5 },
+      { now, timezone: tz },
+    );
+    // Log on Sunday (2026-04-12) then correct to 0 -> hasLogs MUST be false
+    const sunEntry = await logsRepository.addEntry(
+      db,
+      { action_id: a2.id, log_date: '2026-04-12', quantity: 1 },
+      { now, timezone: tz },
+    );
+    await logsRepository.addCorrection(
+      db,
+      {
+        action_id: a2.id,
+        log_date: '2026-04-12',
+        quantity: 0,
+        scope: 'day',
+        supersedes: [sunEntry.id],
+      },
+      { now, timezone: tz },
+    );
+    // Mark Monday (2026-04-13) as rest
+    await dayMarksRepository.upsertMark(
+      db,
+      { day_date: '2026-04-13', kind: 'rest', reason: null },
+      { now, timezone: tz },
+    );
+
+    const state = await loadAppState(db, { now, todayOverride: today });
+    const vm = buildTodayViewModel(state.ctx, '2026-04-15', 'ar');
+
+    expect(vm.weekStripDays).toHaveLength(7);
+    expect(vm.weekStripDays.map((d) => d.date)).toEqual([
+      '2026-04-11',
+      '2026-04-12',
+      '2026-04-13',
+      '2026-04-14',
+      '2026-04-15',
+      '2026-04-16',
+      '2026-04-17',
+    ]);
+    expect(vm.weekStripDays.map((d) => d.weekdayIndex)).toEqual([6, 0, 1, 2, 3, 4, 5]);
+    expect(vm.weekStripDays.map((d) => d.dayNumber)).toEqual([11, 12, 13, 14, 15, 16, 17]);
+
+    // Logged / zero-corrected / marked flags
+    expect(vm.weekStripDays[0]?.hasLogs).toBe(true); // 2026-04-11
+    expect(vm.weekStripDays[1]?.hasLogs).toBe(false); // 2026-04-12 corrected to 0
+    expect(vm.weekStripDays[2]?.isMarked).toBe(true); // 2026-04-13 rest mark
+    expect(vm.weekStripDays[3]?.hasLogs).toBe(false);
+    expect(vm.weekStripDays[4]?.isSelected).toBe(true);
+    expect(vm.weekStripDays[4]?.isToday).toBe(true);
+    expect(vm.weekStripDays[4]?.hasLogs).toBe(true);
+    expect(vm.weekStripDays[5]?.isFuture).toBe(true);
+    expect(vm.weekStripDays[6]?.isFuture).toBe(true);
+
+    // Summary counts: a1 has 5/10 logged (partial), a2 has 0/1 -> logged=1, done=0, due=2
+    expect(vm.todayLoggedCount).toBe(1);
+    expect(vm.todayDueCount).toBe(2);
+    expect(vm.doneCount).toBe(0);
+    expect(vm.availableCount).toBe(2);
+    expect(vm.weekEndsOnDate).toBe('2026-04-17');
+    expect(vm.weekRangeLabel).toContain(vm.weekRangeStartLabel);
+    expect(vm.weekRangeLabel).toContain(vm.weekRangeEndLabel);
+    expect(vm.overallConsistencyPct).not.toBeNull();
+
+    // Selecting a past day inside the same week highlights it cleanly while preserving isToday on today
+    const pastVm = buildTodayViewModel(state.ctx, '2026-04-11', 'ar');
+    expect(pastVm.weekStripDays[0]?.isSelected).toBe(true);
+    expect(pastVm.weekStripDays[0]?.isToday).toBe(false);
+    expect(pastVm.weekStripDays[4]?.isSelected).toBe(false);
+    expect(pastVm.weekStripDays[4]?.isToday).toBe(true);
+  });
 });

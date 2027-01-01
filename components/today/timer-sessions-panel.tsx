@@ -123,7 +123,7 @@ export function TimerSessionsPanel({
       {sessionsVm.sessions.length === 0 ? (
         <p className="text-xs text-[var(--dim)]">{tTimer('sessionsEmpty')}</p>
       ) : (
-        <ul className="space-y-2">
+        <ul className="divide-y divide-[var(--line)] border-y border-[var(--line)]">
           {sessionsVm.sessions.map((item) => {
             const isEditing = editingSessionId === item.id;
             const isBusy = busyId === item.id;
@@ -137,7 +137,7 @@ export function TimerSessionsPanel({
               <li
                 key={item.id}
                 data-testid={`timer-session-row-${item.id}`}
-                className="min-w-0 rounded-xl border border-[var(--line)]/70 bg-[var(--card2)]/70 p-3"
+                className="min-w-0 py-2.5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs">

@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import {
   Check,
-  CheckCircle2,
   ChevronDown,
   Clock,
   Link2,
@@ -315,59 +314,54 @@ export function HabitRow({
         ? tToday('statusPartial')
         : tToday('statusNotStarted');
 
-  const statusVariant =
-    item.status === 'done'
-      ? 'accent'
-      : item.status === 'partial'
-        ? 'amber'
-        : 'default';
-
   return (
     <article
       data-testid={`habit-row-${item.action.id}`}
       data-action-name={item.action.name}
-      className="card-surface relative min-w-0 overflow-hidden rounded-2xl p-4 transition-colors sm:p-5"
+      className="relative min-w-0 px-3.5 py-3 transition-colors sm:px-4 sm:py-3.5"
     >
-      <div className="relative min-w-0">
-        {/* Clickable row body spanning full card width below the top title/action area */}
+      <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+        {/* Start: 48x48 quiet quick-add button (>=48px touch target, soft emerald when done) */}
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void onQuickAdd(item)}
+          aria-label={tToday('quickAddLabel', {
+            step: stepStr,
+            unit,
+            name: item.action.name,
+          })}
+          data-testid={`habit-quick-add-${item.action.id}`}
+          className={cn(
+            'inline-flex h-12 min-w-12 shrink-0 items-center justify-center whitespace-nowrap rounded-xl border px-1.5 text-xs font-semibold transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card)] disabled:pointer-events-none disabled:opacity-45',
+            item.status === 'done'
+              ? 'border-[var(--acc-border)] bg-[var(--acc-soft)] text-[var(--acc-text)]'
+              : 'border-[var(--line)] bg-[var(--card2)] text-[var(--acc-text)] hover:border-[var(--acc-border)] hover:bg-[var(--acc-soft)]',
+          )}
+        >
+          {item.status === 'done' ? (
+            <Check size={17} strokeWidth={2.25} aria-hidden="true" />
+          ) : (
+            <span className="num-iso">
+              {tToday('quickAddShort', { step: stepStr })}
+            </span>
+          )}
+        </button>
+
+        {/* Center: clickable title + thin 4px progress bar + single muted metadata line */}
         <button
           type="button"
           onClick={handleToggleExpand}
           aria-expanded={expanded}
           aria-label={tToday('toggleDetails', { name: item.action.name })}
           data-testid={`habit-row-toggle-${item.action.id}`}
-          className="block w-full min-w-0 rounded-xl text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card)]"
+          className="flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-xl text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card)]"
         >
-          {/* Top row reserves inline-end space for +step (and Play/Stop when timer-eligible) */}
-          <div
-            className={cn(
-              'flex min-h-12 min-w-0 flex-col justify-center gap-1.5',
-              timerEligible ? 'pe-32' : 'pe-20',
-            )}
-          >
-            <h3 className="min-w-0 break-words text-base font-semibold leading-snug text-[var(--txt)]">
-              {item.action.name}
-            </h3>
-
-            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-              <Badge variant={statusVariant}>
-                {item.status === 'done' ? (
-                  <CheckCircle2
-                    size={13}
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                    className="shrink-0"
-                  />
-                ) : item.status === 'partial' ? (
-                  <Clock
-                    size={13}
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                    className="shrink-0"
-                  />
-                ) : null}
-                <span>{statusText}</span>
-              </Badge>
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              <h3 className="min-w-0 break-words text-sm font-semibold leading-snug text-[var(--txt)] sm:text-base">
+                {item.action.name}
+              </h3>
 
               {isRunningForThis && activeTimer ? (
                 <Badge
@@ -386,19 +380,13 @@ export function HabitRow({
                 </Badge>
               ) : null}
 
-              <Badge variant="outline" className="num-iso">
-                {tToday('weightBadge', {
-                  weight: formatLatinNumber(item.weight, 2),
-                })}
-              </Badge>
-
               {unavailableReason ? (
                 <Badge
                   variant="amber"
                   data-testid={`unavailable-reason-${item.action.id}`}
                 >
                   <Clock
-                    size={13}
+                    size={12}
                     strokeWidth={1.75}
                     aria-hidden="true"
                     className="shrink-0"
@@ -407,31 +395,51 @@ export function HabitRow({
                 </Badge>
               ) : null}
             </div>
+
+            <ProgressBar
+              barWidth={item.barWidth}
+              isEmpty={item.dayTotalUser <= 0}
+              size="thin"
+              ariaLabel={item.action.name}
+            />
+
+            <p className="tabular-nums min-w-0 break-words text-[11px] leading-tight text-[var(--dim)]">
+              {tToday('habitMetaLine', {
+                weight: formatLatinNumber(item.weight, 2),
+                target: formatLatinNumber(item.adjustedWeeklyUser, 2),
+                unit,
+              })}
+              {item.status === 'partial' ? ` · ${statusText}` : ''}
+            </p>
+
+            {item.isQuotaAdjusted ? (
+              <p className="min-w-0 break-words text-[11px] leading-tight text-[var(--dim)]">
+                {tToday('adjustedQuotaNote', {
+                  original: formatLatinNumber(item.originalWeeklyUser, 2),
+                  unit,
+                  adjusted: formatLatinNumber(item.adjustedWeeklyUser, 2),
+                  available: formatLatinNumber(item.availableDays, 0),
+                  expected: formatLatinNumber(item.expectedDays, 0),
+                })}
+              </p>
+            ) : null}
           </div>
 
-          {/* Full-width data line + pinned chevron above ProgressBar */}
-          <div className="mt-3 flex min-w-0 items-center justify-between gap-2 text-xs text-[var(--mut)]">
-            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5">
-              <span className="min-w-0 break-words">
-                {tToday('loggedTodayPrefix')}{' '}
-                <strong
-                  data-testid={`habit-day-total-${item.action.id}`}
-                  className="tabular-nums font-semibold text-[var(--txt)]"
-                >
-                  {formatQuantityWithUnit(item.dayTotalUser, unit, 2)}
-                </strong>
-              </span>
-
-              <span className="min-w-0 break-words">
-                {tToday('dailyQuotaPrefix')}{' '}
-                <span className="tabular-nums font-medium text-[var(--txt)]">
-                  {formatQuantityWithUnit(item.dailyQuotaUser, unit, 2)}
-                </span>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <div className="flex flex-col items-end leading-tight">
+              <strong
+                data-testid={`habit-day-total-${item.action.id}`}
+                className="tabular-nums whitespace-nowrap text-xs font-semibold text-[var(--txt)] sm:text-sm"
+              >
+                {formatQuantityWithUnit(item.dayTotalUser, unit, 2)}
+              </strong>
+              <span className="num-iso whitespace-nowrap text-[11px] text-[var(--dim)]">
+                / {formatLatinNumber(item.dailyQuotaUser, 2)}
               </span>
             </div>
 
             <ChevronDown
-              size={16}
+              size={15}
               strokeWidth={1.75}
               aria-hidden="true"
               className={cn(
@@ -440,77 +448,38 @@ export function HabitRow({
               )}
             />
           </div>
-
-          {item.isQuotaAdjusted ? (
-            <p className="mt-1.5 min-w-0 break-words text-xs text-[var(--dim)]">
-              {tToday('adjustedQuotaNote', {
-                original: formatLatinNumber(item.originalWeeklyUser, 2),
-                unit,
-                adjusted: formatLatinNumber(item.adjustedWeeklyUser, 2),
-                available: formatLatinNumber(item.availableDays, 0),
-                expected: formatLatinNumber(item.expectedDays, 0),
-              })}
-            </p>
-          ) : null}
-
-          <div className="mt-2.5">
-            <ProgressBar
-              barWidth={item.barWidth}
-              isEmpty={item.dayTotalUser <= 0}
-              ariaLabel={item.action.name}
-            />
-          </div>
         </button>
 
-        {/* Inline-end action controls: optional Play/Stop timer + +step quick log (>=48x48px, 8px gap) */}
-        <div className="absolute end-0 top-0 z-10 flex items-center gap-2">
-          {timerEligible ? (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() =>
-                isRunningForThis && activeTimer
-                  ? void onStopTimer(activeTimer.id)
-                  : void onStartTimer(item.action)
-              }
-              aria-label={
-                isRunningForThis
-                  ? tTimer('stopAria', { name: item.action.name })
-                  : tTimer('startAria', { name: item.action.name })
-              }
-              data-testid={`habit-timer-btn-${item.action.id}`}
-              className={cn(
-                'inline-flex size-12 shrink-0 items-center justify-center rounded-xl border transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card)] disabled:pointer-events-none disabled:opacity-45',
-                isRunningForThis
-                  ? 'border-[var(--amber)]/50 bg-[var(--amber-soft)] text-[var(--amber)] hover:border-[var(--amber)]'
-                  : 'border-[var(--acc)]/40 bg-[var(--acc-soft)] text-[var(--acc-text)] hover:border-[var(--acc)]',
-              )}
-            >
-              {isRunningForThis ? (
-                <Square size={15} strokeWidth={1.75} aria-hidden="true" />
-              ) : (
-                <Play size={17} strokeWidth={1.75} aria-hidden="true" />
-              )}
-            </button>
-          ) : null}
-
+        {/* End: optional duration timer button (>=48x48px) */}
+        {timerEligible ? (
           <button
             type="button"
             disabled={busy}
-            onClick={() => void onQuickAdd(item)}
-            aria-label={tToday('quickAddLabel', {
-              step: stepStr,
-              unit,
-              name: item.action.name,
-            })}
-            data-testid={`habit-quick-add-${item.action.id}`}
-            className="btn-primary-luminous inline-flex min-h-12 min-w-14 shrink-0 items-center justify-center whitespace-nowrap rounded-xl px-3 text-sm font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card)] disabled:pointer-events-none disabled:opacity-45"
+            onClick={() =>
+              isRunningForThis && activeTimer
+                ? void onStopTimer(activeTimer.id)
+                : void onStartTimer(item.action)
+            }
+            aria-label={
+              isRunningForThis
+                ? tTimer('stopAria', { name: item.action.name })
+                : tTimer('startAria', { name: item.action.name })
+            }
+            data-testid={`habit-timer-btn-${item.action.id}`}
+            className={cn(
+              'inline-flex size-12 shrink-0 items-center justify-center rounded-xl border transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card)] disabled:pointer-events-none disabled:opacity-45',
+              isRunningForThis
+                ? 'border-[var(--amber)]/45 bg-[var(--amber-soft)] text-[var(--amber)] hover:border-[var(--amber)]'
+                : 'border-[var(--line)] bg-[var(--card2)] text-[var(--acc-text)] hover:border-[var(--acc-border)] hover:bg-[var(--acc-soft)]',
+            )}
           >
-            <span className="num-iso">
-              {tToday('quickAddShort', { step: stepStr })}
-            </span>
+            {isRunningForThis ? (
+              <Square size={14} strokeWidth={1.75} aria-hidden="true" />
+            ) : (
+              <Play size={16} strokeWidth={1.75} aria-hidden="true" />
+            )}
           </button>
-        </div>
+        ) : null}
       </div>
 
       {/* Struggling habit calm inline prompt (§8.3) */}
@@ -726,7 +695,7 @@ export function HabitRow({
                 {tToday('noEntriesYet')}
               </p>
             ) : (
-              <ul className="space-y-2">
+              <ul className="divide-y divide-[var(--line)] border-y border-[var(--line)]">
                 {item.liveLogs.map((row) => {
                   const kindLabel =
                     row.kind === 'entry'
@@ -740,7 +709,7 @@ export function HabitRow({
                     <li
                       key={row.id}
                       data-testid={`ledger-row-${row.id}`}
-                      className="min-w-0 rounded-xl border border-[var(--line)]/70 bg-[var(--card2)]/70 p-3"
+                      className="min-w-0 py-2.5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs">
@@ -850,7 +819,7 @@ export function HabitRow({
               <form
                 onSubmit={(e) => void handleSaveException(e)}
                 data-testid={`habit-exception-form-${item.action.id}`}
-                className="mt-3 space-y-3 rounded-xl border border-[var(--line)]/70 bg-[var(--card2)]/70 p-4"
+                className="mt-3 space-y-3 border-t border-[var(--line)] pt-3"
               >
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">

@@ -207,7 +207,7 @@ export function StalledHabitStrip({
   return (
     <div
       data-testid={`stalled-strip-${action.id}`}
-      className="mt-3 min-w-0 space-y-3 rounded-xl border border-[var(--line)] bg-[var(--card2)]/80 p-3.5"
+      className="mt-3 min-w-0 space-y-2.5 border-t border-[var(--line)] bg-[var(--bg)]/45 px-3 py-2.5"
     >
       <div className="flex min-w-0 items-start justify-between gap-2">
         <p className="tabular-nums min-w-0 flex-1 break-words pt-1 text-xs leading-relaxed text-[var(--txt)]">
@@ -228,7 +228,7 @@ export function StalledHabitStrip({
 
       <div className="flex flex-wrap items-center gap-2">
         <Button
-          variant={mode === 'target_down' ? 'outline-accent' : 'secondary'}
+          variant={mode === 'target_down' ? 'outline-accent' : 'quiet-accent'}
           size="sm"
           disabled={busy}
           onClick={openTargetEditor}
@@ -241,26 +241,36 @@ export function StalledHabitStrip({
         </Button>
 
         <Button
-          variant={mode === 'pause' ? 'outline-accent' : 'secondary'}
+          variant={mode === 'pause' ? 'outline-accent' : 'ghost'}
           size="sm"
           disabled={busy}
           onClick={openPauseEditor}
           aria-pressed={mode === 'pause'}
           data-testid={`stalled-pause-btn-${action.id}`}
-          className="min-h-11 px-3 py-1.5 text-xs"
+          className={cn(
+            'min-h-11 px-3 py-1.5 text-xs',
+            mode === 'pause'
+              ? ''
+              : 'border border-[var(--line)] text-[var(--mut)] hover:text-[var(--txt)]',
+          )}
         >
           <Pause size={14} strokeWidth={1.75} aria-hidden="true" />
           <span>{tStalled('pauseBtn')}</span>
         </Button>
 
         <Button
-          variant={mode === 'move' ? 'outline-accent' : 'secondary'}
+          variant={mode === 'move' ? 'outline-accent' : 'ghost'}
           size="sm"
           disabled={busy}
           onClick={openMoveEditor}
           aria-pressed={mode === 'move'}
           data-testid={`stalled-move-btn-${action.id}`}
-          className="min-h-11 px-3 py-1.5 text-xs"
+          className={cn(
+            'min-h-11 px-3 py-1.5 text-xs',
+            mode === 'move'
+              ? ''
+              : 'border border-[var(--line)] text-[var(--mut)] hover:text-[var(--txt)]',
+          )}
         >
           <CalendarClock size={14} strokeWidth={1.75} aria-hidden="true" />
           <span>{tStalled('moveBtn')}</span>

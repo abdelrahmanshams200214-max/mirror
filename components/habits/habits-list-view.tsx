@@ -6,6 +6,7 @@ import {
   ArchiveRestore,
   ArrowDown,
   ArrowUp,
+  Bookmark,
   CalendarPlus,
   Link2,
   Pause,
@@ -254,25 +255,54 @@ export function HabitsListView() {
     }
   }
 
+  const hasActionTemplates = state.templates.some(
+    (tmpl) => tmpl.kind === 'action' && tmpl.deleted_at === null,
+  );
+
   return (
-    <div className="space-y-5" data-testid="habits-screen">
-      {/* Header + fixed New Action button */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-4" data-testid="habits-screen">
+      {/* Header + quiet emerald actions (ADR-20: reserve solid primary for forms) */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="min-w-0 break-words text-xl font-bold text-[var(--txt)]">
           {tHabits('title')}
         </h1>
-        <Link
-          href={`/${locale}/habits/new`}
-          data-testid="habits-new-btn"
-          className={buttonVariants({ variant: 'primary' })}
-        >
-          <Plus size={16} strokeWidth={2} aria-hidden="true" className="shrink-0" />
-          <span>{tHabits('newHabit')}</span>
-        </Link>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {hasActionTemplates ? (
+            <Link
+              href={`/${locale}/habits/new`}
+              data-testid="habits-from-template-btn"
+              className={buttonVariants({
+                variant: 'quiet-accent',
+                size: 'sm',
+                className: 'px-3 text-xs sm:text-sm',
+              })}
+            >
+              <Bookmark
+                size={15}
+                strokeWidth={1.75}
+                aria-hidden="true"
+                className="shrink-0"
+              />
+              <span>{tHabits('fromTemplateBtn')}</span>
+            </Link>
+          ) : null}
+          <Link
+            href={`/${locale}/habits/new`}
+            data-testid="habits-new-btn"
+            className={buttonVariants({
+              variant: 'quiet-accent',
+              size: 'sm',
+              className: 'border border-[var(--acc-border)] bg-[var(--acc-soft)] px-3 text-xs sm:text-sm',
+            })}
+          >
+            <Plus size={15} strokeWidth={2} aria-hidden="true" className="shrink-0" />
+            <span>{tHabits('newHabit')}</span>
+          </Link>
+        </div>
       </div>
 
-      {/* Search & filter pills (§5.9) */}
-      <Card className="space-y-3.5 p-4 sm:p-5">
+      {/* Compact search & quiet filter pills (§5.9, ADR-20) */}
+      <div className="space-y-2.5">
         <div className="relative min-w-0">
           <Search
             size={16}
@@ -287,29 +317,35 @@ export function HabitsListView() {
             placeholder={tHabits('searchPlaceholder')}
             aria-label={tHabits('searchLabel')}
             data-testid="habits-search-input"
-            className={cn(INPUT_CLS, 'ps-10')}
+            className={cn(INPUT_CLS, 'bg-[var(--card)] ps-10')}
           />
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-1.5">
           {FILTER_MODES.map((mode) => (
             <Button
               key={mode}
-              variant={filter === mode ? 'primary' : 'secondary'}
+              variant={filter === mode ? 'outline-accent' : 'ghost'}
               size="sm"
               onClick={() => setFilter(mode)}
               data-testid={`habits-filter-${mode}`}
+              className={cn(
+                'px-3 text-xs',
+                filter === mode
+                  ? ''
+                  : 'border border-[var(--line)] bg-[var(--card)] text-[var(--mut)] hover:text-[var(--txt)]',
+              )}
             >
               <span>{filterLabel(mode)}</span>
-              <span className="num-iso opacity-80">
+              <span className="num-iso opacity-75">
                 ({formatLatinNumber(vm.countsByFilter[mode], 0)})
               </span>
             </Button>
           ))}
         </div>
-      </Card>
+      </div>
 
-      {/* Unified actions list */}
+      {/* Unified hairline-divided actions list (fits 8–12 habits comfortably on mobile) */}
       {vm.items.length === 0 ? (
         <EmptyState
           testId="habits-empty-state"
@@ -320,459 +356,448 @@ export function HabitsListView() {
           }}
         />
       ) : (
-        <ol className="space-y-3" data-testid="habits-list">
-          {vm.items.map((item, idx) => {
-            const isExpanded = expandedId === item.action.id;
-            return (
-              <li
-                key={item.action.id}
-                draggable
-                onDragStart={() => setDraggingId(item.action.id)}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={() => {
-                  if (draggingId && draggingId !== item.action.id) {
-                    const nextOrder = moveIdInList(
-                      visibleIds,
-                      draggingId,
-                      item.action.id,
-                    );
-                    void handleReorder(nextOrder);
-                  }
-                  setDraggingId(null);
-                }}
-                data-testid={`habits-row-${item.action.id}`}
-                data-habit-name={item.action.name}
-                className="card-surface relative min-w-0 overflow-hidden rounded-2xl p-4 sm:p-5"
-              >
-                <div className="flex min-w-0 items-start justify-between gap-3">
-                  <button
-                    type="button"
-                    onClick={() => toggleExpand(item)}
-                    aria-expanded={isExpanded}
-                    data-testid={`habits-toggle-${item.action.id}`}
-                    className="min-w-0 flex-1 overflow-hidden rounded-xl text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]"
-                  >
-                    <div className="flex min-w-0 flex-wrap items-center gap-2">
-                      <span className="min-w-0 break-words text-base font-bold leading-snug text-[var(--txt)]">
-                        {item.action.name}
-                      </span>
+        <Card className="p-0 overflow-hidden">
+          <ol className="divide-y divide-[var(--line)]" data-testid="habits-list">
+            {vm.items.map((item, idx) => {
+              const isExpanded = expandedId === item.action.id;
+              return (
+                <li
+                  key={item.action.id}
+                  draggable
+                  onDragStart={() => setDraggingId(item.action.id)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={() => {
+                    if (draggingId && draggingId !== item.action.id) {
+                      const nextOrder = moveIdInList(
+                        visibleIds,
+                        draggingId,
+                        item.action.id,
+                      );
+                      void handleReorder(nextOrder);
+                    }
+                    setDraggingId(null);
+                  }}
+                  data-testid={`habits-row-${item.action.id}`}
+                  data-habit-name={item.action.name}
+                  className="relative min-w-0 px-3.5 py-2.5 sm:px-4 sm:py-3"
+                >
+                  <div className="flex min-w-0 items-center justify-between gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => toggleExpand(item)}
+                      aria-expanded={isExpanded}
+                      data-testid={`habits-toggle-${item.action.id}`}
+                      className="min-h-12 min-w-0 flex-1 overflow-hidden rounded-xl py-1 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]"
+                    >
+                      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                        <span className="min-w-0 break-words text-sm font-semibold leading-snug text-[var(--txt)] sm:text-base">
+                          {item.action.name}
+                        </span>
 
-                      {item.goalName ? (
-                        <Badge variant="accent">{item.goalName}</Badge>
-                      ) : (
-                        <Badge variant="default">
-                          {tHabits('standaloneBadge')}
-                        </Badge>
-                      )}
+                        {item.goalName ? (
+                          <Badge variant="outline" className="text-[11px]">
+                            {item.goalName}
+                          </Badge>
+                        ) : null}
 
-                      {item.action.is_paused ? (
-                        <Badge variant="amber">
-                          {tHabits('pausedBadge')}
-                        </Badge>
-                      ) : null}
+                        {item.action.is_paused ? (
+                          <Badge variant="amber" className="text-[11px]">
+                            {tHabits('pausedBadge')}
+                          </Badge>
+                        ) : null}
 
-                      {item.action.is_archived ? (
-                        <Badge variant="outline">
-                          {tHabits('archivedBadge')}
-                        </Badge>
-                      ) : null}
-                    </div>
+                        {item.action.is_archived ? (
+                          <Badge variant="outline" className="text-[11px]">
+                            {tHabits('archivedBadge')}
+                          </Badge>
+                        ) : null}
+                      </div>
 
-                    <div className="mt-2 flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-xs text-[var(--mut)]">
-                      <span className="min-w-0 break-words tabular-nums">
-                        {tHabits('weeklyTargetInfo', {
+                      <p className="tabular-nums mt-0.5 min-w-0 break-words text-xs leading-snug text-[var(--dim)]">
+                        {tHabits('habitMetaCompact', {
                           target: formatLatinNumber(item.weeklyTargetUser, 2),
                           unit: item.action.unit,
-                        })}
-                      </span>
-                      <span className="min-w-0 break-words">
-                        {tRec(item.action.recurrence)}
-                      </span>
-                      <span className="num-iso">
-                        {tToday('weightBadge', {
                           weight: formatLatinNumber(item.weight, 2),
                         })}
-                      </span>
-                      <span className="min-w-0 break-words tabular-nums font-medium text-[var(--txt)]">
-                        {tHabits('thisWeekInfo', {
-                          amount: formatLatinNumber(item.thisWeekAmountUser, 2),
-                          unit: item.action.unit,
-                        })}
-                      </span>
-                    </div>
-                  </button>
-
-                  {/* WCAG 2.5.7 reorder buttons — stacked vertically on mobile to keep Arabic titles wide */}
-                  <div className="flex shrink-0 flex-col items-center gap-2 sm:flex-row">
-                    <Button
-                      variant="secondary"
-                      size="icon"
-                      disabled={busy || !item.canMoveUp}
-                      onClick={() =>
-                        void handleReorder(reorderIdList(visibleIds, idx, 'up'))
-                      }
-                      aria-label={tCommon('moveUp')}
-                      data-testid={`habits-move-up-${item.action.id}`}
-                    >
-                      <ArrowUp size={16} strokeWidth={1.75} aria-hidden="true" />
-                    </Button>
-
-                    <Button
-                      variant="secondary"
-                      size="icon"
-                      disabled={busy || !item.canMoveDown}
-                      onClick={() =>
-                        void handleReorder(
-                          reorderIdList(visibleIds, idx, 'down'),
-                        )
-                      }
-                      aria-label={tCommon('moveDown')}
-                      data-testid={`habits-move-down-${item.action.id}`}
-                    >
-                      <ArrowDown
-                        size={16}
-                        strokeWidth={1.75}
-                        aria-hidden="true"
-                      />
-                    </Button>
-                  </div>
-                </div>
-
-                {/* Inline options drawer (§5.9) */}
-                {isExpanded ? (
-                  <div
-                    data-testid={`habits-inline-panel-${item.action.id}`}
-                    className="mt-4 space-y-4 border-t border-[var(--line)] pt-4"
-                  >
-                    {/* Quick quota & weight update -> writes dated action_targets row for today */}
-                    <div className="space-y-3 rounded-xl bg-[var(--card2)]/75 p-4">
-                      <p className="min-w-0 break-words text-xs font-semibold text-[var(--mut)]">
-                        {tHabits('quickEditTitle')}
+                        {' · '}
+                        {tRec(item.action.recurrence)}
                       </p>
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
-                          <span className="min-w-0 break-words">
-                            {tHabits('weeklyTargetLabel', {
-                              unit: item.action.unit,
-                            })}
-                          </span>
-                          <input
-                            type="text"
-                            inputMode="decimal"
-                            value={targetDraft}
-                            onChange={(e) => setTargetDraft(e.target.value)}
-                            data-testid={`habits-target-input-${item.action.id}`}
-                            className={cn(INPUT_CLS, 'num-iso bg-[var(--card)]')}
-                          />
-                        </label>
-                        <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
-                          <span className="min-w-0 break-words">
-                            {tHabits('weightLabel')}
-                          </span>
-                          <input
-                            type="text"
-                            inputMode="decimal"
-                            value={weightDraft}
-                            onChange={(e) => setWeightDraft(e.target.value)}
-                            data-testid={`habits-weight-input-${item.action.id}`}
-                            className={cn(INPUT_CLS, 'num-iso bg-[var(--card)]')}
-                          />
-                        </label>
-                      </div>
+                    </button>
+
+                    {/* WCAG 2.5.7 quiet reorder controls */}
+                    <div className="flex shrink-0 items-center gap-1">
                       <Button
-                        variant="primary"
-                        size="sm"
-                        disabled={busy}
-                        onClick={() => void handleSaveTargetWeight(item)}
-                        data-testid={`habits-save-target-btn-${item.action.id}`}
+                        variant="ghost"
+                        size="icon"
+                        disabled={busy || !item.canMoveUp}
+                        onClick={() =>
+                          void handleReorder(reorderIdList(visibleIds, idx, 'up'))
+                        }
+                        aria-label={tCommon('moveUp')}
+                        data-testid={`habits-move-up-${item.action.id}`}
+                        className="text-[var(--dim)] hover:text-[var(--txt)]"
                       >
-                        {tHabits('saveTargetBtn')}
+                        <ArrowUp size={15} strokeWidth={1.75} aria-hidden="true" />
+                      </Button>
+
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        disabled={busy || !item.canMoveDown}
+                        onClick={() =>
+                          void handleReorder(
+                            reorderIdList(visibleIds, idx, 'down'),
+                          )
+                        }
+                        aria-label={tCommon('moveDown')}
+                        data-testid={`habits-move-down-${item.action.id}`}
+                        className="text-[var(--dim)] hover:text-[var(--txt)]"
+                      >
+                        <ArrowDown
+                          size={15}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
                       </Button>
                     </div>
+                  </div>
 
-                    {/* Action lifecycle controls: pause, archive, link/unlink, edit, delete */}
-                    <div className="flex flex-wrap items-center gap-2">
-                      {!item.action.is_paused ? (
-                        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-                          <input
-                            type="date"
-                            value={pauseUntilDraft}
-                            onChange={(e) => setPauseUntilDraft(e.target.value)}
-                            aria-label={tHabits('pauseUntilPlaceholder')}
-                            className="num-iso min-h-12 min-w-0 max-w-full rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 text-xs text-[var(--txt)] focus-visible:border-[var(--acc)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]/30"
-                          />
+                  {/* Inline options drawer (§5.9, hairline-divided) */}
+                  {isExpanded ? (
+                    <div
+                      data-testid={`habits-inline-panel-${item.action.id}`}
+                      className="mt-3 space-y-4 border-t border-[var(--line)] pt-3.5"
+                    >
+                      {/* Quick quota & weight update -> writes dated action_targets row for today */}
+                      <div className="space-y-2.5">
+                        <p className="min-w-0 break-words text-xs font-medium text-[var(--mut)]">
+                          {tHabits('quickEditTitle')}
+                        </p>
+                        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                          <label className="flex min-w-0 flex-col gap-1 text-xs text-[var(--mut)]">
+                            <span className="min-w-0 break-words">
+                              {tHabits('weeklyTargetLabel', {
+                                unit: item.action.unit,
+                              })}
+                            </span>
+                            <input
+                              type="text"
+                              inputMode="decimal"
+                              value={targetDraft}
+                              onChange={(e) => setTargetDraft(e.target.value)}
+                              data-testid={`habits-target-input-${item.action.id}`}
+                              className={cn(INPUT_CLS, 'num-iso bg-[var(--bg)]/60')}
+                            />
+                          </label>
+                          <label className="flex min-w-0 flex-col gap-1 text-xs text-[var(--mut)]">
+                            <span className="min-w-0 break-words">
+                              {tHabits('weightLabel')}
+                            </span>
+                            <input
+                              type="text"
+                              inputMode="decimal"
+                              value={weightDraft}
+                              onChange={(e) => setWeightDraft(e.target.value)}
+                              data-testid={`habits-weight-input-${item.action.id}`}
+                              className={cn(INPUT_CLS, 'num-iso bg-[var(--bg)]/60')}
+                            />
+                          </label>
+                        </div>
+                        <Button
+                          variant="outline-accent"
+                          size="sm"
+                          disabled={busy}
+                          onClick={() => void handleSaveTargetWeight(item)}
+                          data-testid={`habits-save-target-btn-${item.action.id}`}
+                        >
+                          {tHabits('saveTargetBtn')}
+                        </Button>
+                      </div>
+
+                      {/* Action lifecycle controls: pause, archive, link/unlink, edit, delete */}
+                      <div className="flex flex-wrap items-center gap-2 border-t border-[var(--line)] pt-3">
+                        {!item.action.is_paused ? (
+                          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+                            <input
+                              type="date"
+                              value={pauseUntilDraft}
+                              onChange={(e) => setPauseUntilDraft(e.target.value)}
+                              aria-label={tHabits('pauseUntilPlaceholder')}
+                              className="num-iso min-h-12 min-w-0 max-w-full rounded-xl border border-[var(--line)] bg-[var(--bg)]/60 px-3 text-xs text-[var(--txt)] focus-visible:border-[var(--acc)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]/30"
+                            />
+                            <Button
+                              variant="subtle-amber"
+                              size="sm"
+                              disabled={busy}
+                              onClick={async () => {
+                                await actionsRepository.setPaused(
+                                  db,
+                                  item.action.id,
+                                  true,
+                                  pauseUntilDraft || null,
+                                  { timezone },
+                                );
+                                await refresh();
+                              }}
+                              data-testid={`habits-pause-btn-${item.action.id}`}
+                            >
+                              <Pause
+                                size={14}
+                                strokeWidth={1.75}
+                                aria-hidden="true"
+                                className="shrink-0"
+                              />
+                              <span>{tHabits('pauseActionBtn')}</span>
+                            </Button>
+                          </div>
+                        ) : (
                           <Button
-                            variant="subtle-amber"
+                            variant="outline-accent"
                             size="sm"
                             disabled={busy}
                             onClick={async () => {
                               await actionsRepository.setPaused(
                                 db,
                                 item.action.id,
-                                true,
-                                pauseUntilDraft || null,
+                                false,
+                                null,
                                 { timezone },
                               );
                               await refresh();
                             }}
-                            data-testid={`habits-pause-btn-${item.action.id}`}
+                            data-testid={`habits-resume-btn-${item.action.id}`}
                           >
-                            <Pause
+                            <Play
                               size={14}
                               strokeWidth={1.75}
                               aria-hidden="true"
                               className="shrink-0"
                             />
-                            <span>{tHabits('pauseActionBtn')}</span>
+                            <span>{tHabits('resumeActionBtn')}</span>
                           </Button>
-                        </div>
-                      ) : (
+                        )}
+
                         <Button
-                          variant="primary"
+                          variant="secondary"
                           size="sm"
                           disabled={busy}
                           onClick={async () => {
-                            await actionsRepository.setPaused(
+                            await actionsRepository.setArchived(
                               db,
                               item.action.id,
-                              false,
-                              null,
+                              !item.action.is_archived,
                               { timezone },
                             );
                             await refresh();
                           }}
-                          data-testid={`habits-resume-btn-${item.action.id}`}
+                          data-testid={`habits-archive-btn-${item.action.id}`}
                         >
-                          <Play
-                            size={14}
-                            strokeWidth={1.75}
-                            aria-hidden="true"
-                            className="shrink-0"
-                          />
-                          <span>{tHabits('resumeActionBtn')}</span>
+                          {item.action.is_archived ? (
+                            <ArchiveRestore
+                              size={14}
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                              className="shrink-0"
+                            />
+                          ) : (
+                            <Archive
+                              size={14}
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                              className="shrink-0"
+                            />
+                          )}
+                          <span>
+                            {item.action.is_archived
+                              ? tHabits('unarchiveActionBtn')
+                              : tHabits('archiveActionBtn')}
+                          </span>
                         </Button>
-                      )}
 
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        disabled={busy}
-                        onClick={async () => {
-                          await actionsRepository.setArchived(
-                            db,
-                            item.action.id,
-                            !item.action.is_archived,
-                            { timezone },
-                          );
-                          await refresh();
-                        }}
-                        data-testid={`habits-archive-btn-${item.action.id}`}
-                      >
-                        {item.action.is_archived ? (
-                          <ArchiveRestore
-                            size={14}
-                            strokeWidth={1.75}
-                            aria-hidden="true"
-                            className="shrink-0"
-                          />
+                        {item.goalId ? (
+                          <Button
+                            variant="subtle-amber"
+                            size="sm"
+                            onClick={() => setUnlinkingItem(item)}
+                            data-testid={`habits-unlink-btn-${item.action.id}`}
+                          >
+                            <Unlink
+                              size={14}
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                              className="shrink-0"
+                            />
+                            <span>{tDetail('unlinkBtn')}</span>
+                          </Button>
                         ) : (
-                          <Archive
-                            size={14}
-                            strokeWidth={1.75}
-                            aria-hidden="true"
-                            className="shrink-0"
-                          />
+                          <Button
+                            variant="quiet-accent"
+                            size="sm"
+                            onClick={() => setLinkingItem(item)}
+                            data-testid={`habits-link-btn-${item.action.id}`}
+                          >
+                            <Link2
+                              size={14}
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                              className="shrink-0"
+                            />
+                            <span>{tGoals('linkToGoalButton')}</span>
+                          </Button>
                         )}
-                        <span>
-                          {item.action.is_archived
-                            ? tHabits('unarchiveActionBtn')
-                            : tHabits('archiveActionBtn')}
-                        </span>
-                      </Button>
 
-                      {item.goalId ? (
-                        <Button
-                          variant="subtle-amber"
-                          size="sm"
-                          onClick={() => setUnlinkingItem(item)}
-                          data-testid={`habits-unlink-btn-${item.action.id}`}
+                        <Link
+                          href={`/${locale}/habits/${item.action.id}/edit`}
+                          data-testid={`habits-edit-link-${item.action.id}`}
+                          className={buttonVariants({
+                            variant: 'secondary',
+                            size: 'sm',
+                          })}
                         >
-                          <Unlink
+                          <Pencil
                             size={14}
                             strokeWidth={1.75}
                             aria-hidden="true"
                             className="shrink-0"
                           />
-                          <span>{tDetail('unlinkBtn')}</span>
-                        </Button>
-                      ) : (
-                        <Button
-                          variant="outline-accent"
-                          size="sm"
-                          onClick={() => setLinkingItem(item)}
-                          data-testid={`habits-link-btn-${item.action.id}`}
-                        >
-                          <Link2
-                            size={14}
-                            strokeWidth={1.75}
-                            aria-hidden="true"
-                            className="shrink-0"
-                          />
-                          <span>{tGoals('linkToGoalButton')}</span>
-                        </Button>
-                      )}
+                          <span>{tHabits('openFullEdit')}</span>
+                        </Link>
 
-                      <Link
-                        href={`/${locale}/habits/${item.action.id}/edit`}
-                        data-testid={`habits-edit-link-${item.action.id}`}
-                        className={buttonVariants({
-                          variant: 'secondary',
-                          size: 'sm',
-                        })}
-                      >
-                        <Pencil
-                          size={14}
-                          strokeWidth={1.75}
-                          aria-hidden="true"
-                          className="shrink-0"
-                        />
-                        <span>{tHabits('openFullEdit')}</span>
-                      </Link>
+                        {!item.hasLogs ? (
+                          <Button
+                            variant="subtle-amber"
+                            size="sm"
+                            onClick={() => setDeletingItem(item)}
+                            data-testid={`habits-delete-btn-${item.action.id}`}
+                          >
+                            <Trash2
+                              size={14}
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                              className="shrink-0"
+                            />
+                            <span>{tHabits('deleteActionBtn')}</span>
+                          </Button>
+                        ) : null}
+                      </div>
 
-                      {!item.hasLogs ? (
-                        <Button
-                          variant="subtle-amber"
-                          size="sm"
-                          onClick={() => setDeletingItem(item)}
-                          data-testid={`habits-delete-btn-${item.action.id}`}
+                      {item.hasLogs ? (
+                        <p
+                          data-testid={`habits-delete-blocked-${item.action.id}`}
+                          className="min-w-0 break-words text-xs text-[var(--dim)]"
                         >
-                          <Trash2
-                            size={14}
-                            strokeWidth={1.75}
-                            aria-hidden="true"
-                            className="shrink-0"
+                          {tHabits('deleteBlockedHint')}
+                        </p>
+                      ) : null}
+
+                      {/* Exceptions management */}
+                      <div className="space-y-2.5 border-t border-[var(--line)] pt-3">
+                        <p className="min-w-0 break-words text-xs font-medium text-[var(--mut)]">
+                          {tHabits('exceptionsTitle')}
+                        </p>
+                        {item.exceptions.length === 0 ? (
+                          <p className="min-w-0 break-words text-xs text-[var(--dim)]">
+                            {tHabits('noExceptions')}
+                          </p>
+                        ) : (
+                          <ul className="divide-y divide-[var(--line)] border-y border-[var(--line)] text-xs">
+                            {item.exceptions.map((ex) => (
+                              <li
+                                key={ex.id}
+                                className="flex min-w-0 flex-wrap items-center justify-between gap-2 py-2"
+                              >
+                                <span className="min-w-0 break-words text-[var(--txt)]">
+                                  {formatShortDate(ex.from_date, locale)}
+                                  {' — '}
+                                  {formatShortDate(ex.to_date, locale)}
+                                  {' · '}
+                                  {tReasons(ex.reason)}
+                                </span>
+                                <Button
+                                  variant="subtle-amber"
+                                  size="sm"
+                                  onClick={async () => {
+                                    await dayMarksRepository.softDeleteException(
+                                      db,
+                                      ex.id,
+                                      { timezone },
+                                    );
+                                    await refresh();
+                                  }}
+                                >
+                                  <X
+                                    size={13}
+                                    strokeWidth={1.75}
+                                    aria-hidden="true"
+                                    className="shrink-0"
+                                  />
+                                  <span>{tToday('removeException')}</span>
+                                </Button>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+
+                        <div className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-2 lg:grid-cols-4">
+                          <input
+                            type="date"
+                            value={excFrom}
+                            onChange={(e) => setExcFrom(e.target.value)}
+                            aria-label={tToday('exceptionFromLabel')}
+                            className={cn(INPUT_CLS, 'num-iso bg-[var(--bg)]/60 text-xs')}
                           />
-                          <span>{tHabits('deleteActionBtn')}</span>
-                        </Button>
+                          <input
+                            type="date"
+                            value={excTo}
+                            onChange={(e) => setExcTo(e.target.value)}
+                            aria-label={tToday('exceptionToLabel')}
+                            className={cn(INPUT_CLS, 'num-iso bg-[var(--bg)]/60 text-xs')}
+                          />
+                          <Select
+                            size="sm"
+                            value={excReason}
+                            onValueChange={(next) =>
+                              setExcReason(next as ExceptionReason)
+                            }
+                            ariaLabel={tToday('exceptionReasonLabel')}
+                            triggerClassName="bg-[var(--bg)]/60 text-xs"
+                            options={EXCEPTION_REASONS.map((r) => ({
+                              value: r,
+                              label: tReasons(r),
+                            }))}
+                          />
+                          <Button
+                            variant="outline-accent"
+                            size="sm"
+                            disabled={busy}
+                            onClick={() => void handleAddException(item)}
+                          >
+                            <CalendarPlus
+                              size={14}
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                              className="shrink-0"
+                            />
+                            <span>{tHabits('addExceptionBtn')}</span>
+                          </Button>
+                        </div>
+                      </div>
+
+                      {inlineError ? (
+                        <p
+                          role="alert"
+                          className="min-w-0 break-words rounded-xl border border-[var(--amber)]/35 bg-[var(--amber-soft)] p-3 text-xs font-medium text-[var(--amber)]"
+                        >
+                          {inlineError}
+                        </p>
                       ) : null}
                     </div>
-
-                    {item.hasLogs ? (
-                      <p
-                        data-testid={`habits-delete-blocked-${item.action.id}`}
-                        className="min-w-0 break-words text-xs text-[var(--dim)]"
-                      >
-                        {tHabits('deleteBlockedHint')}
-                      </p>
-                    ) : null}
-
-                    {/* Exceptions management */}
-                    <div className="space-y-3 rounded-xl bg-[var(--card2)]/75 p-4">
-                      <p className="min-w-0 break-words text-xs font-semibold text-[var(--mut)]">
-                        {tHabits('exceptionsTitle')}
-                      </p>
-                      {item.exceptions.length === 0 ? (
-                        <p className="min-w-0 break-words text-xs text-[var(--dim)]">
-                          {tHabits('noExceptions')}
-                        </p>
-                      ) : (
-                        <ul className="space-y-2 text-xs">
-                          {item.exceptions.map((ex) => (
-                            <li
-                              key={ex.id}
-                              className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--card)] px-3.5 py-2.5"
-                            >
-                              <span className="min-w-0 break-words text-[var(--txt)]">
-                                {formatShortDate(ex.from_date, locale)}
-                                {' — '}
-                                {formatShortDate(ex.to_date, locale)}
-                                {' · '}
-                                {tReasons(ex.reason)}
-                              </span>
-                              <Button
-                                variant="subtle-amber"
-                                size="sm"
-                                onClick={async () => {
-                                  await dayMarksRepository.softDeleteException(
-                                    db,
-                                    ex.id,
-                                    { timezone },
-                                  );
-                                  await refresh();
-                                }}
-                              >
-                                <X
-                                  size={13}
-                                  strokeWidth={1.75}
-                                  aria-hidden="true"
-                                  className="shrink-0"
-                                />
-                                <span>{tToday('removeException')}</span>
-                              </Button>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-
-                      <div className="grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-2 lg:grid-cols-4">
-                        <input
-                          type="date"
-                          value={excFrom}
-                          onChange={(e) => setExcFrom(e.target.value)}
-                          aria-label={tToday('exceptionFromLabel')}
-                          className={cn(INPUT_CLS, 'num-iso bg-[var(--card)] text-xs')}
-                        />
-                        <input
-                          type="date"
-                          value={excTo}
-                          onChange={(e) => setExcTo(e.target.value)}
-                          aria-label={tToday('exceptionToLabel')}
-                          className={cn(INPUT_CLS, 'num-iso bg-[var(--card)] text-xs')}
-                        />
-                        <Select
-                          size="sm"
-                          value={excReason}
-                          onValueChange={(next) =>
-                            setExcReason(next as ExceptionReason)
-                          }
-                          ariaLabel={tToday('exceptionReasonLabel')}
-                          triggerClassName="bg-[var(--card)] text-xs"
-                          options={EXCEPTION_REASONS.map((r) => ({
-                            value: r,
-                            label: tReasons(r),
-                          }))}
-                        />
-                        <Button
-                          variant="outline-accent"
-                          size="sm"
-                          disabled={busy}
-                          onClick={() => void handleAddException(item)}
-                        >
-                          <CalendarPlus
-                            size={14}
-                            strokeWidth={1.75}
-                            aria-hidden="true"
-                            className="shrink-0"
-                          />
-                          <span>{tHabits('addExceptionBtn')}</span>
-                        </Button>
-                      </div>
-                    </div>
-
-                    {inlineError ? (
-                      <p
-                        role="alert"
-                        className="min-w-0 break-words rounded-xl border border-[var(--amber)]/35 bg-[var(--amber-soft)] p-3 text-xs font-medium text-[var(--amber)]"
-                      >
-                        {inlineError}
-                      </p>
-                    ) : null}
-                  </div>
-                ) : null}
-              </li>
-            );
-          })}
-        </ol>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ol>
+        </Card>
       )}
 
       {negativesVm ? (

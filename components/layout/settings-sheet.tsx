@@ -696,12 +696,12 @@ export function SettingsSheet() {
                         {tSettings('syncConflictsTitle')}
                       </span>
                     </p>
-                    <ul className="space-y-2">
-                      {visibleConflicts.map((conflict) => (
-                        <li
-                          key={conflict.id}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--card)] px-3 py-2.5 text-xs shadow-sm"
-                        >
+                  <ul className="divide-y divide-[var(--line)] border-t border-[var(--line)]">
+                    {visibleConflicts.map((conflict) => (
+                      <li
+                        key={conflict.id}
+                        className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs"
+                      >
                           <span className="min-w-0 flex-1 break-words tabular-nums text-[var(--txt)]">
                             {tSettings('syncConflictRowSummary', {
                               date:
@@ -1284,17 +1284,20 @@ export function SettingsSheet() {
             {personalTemplates.length === 0 ? (
               <p
                 data-testid="settings-templates-empty"
-                className="min-w-0 break-words rounded-xl bg-[var(--card2)] px-4 py-3 text-xs text-[var(--dim)]"
+                className="min-w-0 break-words text-xs text-[var(--dim)]"
               >
                 {tSettings('templatesEmpty')}
               </p>
             ) : (
-              <ul className="space-y-2" data-testid="settings-templates-list">
+              <ul
+                className="divide-y divide-[var(--line)] border-t border-[var(--line)]"
+                data-testid="settings-templates-list"
+              >
                 {personalTemplates.map((tmpl) => (
                   <li
                     key={tmpl.id}
                     data-testid={`settings-template-item-${tmpl.id}`}
-                    className="flex min-w-0 items-center justify-between gap-2 rounded-xl bg-[var(--card2)] px-3.5 py-2.5"
+                    className="flex min-w-0 items-center justify-between gap-2 py-2.5"
                   >
                     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                       <span className="min-w-0 break-words text-sm font-medium text-[var(--txt)]">
@@ -1340,13 +1343,13 @@ export function SettingsSheet() {
             <div className="space-y-3">
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <Button
-                  variant="primary"
+                  variant="outline-accent"
                   onClick={() => void handleExportJson(false)}
                   data-testid="settings-export-btn"
                   className="w-full"
                 >
                   <Download
-                    size={17}
+                    size={16}
                     strokeWidth={1.75}
                     aria-hidden="true"
                     className="shrink-0"
@@ -1355,13 +1358,13 @@ export function SettingsSheet() {
                 </Button>
 
                 <Button
-                  variant="secondary"
+                  variant="ghost"
                   onClick={() => void handleExportCsv()}
                   data-testid="settings-export-csv-btn"
-                  className="w-full"
+                  className="w-full border border-[var(--line)] text-[var(--txt)] hover:bg-[var(--card2)]"
                 >
                   <FileSpreadsheet
-                    size={17}
+                    size={16}
                     strokeWidth={1.75}
                     aria-hidden="true"
                     className="shrink-0"
@@ -1403,11 +1406,11 @@ export function SettingsSheet() {
               ) : null}
 
               <Button
-                variant="outline-accent"
+                variant="quiet-accent"
                 disabled={busyDrill}
                 onClick={() => void handleRunRestoreDrill()}
                 data-testid="settings-restore-drill-btn"
-                className="w-full"
+                className="w-full border border-[var(--line)]"
               >
                 <ShieldCheck
                   size={17}
@@ -1480,15 +1483,15 @@ export function SettingsSheet() {
               </p>
 
               {snapshots.length > 0 ? (
-                <div className="rounded-xl bg-[var(--card2)] p-3.5">
+                <div className="border-t border-[var(--line)] pt-3">
                   <p className="text-xs font-medium text-[var(--mut)]">
                     {tSettings('snapshotsHistoryTitle')}
                   </p>
-                  <ul className="mt-2.5 space-y-2.5 text-xs text-[var(--dim)]">
+                  <ul className="mt-2 divide-y divide-[var(--line)] text-xs text-[var(--dim)]">
                     {snapshots.slice(0, 5).map((snap) => (
                       <li
                         key={snap.id}
-                        className="flex flex-col gap-1.5"
+                        className="flex flex-col gap-1.5 py-2.5"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="tabular-nums text-[var(--txt)]">

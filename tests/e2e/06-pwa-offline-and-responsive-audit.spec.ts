@@ -183,7 +183,7 @@ test.describe('PWA Service Worker Offline Reload (ADR-11), Viewports & Auto-Resu
     expect(externalRequests).toEqual([]);
   });
 
-  test('45. Desktop 1280x800 audit on AR RTL & EN LTR: 0 overflow, 0 external requests, ADR-19 luminous dark tokens & IBM Plex Sans Arabic active', async ({
+  test('45. Desktop 1280x800 audit on AR RTL & EN LTR: 0 overflow, 0 external requests, ADR-20 quiet obsidian dark tokens & IBM Plex Sans Arabic active', async ({
     page,
   }) => {
     const { consoleErrors, pageErrors, externalRequests } =
@@ -206,11 +206,11 @@ test.describe('PWA Service Worker Offline Reload (ADR-11), Viewports & Auto-Resu
             document.documentElement.scrollWidth > window.innerWidth + 1,
         };
       });
-      expect(tokens.bg).toBe('#080c12');
+      expect(tokens.bg).toBe('#080c10');
       expect(tokens.acc).toBe('#34d399');
       expect(tokens.accFg).toBe('#022c22');
       expect(tokens.amber).toBe('#fbbf24');
-      expect(tokens.amberFg).toBe('#080c12');
+      expect(tokens.amberFg).toBe('#080c10');
       if (route.startsWith('/ar')) {
         expect(tokens.fontFamily).toContain('IBM Plex Sans Arabic');
       }

@@ -11,6 +11,7 @@ import type { ISODate } from '@/lib/calc/date';
 import type { TodayNegativeItemVM } from '@/lib/data/negatives-view-models';
 import { formatLatinNumber } from '@/lib/i18n/format';
 import type { NegativeReason } from '@/lib/supabase/types';
+import { cn } from '@/lib/utils';
 
 const NEGATIVE_REASONS: readonly NegativeReason[] = [
   'travel',
@@ -53,7 +54,7 @@ function NegativeOccurrenceContextEditor({
   return (
     <div
       data-testid={`today-negative-context-${habitId}`}
-      className="mt-3 space-y-2.5 rounded-xl border border-[var(--amber)]/25 bg-[var(--amber-soft)]/50 p-3.5"
+      className="mt-3 space-y-2.5 border-t border-[var(--amber)]/25 bg-[var(--amber-soft)]/35 px-3 py-3 rounded-xl"
     >
       <div className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-1">
@@ -149,12 +150,12 @@ export function TodayNegativesSection({
   if (items.length === 0) return null;
 
   return (
-    <Card data-testid="today-negatives-section">
-      <CardHeader className="pb-3.5">
-        <CardTitle>{tNeg('todayTitle')}</CardTitle>
-        <CardDescription>{tNeg('todaySubtitle')}</CardDescription>
+    <Card data-testid="today-negatives-section" className="p-0 overflow-hidden">
+      <CardHeader className="border-b border-[var(--line)] p-4">
+        <CardTitle className="text-sm font-semibold">{tNeg('todayTitle')}</CardTitle>
+        <CardDescription className="text-xs">{tNeg('todaySubtitle')}</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="divide-y divide-[var(--line)] p-0">
         {items.map((item) => {
           const occurred = item.occurrence?.occurred === true;
           const clean = item.occurrence?.occurred === false;
@@ -165,7 +166,10 @@ export function TodayNegativesSection({
               key={`${item.habit.id}-${selectedDate}`}
               data-testid={`today-negative-row-${item.habit.id}`}
               data-negative-name={item.habit.name}
-              className="min-w-0 rounded-xl border border-[var(--line)] bg-[var(--card2)]/65 p-3.5"
+              className={cn(
+                'min-w-0 px-4 py-3 transition-colors',
+                occurred ? 'bg-[var(--amber-soft)]/25' : '',
+              )}
             >
               <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 flex-wrap items-center gap-2">

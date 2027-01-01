@@ -142,3 +142,15 @@
 2. **إثبات فاعلية حراس ESLint:** إلزام اختبار وحدة `tests/unit/eslint-guards.test.ts` (باستخدام ESLint `Linter`) يُثبت فشل القواعد الـ4 فعليًا على كود مخالف ونجاحها على الكود السليم (لا Testing Theater).
 3. **أسبقية الوثائق:** `docs/decisions.md` (`ADR-01..ADR-17`) له الأسبقية في **البنود المحسومة فيه صراحةً** كتصحيح معتمد لتعارضات `spec-ar-v1.15.md` و`antigravity-handoff-v2.6.md`؛ وفيما عدا ذلك تبقى `spec-ar-v1.15.md` المرجع الأعلى.
 4. **نظافة Git والمستودع العام:** إضافة `docs/legacy-mvp/` إلى `.gitignore` (مع الإبقاء على `docs/legacy-mvp/habits-11h.html` محفوظًا محليًا في `i:\Mirror` دون لمسه أو حذفه، حتى لا يُرفع ملف 424KB قديم إلى المستودع العام)، وتنفيذ `Commit 0` أولًا (`chore(docs): baseline specs, decisions, plans & handoff`) قبل التزامات المهام الـ4 ليبقى `git status` فارغًا تمامًا عند التسليم.
+
+## ADR-18: نظام المظهر الهادئ الثنائي — الداكن والفاتح (`Calm Dual Theme: Dark / Light / System`)
+* **الدافع:** طلب المستخدم إتاحة وضع فاتح (نهاري) بجانب الوضع الداكن مع الحفاظ الكامل على فلسفة «مرآة لا مستشار» والهدوء البصري وتباين `WCAG 2.2 AA ≥ 4.5:1` وصفر ألوان حمراء تحذيرية.
+* **القرار:**
+  1. دعم ثلاث حالات للمظهر: `'dark'` (افتراضي) · `'light'` · `'system'` (`prefers-color-scheme`)، مع تبديل سريع من الرأس واختيار ثلاثي في ورقة الإعدادات (`SettingsSheet`).
+  2. توكنات الوضع الفاتح (`html[data-theme="light"]`, `color-scheme: light`) المحققة لتباين `≥ 4.5:1` في كل الأزواج:
+     * السطوح: `--bg: #f5f7fa`، `--card: #ffffff`، `--card2: #edf1f6`، `--line: #d4dce6`.
+     * النصوص: `--txt: #111827` (`17.7:1`)، `--mut: #475467` (`7.6:1`)، `--dim: #526071` (`5.55:1` فوق `--card2` و`6.35:1` فوق `--card`).
+     * ألوان التأكيد الهادئة: `--acc: #18794e` مع `--acc-fg: #ffffff` (`5.41:1`، ومقروء كنص فوق `--card2` بنسبة `4.82:1`)، و`--amber: #8a5a00` مع `--amber-fg: #ffffff` (`5.93:1` فوق `--card` و`5.28:1` فوق `--card2`).
+     * صفر لون أحمر تحذيري في كلا المظهرين.
+  3. **منع الوميض بلا `dangerouslySetInnerHTML` (`CSP-Safe`):** حفظ التفضيل غير الحساس في `localStorage` (`mirror-theme`) ومزامنته محليًا في `db.meta` (`theme_preference`) بلا حاجة لهجرة SQL، وتطبيق `data-theme` قبل أول رسم عبر ملف ساكن صغير **`public/theme-init.js`** مُخزّن في `public/sw.js` (متوافق 100% مع `script-src 'self'` وحارس منع `dangerouslySetInnerHTML`).
+  4. تحديث `<meta name="theme-color">` ديناميكيًا (`#0a0d11` للداكن، `#f5f7fa` للفاتح) والتحقق الآلي من كلا الوضعين في Playwright.

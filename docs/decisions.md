@@ -154,3 +154,28 @@
      * صفر لون أحمر تحذيري في كلا المظهرين.
   3. **منع الوميض بلا `dangerouslySetInnerHTML` (`CSP-Safe`):** حفظ التفضيل غير الحساس في `localStorage` (`mirror-theme`) ومزامنته محليًا في `db.meta` (`theme_preference`) بلا حاجة لهجرة SQL، وتطبيق `data-theme` قبل أول رسم عبر ملف ساكن صغير **`public/theme-init.js`** مُخزّن في `public/sw.js` (متوافق 100% مع `script-src 'self'` وحارس منع `dangerouslySetInnerHTML`).
   4. تحديث `<meta name="theme-color">` ديناميكيًا (`#0a0d11` للداكن، `#f5f7fa` للفاتح) والتحقق الآلي من كلا الوضعين في Playwright.
+
+## ADR-19: قفزة التصميم التقني اللامع والطباعة العربية (`v1.1.5 Modern Luminous Tech & IBM Plex Sans Arabic`)
+* **الدافع:** رصد المستخدم خروج بعض النصوص العربية عن إطاراتها مع `Noto Sans Arabic`، وأن الأخضر في الوضع الفاتح (`#18794e`) يبدو غامقًا ومنطفئًا، وطلب ترقية الحس البصري ليصبح **حديثًا تقنيًا لامعًا ومريحًا** باستخدام `IBM Plex Sans Arabic` و`lucide-react` وبنية `shadcn/ui` ولمسات `Magic UI` وفق مهارات `ui-ux-architect` و`ui-design-craft` و`ui-visual-qa`.
+* **القرار (يُحدّث توكنات ADR-18 مع الحفاظ الكامل على WCAG 2.2 AA ≥ 4.5:1 وحظر اللون الأحمر):**
+  1. **الطباعة العربية والإنجليزية (`Offline-First`):**
+     * استبدال `Noto Sans Arabic` بخط **`IBM Plex Sans Arabic`** المدمج محليًا (`@fontsource/ibm-plex-sans-arabic` أوزان `400, 500, 600, 700`) للعربية، مع **`Inter Variable`** للإنجليزية والأرقام (`tabular-nums`).
+     * فرض `letter-spacing: 0` دائمًا للعربية، `line-height: 1.7` للنصوص و`1.38` للعناوين، وتطبيق `min-w-0` + `overflow-wrap: break-word` ومساحات تنفّس سخية (`outer padding > inner gap`) على كل البطاقات والأزرار والشارات حتى لا يخرج أي حرف عربي عن إطاره على `320px–1280px`.
+  2. **اللوحة اللونية التقنية اللامعة (تحقّق `≥ 4.5:1` في كل زوج):**
+     * **الوضع الفاتح (`html[data-theme="light"]`):**
+       * السطوح والعمق: `--bg: #f8fafc`, `--card: #ffffff` (بظل طبيعي مزدوج `ambient + contact` بدل كثرة الحدود), `--card2: #f1f5f9`, `--line: #e2e8f0`.
+       * النصوص: `--txt: #0f172a` (`17.8:1`), `--mut: #475569` (`7.5:1`), `--dim: #526071` (`≥ 5.7:1`).
+       * **الأخضر الزمردي اللامع:** `--acc: #10b981` (hover `#059669`) مع `--acc-fg: #022c22` (`6.08:1` على الأزرار الصلبة اللامعة!)، و`--acc-text: #047857` (`≥ 5.0:1` للنصوص والأيقونات النشطة فوق الفاتح)، و`--acc-soft: rgba(16, 185, 129, 0.12)`، وتوهّج ناعم `--acc-glow: 0 8px 22px -6px rgba(16, 185, 129, 0.38)`.
+       * العنبر الهادئ: `--amber: #b45309`, `--amber-fg: #ffffff` (`5.58:1`), `--amber-soft: rgba(245, 158, 11, 0.14)`.
+       * `<meta name="theme-color">`: `#f8fafc`.
+     * **الوضع الداكن (`html[data-theme="dark"]` — افتراضي):**
+       * السطوح والعمق: `--bg: #080c12`, `--card: #101722` (بإضاءة حافة علوية شعرية `inset 0 1px 0 rgba(255,255,255,0.06)`), `--card2: #161f2e`, `--line: rgba(148, 163, 184, 0.14)`.
+       * النصوص: `--txt: #f1f5f9`, `--mut: #94a3b8`, `--dim: #7c8da3` (`5.2:1`).
+       * **الأخضر الزمردي المشرق:** `--acc: #34d399` (hover `#10b981`) مع `--acc-fg: #022c22` (`10.8:1`), `--acc-text: #34d399`, `--acc-soft: rgba(52, 211, 153, 0.14)`, `--acc-glow: 0 8px 24px -6px rgba(52, 211, 153, 0.28)`.
+       * العنبر المشرق: `--amber: #fbbf24`, `--amber-fg: #080c12`, `--amber-soft: rgba(251, 191, 36, 0.14)`.
+       * `<meta name="theme-color">`: `#080c12`.
+  3. **توحيد المكوّنات والأيقونات والحركة المنضبطة:**
+     * مكتبة أيقونات موحّدة واحدة: **`lucide-react`** بسمك خط موحّد (`strokeWidth={1.75}`) في كامل التطبيق (مع مراعاة عكس أسهم الاتجاه فقط في RTL بـ`rtl:rotate-180`).
+     * طبقة مكوّنات موحّدة بأسلوب **`shadcn/ui`** داخل `components/ui/` (`button`, `card`, `badge`, `progress-bar`, `shine-border` من `Magic UI` للأهداف المكتملة 100%+ والبطاقة المميزة، و`theme-toggle` متحرك ناعم يحترم `prefers-reduced-motion`).
+     * صفر ألوان حمراء تحذيرية، صفر تدرجات بنفسجية عشوائية، صفر `box-soup`، وصفر `dangerouslySetInnerHTML`.
+     * ترقية كاش الـ PWA في `public/sw.js` إلى `mirror-shell-v3`.

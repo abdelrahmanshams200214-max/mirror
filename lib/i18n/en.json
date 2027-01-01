@@ -219,7 +219,26 @@
     "dayMarkNotePlaceholder": "You may leave this blank",
     "emptyTitle": "No actions scheduled for today yet.",
     "emptyAddAction": "Add an action",
-    "emptyOpenGoals": "Open Goals"
+    "emptyOpenGoals": "Open Goals",
+    "stalled": {
+      "prompt": "In the last 3 completed weeks, results were under half the target. How would you like to adjust this action?",
+      "lowerTargetBtn": "Lower target",
+      "pauseBtn": "Pause",
+      "moveBtn": "Change schedule",
+      "dismissAria": "Dismiss this prompt and do not show it again for this action",
+      "newTargetLabel": "New weekly target",
+      "saveTargetBtn": "Save target",
+      "pauseUntilLabel": "Pause until date (optional)",
+      "pauseIndefiniteHint": "Leave blank to pause indefinitely.",
+      "pauseDatePastError": "Date must be today or later.",
+      "confirmPauseBtn": "Confirm pause",
+      "recurrenceLabel": "Recurrence",
+      "daysOfWeekLabel": "Days of week",
+      "timesPerWeekLabel": "Times per week (1 to 7)",
+      "intervalDaysLabel": "Every N days (2 to 365)",
+      "intervalAnchorLabel": "Cycle start date",
+      "saveScheduleBtn": "Save schedule"
+    }
   },
   "goals": {
     "title": "Goals",

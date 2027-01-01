@@ -15,6 +15,7 @@ import {
   type GoalRatioResult,
   type ISODate,
   type StageStats,
+  type StalledEvaluation,
 } from '@/lib/calc';
 import { parseLocalizedNumber } from '@/lib/data/validators';
 import {
@@ -159,6 +160,8 @@ export interface TodayActionVM {
   liveLogs: TodayLogRowVM[];
   liveLogIds: string[];
   activeExceptions: ActionExceptionRow[];
+  stalled: StalledEvaluation;
+  suggestedHalfTargetUser: number;
 }
 
 export interface TodayUnavailableActionVM extends TodayActionVM {
@@ -308,6 +311,26 @@ function buildTodayActionItem(
       selectedDate <= ex.to_date,
   );
 
+  const stalled: StalledEvaluation =
+    selectedDate === ctx.today
+      ? Calc.stalled.evaluateStalled(ctx, action)
+      : { isStalled: false, weeksChecked: [], latestTarget: 0 };
+  const rawHalfTargetUser = stalled.isStalled
+    ? r2(
+        toUserUnits(
+          stalled.latestTarget,
+          action.measure_type,
+          action.unit_key,
+          action.unit,
+        ) / 2,
+      )
+    : 0;
+  const suggestedHalfTargetUser = stalled.isStalled
+    ? rawHalfTargetUser > 0
+      ? rawHalfTargetUser
+      : 0.01
+    : 0;
+
   return {
     action,
     linkedGoal,
@@ -328,6 +351,8 @@ function buildTodayActionItem(
     liveLogs,
     liveLogIds: rawLiveLogs.map((l) => l.id),
     activeExceptions,
+    stalled,
+    suggestedHalfTargetUser,
   };
 }
 

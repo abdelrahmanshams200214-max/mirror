@@ -26,6 +26,7 @@ import { Button } from '@/components/ui/button';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { Select } from '@/components/ui/select';
 import type { ISODate } from '@/lib/calc/date';
+import type { StrugglingAdjustmentInput } from '@/lib/data/repositories';
 import {
   buildActionDaySessionsVM,
   isTimerEligibleAction,
@@ -49,6 +50,7 @@ import type {
 } from '@/lib/supabase/types';
 import { cn } from '@/lib/utils';
 import { LiveTimerClock } from './active-timer-bar';
+import { StalledHabitStrip } from './stalled-habit-strip';
 import { TimerSessionsPanel } from './timer-sessions-panel';
 
 const EXCEPTION_REASONS: readonly ExceptionReason[] = [
@@ -101,6 +103,7 @@ export interface HabitRowProps {
     action: ActionRow,
   ) => Promise<void>;
   onDeleteSession: (sessionId: string) => Promise<void>;
+  onApplyStalledAdjustment?: (input: StrugglingAdjustmentInput) => Promise<void>;
 }
 
 export function HabitRow({
@@ -122,6 +125,7 @@ export function HabitRow({
   onStopTimer,
   onEditSession,
   onDeleteSession,
+  onApplyStalledAdjustment,
 }: HabitRowProps) {
   const tToday = useTranslations('today');
   const tTimer = useTranslations('timer');
@@ -508,6 +512,17 @@ export function HabitRow({
           </button>
         </div>
       </div>
+
+      {/* Struggling habit calm inline prompt (§8.3) */}
+      {item.stalled.isStalled &&
+      !unavailableReason &&
+      onApplyStalledAdjustment ? (
+        <StalledHabitStrip
+          item={item}
+          selectedDate={selectedDate}
+          onApply={onApplyStalledAdjustment}
+        />
+      ) : null}
 
       {/* Linked goal badge, Sessions toggle, active exceptions & manual diff notice */}
       {item.linkedGoal || item.activeExceptions.length > 0 || showSessionsToggle ? (

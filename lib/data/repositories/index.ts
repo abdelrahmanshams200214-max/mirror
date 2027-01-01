@@ -2,6 +2,7 @@ import type { CalcContext, ISODate } from '@/lib/calc/date';
 import { buildCalcContextFromSnapshot } from '@/lib/data/mappers';
 import type { MirrorDatabase } from '@/lib/db/schema';
 import type {
+  ActionAdjustmentRow,
   ExportSnapshotRow,
   GoalChangeRow,
   GoalCompletionRow,
@@ -17,6 +18,7 @@ export * from './periods';
 export * from './goals';
 export * from './stage-items';
 export * from './actions';
+export * from './action-adjustments';
 export * from './action-goal-links';
 export * from './logs';
 export * from './day-marks';
@@ -30,6 +32,7 @@ export interface AppLocalState {
   profile: ProfileRow | null;
   ctx: CalcContext;
   goalChanges: readonly GoalChangeRow[];
+  actionAdjustments: readonly ActionAdjustmentRow[];
   goalLinks: readonly GoalLinkRow[];
   goalCompletions: readonly GoalCompletionRow[];
   timerSessions: readonly TimerSessionRow[];
@@ -63,6 +66,7 @@ export async function loadAppState(
     negativeHabits,
     negativeOccurrences,
     goalChanges,
+    actionAdjustments,
     goalLinks,
     goalCompletions,
     timerSessions,
@@ -87,6 +91,7 @@ export async function loadAppState(
     db.negative_habits.where('user_id').equals(userId).toArray(),
     db.negative_occurrences.where('user_id').equals(userId).toArray(),
     db.goal_changes.where('user_id').equals(userId).toArray(),
+    db.action_adjustments.where('user_id').equals(userId).toArray(),
     db.goal_links.where('user_id').equals(userId).toArray(),
     db.goal_completions.where('user_id').equals(userId).toArray(),
     db.timer_sessions.where('user_id').equals(userId).toArray(),
@@ -128,6 +133,11 @@ export async function loadAppState(
     ctx,
     goalChanges: goalChanges.sort((a, b) =>
       b.changed_at.localeCompare(a.changed_at),
+    ),
+    actionAdjustments: actionAdjustments.sort((a, b) =>
+      b.created_at !== a.created_at
+        ? b.created_at.localeCompare(a.created_at)
+        : b.id.localeCompare(a.id),
     ),
     goalLinks: goalLinks
       .filter((l) => l.deleted_at === null)

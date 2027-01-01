@@ -219,7 +219,26 @@
     "dayMarkNotePlaceholder": "يمكنك ترك الملاحظة فارغة",
     "emptyTitle": "لا توجد أفعال متاحة اليوم بعد.",
     "emptyAddAction": "أضف فعلًا",
-    "emptyOpenGoals": "افتح الأهداف"
+    "emptyOpenGoals": "افتح الأهداف",
+    "stalled": {
+      "prompt": "خلال آخر 3 أسابيع مكتملة كانت النتيجة أقل من نصف الحصة. كيف تودّ التعامل مع هذا الفعل؟",
+      "lowerTargetBtn": "خفّض الحصة",
+      "pauseBtn": "عطّل",
+      "moveBtn": "غيّر الموضع",
+      "dismissAria": "إغلاق هذا السؤال وعدم عرضه لهذا الفعل مجددًا",
+      "newTargetLabel": "الحصة الأسبوعية الجديدة",
+      "saveTargetBtn": "حفظ الحصة",
+      "pauseUntilLabel": "تعطيل حتى تاريخ (اختياري)",
+      "pauseIndefiniteHint": "اترك الحقل فارغًا للتعطيل بلا تاريخ محدد.",
+      "pauseDatePastError": "يجب أن يكون التاريخ اليوم أو لاحقًا.",
+      "confirmPauseBtn": "تأكيد التعطيل",
+      "recurrenceLabel": "نمط التكرار",
+      "daysOfWeekLabel": "أيام الأسبوع",
+      "timesPerWeekLabel": "عدد المرات أسبوعيًا (1 إلى 7)",
+      "intervalDaysLabel": "كل كم يومًا (2 إلى 365)",
+      "intervalAnchorLabel": "تاريخ بداية الدورة",
+      "saveScheduleBtn": "حفظ الجدول"
+    }
   },
   "goals": {
     "title": "الأهداف",

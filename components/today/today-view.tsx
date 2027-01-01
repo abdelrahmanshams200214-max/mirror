@@ -27,10 +27,12 @@ import {
 } from '@/lib/auth/account-prompt';
 import { isIsoDate, type ISODate } from '@/lib/calc/date';
 import {
+  actionAdjustmentsRepository,
   dayMarksRepository,
   logsRepository,
   negativesRepository,
   snapshotsRepository,
+  type StrugglingAdjustmentInput,
 } from '@/lib/data/repositories';
 import {
   buildTodayNegativesViewModel,
@@ -422,6 +424,15 @@ export function TodayView() {
         });
       }
     };
+  }
+
+  async function handleApplyStalledAdjustment(
+    input: StrugglingAdjustmentInput,
+  ) {
+    await actionAdjustmentsRepository.applyStrugglingAdjustment(db, input, {
+      timezone,
+    });
+    await refresh();
   }
 
   async function handleMarkNegativeOccurred(item: TodayNegativeItemVM) {
@@ -889,6 +900,7 @@ export function TodayView() {
               onStopTimer={stopTimer}
               onEditSession={editTimerSession}
               onDeleteSession={deleteTimerSession}
+              onApplyStalledAdjustment={handleApplyStalledAdjustment}
             />
           ))}
         </section>

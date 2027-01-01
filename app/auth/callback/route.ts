@@ -7,10 +7,21 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
 
+function safeRelativeRedirect(relativePath: string): NextResponse {
+  return new NextResponse(null, {
+    status: 307,
+    headers: {
+      Location: relativePath,
+      'Cache-Control': 'no-store',
+    },
+  });
+}
+
 /**
  * Magic Link / PKCE auth callback handler (`/auth/callback`).
  * Strictly excluded from `proxy.ts` i18n routing and `public/sw.js` cache.
- * Sanitizes `next` via `sanitizeAuthRedirect` to block all Open Redirect vectors.
+ * Sanitizes `next` via `sanitizeAuthRedirect` and emits relative `Location` redirects
+ * with `Cache-Control: no-store` to block both Open Redirect and Host Header Injection.
  */
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const searchParams = request.nextUrl.searchParams;
@@ -19,33 +30,24 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   const safeNext = sanitizeAuthRedirect(rawNext, 'ar');
   const locale = extractLocaleFromPath(safeNext);
-  const origin = request.nextUrl.origin;
 
   if (!code || !code.trim()) {
-    return NextResponse.redirect(
-      new URL(`/${locale}/auth?status=invalid_link`, origin),
-    );
+    return safeRelativeRedirect(`/${locale}/auth?status=invalid_link`);
   }
 
   try {
     const supabase = await createSupabaseServerClient();
     if (!supabase) {
-      return NextResponse.redirect(
-        new URL(`/${locale}/auth?status=unconfigured`, origin),
-      );
+      return safeRelativeRedirect(`/${locale}/auth?status=unconfigured`);
     }
 
     const { error } = await supabase.auth.exchangeCodeForSession(code.trim());
     if (error) {
-      return NextResponse.redirect(
-        new URL(`/${locale}/auth?status=invalid_link`, origin),
-      );
+      return safeRelativeRedirect(`/${locale}/auth?status=invalid_link`);
     }
 
-    return NextResponse.redirect(new URL(safeNext, origin));
+    return safeRelativeRedirect(safeNext);
   } catch {
-    return NextResponse.redirect(
-      new URL(`/${locale}/auth?status=invalid_link`, origin),
-    );
+    return safeRelativeRedirect(`/${locale}/auth?status=invalid_link`);
   }
 }

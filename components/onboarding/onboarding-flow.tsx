@@ -202,7 +202,7 @@ export function OnboardingFlow() {
     <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center gap-6 px-4 py-8 sm:px-6">
       <div className="flex items-center justify-between text-xs text-[var(--dim)]">
         <span>{tApp('principle')}</span>
-        <span className="num-iso">
+        <span className="tabular-nums">
           {tOnb('stepLabel', { current: step, total: 2 })}
         </span>
       </div>

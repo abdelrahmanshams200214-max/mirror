@@ -25,7 +25,7 @@ export function UndoToast() {
           <p className="truncate text-sm text-[var(--txt)]">
             {undoState.message}
           </p>
-          <span className="num-iso shrink-0 rounded-lg border border-[var(--line)] bg-[var(--card2)] px-2 py-0.5 text-xs text-[var(--mut)]">
+          <span className="tabular-nums shrink-0 rounded-lg border border-[var(--line)] bg-[var(--card2)] px-2 py-0.5 text-xs text-[var(--mut)]">
             {tUndo('remainingSeconds', { seconds: undoState.secondsLeft })}
           </span>
         </div>

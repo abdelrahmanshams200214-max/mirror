@@ -498,7 +498,7 @@ export function TodayView() {
             <span className="text-xs text-[var(--dim)]">
               {tToday('streakDays')}
             </span>
-            <span className="num-iso mt-0.5 text-sm font-semibold text-[var(--txt)]">
+            <span className="tabular-nums mt-0.5 text-sm font-semibold text-[var(--txt)]">
               {tToday('streakDaysValue', { count: vm.streaks.days })}
             </span>
           </div>
@@ -512,7 +512,7 @@ export function TodayView() {
             <span className="text-xs text-[var(--dim)]">
               {tToday('streakWeeks')}
             </span>
-            <span className="num-iso mt-0.5 text-sm font-semibold text-[var(--txt)]">
+            <span className="tabular-nums mt-0.5 text-sm font-semibold text-[var(--txt)]">
               {tToday('streakWeeksValue', { count: vm.streaks.weeks })}
             </span>
           </div>
@@ -540,7 +540,7 @@ export function TodayView() {
             {tToday('weekPointsLabel')}
           </span>
           <div className="mt-0.5 flex items-baseline gap-2">
-            <span className="num-iso text-sm font-semibold text-[var(--txt)]">
+            <span className="tabular-nums text-sm font-semibold text-[var(--txt)]">
               {tToday('weekPointsValue', {
                 net: formatLatinNumber(vm.weekScore.net, 2),
                 target: formatLatinNumber(vm.weekScore.target, 2),
@@ -559,7 +559,7 @@ export function TodayView() {
           <span className="text-xs text-[var(--dim)]">
             {tToday('todayDoneLabel')}
           </span>
-          <span className="num-iso mt-0.5 text-sm font-semibold text-[var(--txt)]">
+          <span className="tabular-nums mt-0.5 text-sm font-semibold text-[var(--txt)]">
             {tToday('todayDoneValue', {
               done: formatLatinNumber(vm.doneCount, 0),
               total: formatLatinNumber(vm.availableCount, 0),

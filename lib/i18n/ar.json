@@ -499,7 +499,7 @@
     "noRestWeekday": "بلا يوم راحة أسبوعي",
     "timezoneSection": "المنطقة الزمنية (IANA)",
     "currentTimezoneLabel": "المنطقة الحالية:",
-    "timezoneSearchPlaceholder": "ابحث عن مدينة أو منطقة (مثل Cairo أو Riyadh)...",
+    "timezoneSearchPlaceholder": "ابحث عن مدينة (Cairo، Riyadh)...",
     "timezoneSearchLabel": "البحث في المناطق الزمنية",
     "timezoneConfirmTitle": "تأكيد تغيير المنطقة الزمنية",
     "timezoneConfirmBody": "تغيير المنطقة الزمنية إلى {timezone} يسري من الآن ولا يعيد كتابة الأيام السابقة.",

@@ -280,7 +280,7 @@ export function HabitRow({
               {tToday('loggedTodayPrefix')}{' '}
               <strong
                 data-testid={`habit-day-total-${item.action.id}`}
-                className="num-iso font-semibold text-[var(--txt)]"
+                className="tabular-nums font-semibold text-[var(--txt)]"
               >
                 {formatQuantityWithUnit(item.dayTotalUser, unit, 2)}
               </strong>
@@ -288,7 +288,7 @@ export function HabitRow({
 
             <span>
               {tToday('dailyQuotaPrefix')}{' '}
-              <span className="num-iso text-[var(--txt)]">
+              <span className="tabular-nums text-[var(--txt)]">
                 {formatQuantityWithUnit(item.dailyQuotaUser, unit, 2)}
               </span>
             </span>
@@ -383,7 +383,7 @@ export function HabitRow({
                 disabled={busy}
                 onClick={() => void handleStepAdjust('dec')}
                 data-testid={`habit-dec-${item.action.id}`}
-                className="num-iso inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-sm font-semibold text-[var(--txt)] hover:border-[var(--mut)]"
+                className="tabular-nums inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-sm font-semibold text-[var(--txt)] hover:border-[var(--mut)]"
               >
                 {tToday('decrementStep', { step: stepStr })}
               </button>
@@ -393,7 +393,7 @@ export function HabitRow({
                 disabled={busy}
                 onClick={() => void handleStepAdjust('inc')}
                 data-testid={`habit-inc-${item.action.id}`}
-                className="num-iso inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-sm font-semibold text-[var(--txt)] hover:border-[var(--mut)]"
+                className="tabular-nums inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-sm font-semibold text-[var(--txt)] hover:border-[var(--mut)]"
               >
                 {tToday('incrementStep', { step: stepStr })}
               </button>
@@ -473,7 +473,7 @@ export function HabitRow({
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2 text-xs">
-                          <span className="num-iso font-semibold text-[var(--txt)]">
+                          <span className="tabular-nums font-semibold text-[var(--txt)]">
                             {formatQuantityWithUnit(row.quantityUser, unit, 2)}
                           </span>
                           <span className="rounded bg-[var(--card)] px-2 py-0.5 text-[var(--mut)]">

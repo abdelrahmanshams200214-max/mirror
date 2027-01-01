@@ -509,7 +509,7 @@ export function SettingsSheet() {
 
               <p className="text-xs text-[var(--mut)]">
                 {tSettings('lastExportLabel')}{' '}
-                <span className="num-iso text-[var(--txt)]">
+                <span className="tabular-nums text-[var(--txt)]">
                   {profile?.last_export_at
                     ? formatLocalDateTime(
                         profile.last_export_at,
@@ -531,7 +531,7 @@ export function SettingsSheet() {
                         key={snap.id}
                         className="flex items-center justify-between gap-2"
                       >
-                        <span className="num-iso text-[var(--txt)]">
+                        <span className="tabular-nums text-[var(--txt)]">
                           {formatLocalDateTime(
                             snap.created_at,
                             locale,
@@ -604,7 +604,7 @@ export function SettingsSheet() {
                       ),
                     })}
                   </p>
-                  <p className="num-iso text-xs text-[var(--acc)]">
+                  <p className="tabular-nums text-xs text-[var(--acc)]">
                     {tSettings('importShaVerified', {
                       hash: importValidation.backup.sha256.slice(0, 16),
                     })}

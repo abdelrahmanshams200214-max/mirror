@@ -345,7 +345,7 @@ export function HabitsListView() {
                     </div>
 
                     <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[var(--mut)]">
-                      <span className="num-iso">
+                      <span className="tabular-nums">
                         {tHabits('weeklyTargetInfo', {
                           target: formatLatinNumber(item.weeklyTargetUser, 2),
                           unit: item.action.unit,
@@ -357,7 +357,7 @@ export function HabitsListView() {
                           weight: formatLatinNumber(item.weight, 2),
                         })}
                       </span>
-                      <span className="num-iso text-[var(--txt)]">
+                      <span className="tabular-nums text-[var(--txt)]">
                         {tHabits('thisWeekInfo', {
                           amount: formatLatinNumber(item.thisWeekAmountUser, 2),
                           unit: item.action.unit,

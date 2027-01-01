@@ -403,7 +403,7 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
                 >
                   {formatPercent(vm.ratio.pct ?? 0)}
                 </p>
-                <p className="num-iso mt-0.5 text-xs text-[var(--mut)]">
+                <p className="tabular-nums mt-0.5 text-xs text-[var(--mut)]">
                   {formatQuantityWithUnit(vm.ratio.achievedUser, unit, 2)}
                   {' / '}
                   {formatQuantityWithUnit(vm.ratio.totalUser, unit, 2)}
@@ -460,7 +460,7 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
                     })}
               </p>
               {vm.goal.deadline ? (
-                <p className="num-iso mt-0.5 text-xs text-[var(--dim)]">
+                <p className="tabular-nums mt-0.5 text-xs text-[var(--dim)]">
                   {formatLocalDate(vm.goal.deadline, locale)}
                 </p>
               ) : null}
@@ -627,7 +627,7 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
                     {item.action.name}
                   </p>
                   <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[var(--mut)]">
-                    <span className="num-iso">
+                    <span className="tabular-nums">
                       {tDetail('weeklyQuotaInfo', {
                         target: formatLatinNumber(item.weeklyTargetUser, 2),
                         unit: item.action.unit,
@@ -635,7 +635,7 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
                       })}
                     </span>
                     <span>{tRec(item.action.recurrence)}</span>
-                    <span className="num-iso text-[var(--txt)]">
+                    <span className="tabular-nums text-[var(--txt)]">
                       {tDetail('thisWeekAmount', {
                         amount: formatLatinNumber(item.thisWeekAmountUser, 2),
                         unit: item.action.unit,
@@ -681,7 +681,7 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
                 <span className="text-[var(--mut)]">
                   {formatShortDate(day.date, locale)}
                 </span>
-                <span className="num-iso font-semibold text-[var(--txt)]">
+                <span className="tabular-nums font-semibold text-[var(--txt)]">
                   {formatQuantityWithUnit(day.quantityUser, unit, 2)}
                 </span>
               </li>
@@ -691,7 +691,7 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
 
         <p className="border-t border-[var(--line)] pt-3 text-xs text-[var(--mut)]">
           {tDetail('totalLoggedLabel')}{' '}
-          <strong className="num-iso font-semibold text-[var(--txt)]">
+          <strong className="tabular-nums font-semibold text-[var(--txt)]">
             {formatQuantityWithUnit(vm.totalLoggedUser, unit, 2)}
           </strong>
         </p>
@@ -896,13 +896,13 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
                       ? tDetail(`changeField.${ch.field}`)
                       : ch.field}
                   </span>
-                  <p className="num-iso text-[var(--mut)]">
+                  <p className="tabular-nums text-[var(--mut)]">
                     {ch.old_value ?? tCommon('none')}
                     {' → '}
                     {ch.new_value ?? tCommon('none')}
                   </p>
                 </div>
-                <span className="num-iso text-[var(--dim)]">
+                <span className="tabular-nums text-[var(--dim)]">
                   {formatLocalDateTime(ch.changed_at, locale, timezone)}
                 </span>
               </li>

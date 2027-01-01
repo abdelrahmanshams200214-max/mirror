@@ -319,7 +319,7 @@ export function PeriodsView() {
                       </span>
                     ) : null}
                   </div>
-                  <p className="num-iso mt-0.5 text-xs text-[var(--dim)]">
+                  <p className="tabular-nums mt-0.5 text-xs text-[var(--dim)]">
                     {formatLocalDate(selected.period.starts_on, locale)}
                     {' — '}
                     {formatLocalDate(selected.period.ends_on, locale)}
@@ -374,7 +374,7 @@ export function PeriodsView() {
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="text-[var(--mut)]">
                       {tPeriods('totalAchievedLabel')}{' '}
-                      <strong className="num-iso text-[var(--txt)]">
+                      <strong className="tabular-nums text-[var(--txt)]">
                         {formatQuantityWithUnit(
                           selected.progress.achievedUser,
                           selected.progress.unit ?? '',

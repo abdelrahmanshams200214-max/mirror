@@ -307,7 +307,7 @@ export function GoalsListView() {
                         </span>
                       ) : null}
                     </div>
-                    <p className="num-iso mt-0.5 text-xs text-[var(--dim)]">
+                    <p className="tabular-nums mt-0.5 text-xs text-[var(--dim)]">
                       {formatLocalDate(group.period.starts_on, locale)}
                       {' — '}
                       {formatLocalDate(group.period.ends_on, locale)}
@@ -402,7 +402,7 @@ export function GoalsListView() {
                     {item.action.name}
                   </p>
                   <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--mut)]">
-                    <span className="num-iso">
+                    <span className="tabular-nums">
                       {formatQuantityWithUnit(
                         item.weeklyTargetUser,
                         item.action.unit,

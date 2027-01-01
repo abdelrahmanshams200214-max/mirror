@@ -1,14 +1,24 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMirrorData } from '@/components/providers/mirror-data-provider';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetryCard, PageSkeleton } from '@/components/ui/skeleton-blocks';
+import {
+  ACCOUNT_PROMPT_SNOOZE_COUNT_KEY,
+  ACCOUNT_PROMPT_SNOOZE_UNTIL_KEY,
+  computeNextAccountPromptSnooze,
+  readAccountPromptSessionDismissed,
+  shouldShowAccountPrompt,
+  subscribeAccountPromptSession,
+  writeAccountPromptSessionDismissed,
+} from '@/lib/auth/account-prompt';
 import type { ISODate } from '@/lib/calc/date';
 import {
   dayMarksRepository,
   logsRepository,
+  snapshotsRepository,
 } from '@/lib/data/repositories';
 import {
   buildTodayViewModel,
@@ -20,8 +30,11 @@ import {
   formatQuantityWithUnit,
 } from '@/lib/i18n/format';
 import type { ExceptionReason } from '@/lib/supabase/types';
+import { AccountPromptCard } from './account-prompt-card';
 import { DayMarkSheet, type DayMarkDraft } from './day-mark-sheet';
 import { HabitRow } from './habit-row';
+
+const getServerPromptDismissed = () => true;
 
 export function TodayView() {
   const tToday = useTranslations('today');
@@ -34,6 +47,7 @@ export function TodayView() {
     state,
     loading,
     error,
+    auth,
     refresh,
     showUndo,
     notifyFirstLogRecorded,
@@ -45,6 +59,11 @@ export function TodayView() {
   const [dayMarkSheetOpen, setDayMarkSheetOpen] = useState(false);
   const [unavailableOpen, setUnavailableOpen] = useState(false);
   const [busyDayMark, setBusyDayMark] = useState(false);
+  const promptDismissedSession = useSyncExternalStore(
+    subscribeAccountPromptSession,
+    readAccountPromptSessionDismissed,
+    getServerPromptDismissed,
+  );
 
   const selectedDate =
     selectedDateOverride ?? state?.ctx.today ?? '2026-01-01';
@@ -322,6 +341,44 @@ export function TodayView() {
         );
       });
     }
+  }
+
+  const liveLogCount = state.ctx.logs.filter(
+    (l) => !l.voided && l.deleted_at === null,
+  ).length;
+  const snoozeCount = Number(
+    state.meta[ACCOUNT_PROMPT_SNOOZE_COUNT_KEY] ?? '0',
+  );
+  const snoozeUntil = state.meta[ACCOUNT_PROMPT_SNOOZE_UNTIL_KEY] ?? null;
+
+  const showAccountCard = shouldShowAccountPrompt({
+    isAuthenticated: auth.status === 'authenticated' && Boolean(auth.user),
+    liveLogCount,
+    today: state.ctx.today,
+    snoozeCount: Number.isFinite(snoozeCount) ? snoozeCount : 0,
+    snoozeUntil,
+    dismissedThisSession: promptDismissedSession,
+  });
+
+  async function handleSnoozeAccountPrompt() {
+    const next = computeNextAccountPromptSnooze(
+      Number.isFinite(snoozeCount) ? snoozeCount : 0,
+      state!.ctx.today,
+    );
+    writeAccountPromptSessionDismissed();
+    await snapshotsRepository.setMeta(
+      db,
+      ACCOUNT_PROMPT_SNOOZE_COUNT_KEY,
+      String(next.nextCount),
+    );
+    if (next.nextSnoozeUntil) {
+      await snapshotsRepository.setMeta(
+        db,
+        ACCOUNT_PROMPT_SNOOZE_UNTIL_KEY,
+        next.nextSnoozeUntil,
+      );
+    }
+    await refresh();
   }
 
   return (
@@ -664,6 +721,13 @@ export function TodayView() {
             </div>
           ) : null}
         </section>
+      ) : null}
+
+      {showAccountCard ? (
+        <AccountPromptCard
+          locale={locale}
+          onLater={() => void handleSnoozeAccountPrompt()}
+        />
       ) : null}
 
       <DayMarkSheet

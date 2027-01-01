@@ -12,6 +12,11 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
+import {
+  AuthSessionManager,
+  createSupabaseAuthAdapter,
+  type AuthSessionSnapshot,
+} from '@/lib/auth/session-manager';
 import { Calc } from '@/lib/calc';
 import {
   goalsRepository,
@@ -22,6 +27,7 @@ import {
 import { detectDeviceTimezone } from '@/lib/data/timezones';
 import { getMirrorDb, type MirrorDatabase } from '@/lib/db/schema';
 import type { AppLocale } from '@/lib/i18n/routing';
+import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 
 export const FIRST_LOG_NOTICE_META_KEY = 'first_log_notice_shown';
 export const UNDO_DURATION_SECONDS = 10;
@@ -33,6 +39,17 @@ export interface UndoState {
   onUndo: () => Promise<void>;
 }
 
+export interface MirrorAuthActions extends AuthSessionSnapshot {
+  sendMagicLink: (
+    email: string,
+    redirectTo: string,
+  ) => Promise<{
+    ok: boolean;
+    reason: 'sent' | 'unconfigured' | 'offline' | 'error';
+  }>;
+  signOut: () => Promise<void>;
+}
+
 export interface MirrorDataContextValue {
   db: MirrorDatabase;
   locale: AppLocale;
@@ -40,6 +57,7 @@ export interface MirrorDataContextValue {
   loading: boolean;
   error: boolean;
   isOffline: boolean;
+  auth: MirrorAuthActions;
   isSettingsOpen: boolean;
   openSettings: () => void;
   closeSettings: () => void;
@@ -87,7 +105,15 @@ export function MirrorDataProvider({
   const router = useRouter();
   const pathname = usePathname();
   const db = useMemo(() => getMirrorDb(), []);
+  const sessionManager = useMemo(() => {
+    const supabase = getSupabaseBrowserClient();
+    const adapter = supabase ? createSupabaseAuthAdapter(supabase) : null;
+    return new AuthSessionManager({ adapter });
+  }, []);
 
+  const [authSnapshot, setAuthSnapshot] = useState<AuthSessionSnapshot>(() =>
+    sessionManager.getSnapshot(),
+  );
   const [state, setState] = useState<AppLocalState | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -171,6 +197,17 @@ export function MirrorDataProvider({
       active = false;
     };
   }, [db]);
+
+  useEffect(() => {
+    const unsubscribe = sessionManager.subscribe((snap) => {
+      setAuthSnapshot(snap);
+    });
+    void sessionManager.start();
+    return () => {
+      unsubscribe();
+      sessionManager.destroy();
+    };
+  }, [sessionManager]);
 
   useEffect(() => {
     return () => {
@@ -266,6 +303,16 @@ export function MirrorDataProvider({
     [db, pathname, refresh, router, state?.profile?.timezone],
   );
 
+  const auth = useMemo<MirrorAuthActions>(
+    () => ({
+      ...authSnapshot,
+      sendMagicLink: (email: string, redirectTo: string) =>
+        sessionManager.sendMagicLink(email, redirectTo),
+      signOut: () => sessionManager.signOut(),
+    }),
+    [authSnapshot, sessionManager],
+  );
+
   const value = useMemo<MirrorDataContextValue>(
     () => ({
       db,
@@ -274,6 +321,7 @@ export function MirrorDataProvider({
       loading,
       error,
       isOffline,
+      auth,
       isSettingsOpen,
       openSettings: () => setIsSettingsOpen(true),
       closeSettings: () => setIsSettingsOpen(false),
@@ -297,6 +345,7 @@ export function MirrorDataProvider({
       loading,
       error,
       isOffline,
+      auth,
       isSettingsOpen,
       refresh,
       undoState,

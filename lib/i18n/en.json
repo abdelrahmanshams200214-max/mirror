@@ -570,5 +570,29 @@
     "description": "An unexpected interruption occurred while loading. Your local records were not touched.",
     "notFoundTitle": "Page not found",
     "notFoundDescription": "The requested path is not available in this application."
+  },
+  "auth": {
+    "title": "Account & sync",
+    "subtitle": "Sign in with a passwordless email link to keep your records synced across your devices.",
+    "emailLabel": "Email address",
+    "emailPlaceholder": "name@example.com",
+    "sendMagicLinkBtn": "Send sign-in link",
+    "resendCooldown": "You can resend in {seconds}s",
+    "magicLinkSent": "We sent a sign-in link to your email; open it from this device.",
+    "invalidEmail": "Enter a valid email address.",
+    "invalidLinkNotice": "Unable to verify this sign-in link or it has expired; you may request a new link.",
+    "reauthRequiredNotice": "Your cloud session ended; your local records stay intact, and you can sign in again to resume syncing.",
+    "localOnlyTitle": "Cloud sync is not configured yet",
+    "localOnlyBody": "Mirror works completely locally on this device, and all your records stay stored in your browser with JSON export anytime.",
+    "localOnlySubmitNotice": "Sending a sign-in link is unavailable in local-only mode until cloud settings are configured.",
+    "offlineNotice": "You are currently offline; try again once connected. Your local records remain saved.",
+    "sendUnavailable": "Unable to send the sign-in link right now; please try again shortly.",
+    "noPasswordNote": "No password required — a temporary link is emailed when requested, and the app works fully offline without an account.",
+    "alreadySignedInTitle": "You are already signed in",
+    "alreadySignedInBody": "Your changes sync with your account whenever a connection is available.",
+    "backToToday": "Back to Today",
+    "postFirstLogBody": "Your records are saved on this device. Create an account to keep them with you and open them on your phone.",
+    "createAccountBtn": "Create an account",
+    "laterBtn": "Later"
   }
 }

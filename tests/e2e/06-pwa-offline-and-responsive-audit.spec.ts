@@ -183,7 +183,7 @@ test.describe('PWA Service Worker Offline Reload (ADR-11), Viewports & Auto-Resu
     expect(externalRequests).toEqual([]);
   });
 
-  test('45. Desktop 1280x800 audit on AR RTL & EN LTR: 0 overflow, 0 external requests, calm dark tokens active', async ({
+  test('45. Desktop 1280x800 audit on AR RTL & EN LTR: 0 overflow, 0 external requests, ADR-19 luminous dark tokens & IBM Plex Sans Arabic active', async ({
     page,
   }) => {
     const { consoleErrors, pageErrors, externalRequests } =
@@ -201,15 +201,19 @@ test.describe('PWA Service Worker Offline Reload (ADR-11), Viewports & Auto-Resu
           accFg: s.getPropertyValue('--acc-fg').trim(),
           amber: s.getPropertyValue('--amber').trim(),
           amberFg: s.getPropertyValue('--amber-fg').trim(),
+          fontFamily: s.fontFamily,
           overflow:
             document.documentElement.scrollWidth > window.innerWidth + 1,
         };
       });
-      expect(tokens.bg).toBe('#0a0d11');
-      expect(tokens.acc).toBe('#4cc98d');
-      expect(tokens.accFg).toBe('#0a0d11');
-      expect(tokens.amber).toBe('#d8a94e');
-      expect(tokens.amberFg).toBe('#0a0d11');
+      expect(tokens.bg).toBe('#080c12');
+      expect(tokens.acc).toBe('#34d399');
+      expect(tokens.accFg).toBe('#022c22');
+      expect(tokens.amber).toBe('#fbbf24');
+      expect(tokens.amberFg).toBe('#080c12');
+      if (route.startsWith('/ar')) {
+        expect(tokens.fontFamily).toContain('IBM Plex Sans Arabic');
+      }
       expect(tokens.overflow).toBe(false);
     }
 

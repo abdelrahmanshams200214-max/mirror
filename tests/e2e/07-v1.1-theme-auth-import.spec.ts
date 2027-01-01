@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
 import {
   attachPageAuditTrackers,
+  LOCAL_USER_ID,
+  localIsoDateOffset,
+  seedIndexedDbRows,
   skipOnboarding,
 } from './helpers';
 
@@ -216,8 +219,8 @@ function buildE2eV11Payload() {
   };
 }
 
-test.describe('Milestone v1.1 Production E2E — Calm Light Theme (ADR-18), Auth & v10/v11 Importer', () => {
-  test('47. Calm Light Theme toggle, persistence across reload, and dual-theme responsive/CSP audit at 390x844 & 1280x800 (AR & EN)', async ({
+test.describe('Milestone v1.1 & v1.1.5 Production E2E — Luminous Theme (ADR-19), Auth, v10/v11 Importer & RTL Containment', () => {
+  test('47. Luminous Light Theme toggle, persistence across reload, and dual-theme responsive/CSP audit at 390x844 & 1280x800 (AR & EN)', async ({
     page,
   }) => {
     const { consoleErrors, pageErrors, externalRequests } =
@@ -225,10 +228,10 @@ test.describe('Milestone v1.1 Production E2E — Calm Light Theme (ADR-18), Auth
 
     await skipOnboarding(page, 'ar');
 
-    // Starts in calm dark theme by default
+    // Starts in calm luminous dark theme by default
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
-    // Header quick toggle -> switches to light immediately with exact ADR-18 tokens
+    // Header quick toggle -> switches to light immediately with exact ADR-19 tokens
     await page.getByTestId('header-theme-toggle').click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
@@ -242,6 +245,7 @@ test.describe('Milestone v1.1 Production E2E — Calm Light Theme (ADR-18), Auth
         card: s.getPropertyValue('--card').trim(),
         acc: s.getPropertyValue('--acc').trim(),
         accFg: s.getPropertyValue('--acc-fg').trim(),
+        accText: s.getPropertyValue('--acc-text').trim(),
         amber: s.getPropertyValue('--amber').trim(),
         amberFg: s.getPropertyValue('--amber-fg').trim(),
         metaTheme,
@@ -250,13 +254,14 @@ test.describe('Milestone v1.1 Production E2E — Calm Light Theme (ADR-18), Auth
     });
     const normalizeHex = (hex: string) =>
       hex.toLowerCase() === '#fff' ? '#ffffff' : hex.toLowerCase();
-    expect(normalizeHex(lightTokens.bg)).toBe('#f5f7fa');
+    expect(normalizeHex(lightTokens.bg)).toBe('#f8fafc');
     expect(normalizeHex(lightTokens.card)).toBe('#ffffff');
-    expect(normalizeHex(lightTokens.acc)).toBe('#18794e');
-    expect(normalizeHex(lightTokens.accFg)).toBe('#ffffff');
-    expect(normalizeHex(lightTokens.amber)).toBe('#8a5a00');
+    expect(normalizeHex(lightTokens.acc)).toBe('#10b981');
+    expect(normalizeHex(lightTokens.accFg)).toBe('#022c22');
+    expect(normalizeHex(lightTokens.accText)).toBe('#047857');
+    expect(normalizeHex(lightTokens.amber)).toBe('#b45309');
     expect(normalizeHex(lightTokens.amberFg)).toBe('#ffffff');
-    expect(lightTokens.metaTheme).toBe('#f5f7fa');
+    expect(lightTokens.metaTheme).toBe('#f8fafc');
     expect(lightTokens.stored).toBe('light');
 
     // Reload -> persists in light mode (zero flash via /theme-init.js)
@@ -448,5 +453,310 @@ test.describe('Milestone v1.1 Production E2E — Calm Light Theme (ADR-18), Auth
 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
+  });
+
+  test('50. RTL Arabic Text Containment & IBM Plex Sans Arabic Audit (320x568 & 390x844, light & dark)', async ({
+    page,
+  }) => {
+    const { consoleErrors, pageErrors, externalRequests } =
+      attachPageAuditTrackers(page);
+
+    await skipOnboarding(page, 'ar');
+
+    const nowIso = new Date().toISOString();
+    const today = localIsoDateOffset(0);
+    const periodId = '88888888-8888-4888-8888-888888888801';
+    const goalDoneId = '88888888-8888-4888-8888-888888888811';
+    const goalDurId = '88888888-8888-4888-8888-888888888812';
+    const actionLinkedId = '88888888-8888-4888-8888-888888888821';
+    const actionStandaloneId = '88888888-8888-4888-8888-888888888822';
+
+    await seedIndexedDbRows(page, {
+      periods: [
+        {
+          id: periodId,
+          user_id: LOCAL_USER_ID,
+          name: 'الربع الأول — خطة التعلم المستمر 2026',
+          starts_on: localIsoDateOffset(-14),
+          ends_on: localIsoDateOffset(75),
+          sort_order: 0,
+          note: 'فترة تجريبية واقعية لفحص التفاف النصوص العربية واحتوائها داخل البطاقات والأزرار',
+          main_goal_id: goalDoneId,
+          is_archived: false,
+          created_at: nowIso,
+          updated_at: nowIso,
+          deleted_at: null,
+          server_updated_at: nowIso,
+          sync_seq: 0,
+        },
+      ],
+      goals: [
+        {
+          id: goalDoneId,
+          user_id: LOCAL_USER_ID,
+          period_id: periodId,
+          parent_goal_id: null,
+          name: 'إنهاء كتاب العادات الذرية وتطبيق تمارينه العملية',
+          note: null,
+          measure_type: 'count',
+          unit: 'صفحة',
+          total_target: 100,
+          deadline: localIsoDateOffset(30),
+          status: 'active',
+          paused_from: null,
+          paused_until: null,
+          deadline_shifted: false,
+          is_favorite: true,
+          unit_key: 'u_page',
+          sort_order: 0,
+          created_at: nowIso,
+          updated_at: nowIso,
+          deleted_at: null,
+          server_updated_at: nowIso,
+          sync_seq: 0,
+        },
+        {
+          id: goalDurId,
+          user_id: LOCAL_USER_ID,
+          period_id: periodId,
+          parent_goal_id: null,
+          name: 'ممارسة القراءة الصوتية باللغة الإنجليزية بانتظام',
+          note: null,
+          measure_type: 'duration',
+          unit: 'ساعة',
+          total_target: 36000,
+          deadline: localIsoDateOffset(60),
+          status: 'active',
+          paused_from: null,
+          paused_until: null,
+          deadline_shifted: false,
+          is_favorite: false,
+          unit_key: 'u_hour',
+          sort_order: 1,
+          created_at: nowIso,
+          updated_at: nowIso,
+          deleted_at: null,
+          server_updated_at: nowIso,
+          sync_seq: 0,
+        },
+      ],
+      actions: [
+        {
+          id: actionLinkedId,
+          user_id: LOCAL_USER_ID,
+          goal_id: goalDoneId,
+          measure_type: 'count',
+          unit: 'صفحة',
+          name: 'جلسة قراءة وتلخيص مركز يوميًا بدون انقطاع',
+          recurrence: 'daily',
+          days_of_week: null,
+          times_per_week: null,
+          interval_days: null,
+          interval_anchor: null,
+          starts_on: localIsoDateOffset(-10),
+          input_step: 10,
+          is_paused: false,
+          paused_until: null,
+          sort_order: 0,
+          unit_key: 'u_page',
+          is_archived: false,
+          stalled_ack_on: null,
+          created_at: nowIso,
+          updated_at: nowIso,
+          deleted_at: null,
+          server_updated_at: nowIso,
+          sync_seq: 0,
+        },
+        {
+          id: actionStandaloneId,
+          user_id: LOCAL_USER_ID,
+          goal_id: null,
+          measure_type: 'duration',
+          unit: 'دقيقة',
+          name: 'تمارين تنفس وتركيز مسائية هادئة قبل النوم',
+          recurrence: 'daily',
+          days_of_week: null,
+          times_per_week: null,
+          interval_days: null,
+          interval_anchor: null,
+          starts_on: localIsoDateOffset(-7),
+          input_step: 600,
+          is_paused: false,
+          paused_until: null,
+          sort_order: 1,
+          unit_key: 'u_minute',
+          is_archived: false,
+          stalled_ack_on: null,
+          created_at: nowIso,
+          updated_at: nowIso,
+          deleted_at: null,
+          server_updated_at: nowIso,
+          sync_seq: 0,
+        },
+      ],
+      action_targets: [
+        {
+          id: '88888888-8888-4888-8888-888888888831',
+          user_id: LOCAL_USER_ID,
+          action_id: actionLinkedId,
+          effective_from: localIsoDateOffset(-10),
+          weekly_target: 70,
+          points_weight: 2,
+          created_at: nowIso,
+          updated_at: nowIso,
+          server_updated_at: nowIso,
+          sync_seq: 0,
+        },
+        {
+          id: '88888888-8888-4888-8888-888888888832',
+          user_id: LOCAL_USER_ID,
+          action_id: actionStandaloneId,
+          effective_from: localIsoDateOffset(-7),
+          weekly_target: 6000,
+          points_weight: 1,
+          created_at: nowIso,
+          updated_at: nowIso,
+          server_updated_at: nowIso,
+          sync_seq: 0,
+        },
+      ],
+      logs: [
+        {
+          id: '88888888-8888-4888-8888-888888888841',
+          user_id: LOCAL_USER_ID,
+          action_id: actionLinkedId,
+          stage_id: null,
+          log_date: today,
+          logged_at: nowIso,
+          server_at: nowIso,
+          quantity: 110,
+          kind: 'entry',
+          source: 'manual',
+          scope: null,
+          supersedes: [],
+          voided: false,
+          voided_at: null,
+          edited_at: null,
+          seq: 1,
+          note: null,
+          client_mutation_id: null,
+          created_at: nowIso,
+          updated_at: nowIso,
+          deleted_at: null,
+          server_updated_at: nowIso,
+          sync_seq: 0,
+        },
+      ],
+    });
+
+    const v11PreviewJson = JSON.stringify(buildE2eV11Payload(), null, 2);
+    const routes = [
+      '/ar/today',
+      '/ar/goals',
+      '/ar/periods',
+      '/ar/habits',
+      '/ar/import',
+      '/ar/auth',
+    ] as const;
+
+    const violations: string[] = [];
+
+    for (const theme of ['light', 'dark'] as const) {
+      await page.evaluate((t) => {
+        window.localStorage.setItem('mirror-theme', t);
+      }, theme);
+
+      for (const vp of [
+        { width: 320, height: 568 },
+        { width: 390, height: 844 },
+      ]) {
+        await page.setViewportSize(vp);
+
+        for (const route of routes) {
+          await page.goto(route);
+          await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+          await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+
+          if (route === '/ar/today') {
+            await expect(page.getByText('جلسة قراءة وتلخيص مركز يوميًا بدون انقطاع')).toBeVisible();
+          } else if (route === '/ar/goals') {
+            await expect(page.getByText('إنهاء كتاب العادات الذرية وتطبيق تمارينه العملية')).toBeVisible();
+          } else if (route === '/ar/periods') {
+            await expect(page.getByTestId('period-detail-card')).toBeVisible();
+          } else if (route === '/ar/habits') {
+            await expect(page.getByTestId('habits-list')).toBeVisible();
+          } else if (route === '/ar/import') {
+            await page.getByTestId('v11-import-file-input').setInputFiles({
+              name: 'rtl-audit-v11.json',
+              mimeType: 'application/json',
+              buffer: Buffer.from(v11PreviewJson, 'utf8'),
+            });
+            await expect(page.getByTestId('v11-import-preview')).toBeVisible();
+          } else if (route === '/ar/auth') {
+            await expect(page.getByTestId('auth-screen')).toBeVisible();
+          }
+
+          const audit = await page.evaluate(() => {
+            const vw = window.innerWidth;
+            const htmlStyle = getComputedStyle(document.documentElement);
+            const fontFamily = htmlStyle.fontFamily;
+            const pageOverflow = document.documentElement.scrollWidth > vw + 1;
+            const pageScrollWidth = document.documentElement.scrollWidth;
+
+            const selector =
+              'button, a, [data-testid^="habit-row"], [data-testid^="goal-card"], nav a';
+            const badItems: string[] = [];
+
+            for (const el of document.querySelectorAll<HTMLElement>(selector)) {
+              const cs = getComputedStyle(el);
+              if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+              const rect = el.getBoundingClientRect();
+              if (rect.width === 0 || rect.height === 0) continue;
+
+              const label =
+                el.getAttribute('data-testid') ||
+                el.getAttribute('aria-label') ||
+                (el.textContent ?? '').trim().slice(0, 32) ||
+                el.tagName;
+
+              if (rect.left < -1 || rect.right > vw + 1) {
+                badItems.push(
+                  `OUT_OF_VIEWPORT ${el.tagName}[${label}] left=${Math.round(rect.left)} right=${Math.round(rect.right)} vw=${vw}`,
+                );
+              }
+
+              const isScrollable =
+                cs.overflowX === 'auto' || cs.overflowX === 'scroll';
+              if (!isScrollable && el.scrollWidth > el.clientWidth + 2) {
+                badItems.push(
+                  `TEXT_OVERFLOW ${el.tagName}[${label}] scrollW=${el.scrollWidth} clientW=${el.clientWidth}`,
+                );
+              }
+            }
+
+            return { fontFamily, pageOverflow, pageScrollWidth, vw, badItems };
+          });
+
+          expect(
+            audit.fontFamily,
+            `Expected IBM Plex Sans Arabic on ${route} (${theme}, ${vp.width}px)`,
+          ).toContain('IBM Plex Sans Arabic');
+
+          if (audit.pageOverflow) {
+            violations.push(
+              `[${theme} ${vp.width}x${vp.height} ${route}] PAGE_OVERFLOW scrollW=${audit.pageScrollWidth} vw=${audit.vw}`,
+            );
+          }
+          for (const item of audit.badItems) {
+            violations.push(`[${theme} ${vp.width}x${vp.height} ${route}] ${item}`);
+          }
+        }
+      }
+    }
+
+    expect(violations).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+    expect(externalRequests).toEqual([]);
   });
 });

@@ -2,9 +2,12 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { ExternalLink, Link2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMirrorData } from '@/components/providers/mirror-data-provider';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { ErrorRetryCard, PageSkeleton } from '@/components/ui/skeleton-blocks';
 import { Calc, weekStartOf } from '@/lib/calc';
 import { deriveUnitKey } from '@/lib/calc/units';
@@ -25,8 +28,12 @@ import type {
   MeasureType,
   RecurrenceType,
 } from '@/lib/supabase/types';
+import { cn } from '@/lib/utils';
 
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6] as const;
+
+const INPUT_CLS =
+  'min-h-12 w-full min-w-0 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-sm text-[var(--txt)] placeholder:text-[var(--dim)] transition-colors focus-visible:border-[var(--acc)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]/30 disabled:opacity-50';
 
 export interface HabitFormProps {
   mode: 'create' | 'edit';
@@ -346,14 +353,17 @@ function HabitFormInner({
   }
 
   return (
-    <div className="space-y-5" data-testid="habit-form-page">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold text-[var(--txt)]">
+    <div
+      className="mx-auto w-full max-w-2xl space-y-5"
+      data-testid="habit-form-page"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="min-w-0 break-words text-xl font-bold text-[var(--txt)]">
           {mode === 'create' ? tForm('createTitle') : tForm('editTitle')}
         </h1>
         <Link
           href={`/${locale}/habits`}
-          className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card)] px-4 text-xs text-[var(--mut)]"
+          className={buttonVariants({ variant: 'secondary', size: 'sm' })}
         >
           {tCommon('cancel')}
         </Link>
@@ -361,247 +371,268 @@ function HabitFormInner({
 
       <form
         onSubmit={(e) => void handleSubmit(e)}
-        className="space-y-4 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4"
+        className="space-y-5"
         noValidate
       >
-        <label className="flex flex-col gap-1.5 text-xs text-[var(--mut)]">
-          <span>{tForm('nameLabel')}</span>
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            maxLength={100}
-            placeholder={tForm('namePlaceholder')}
-            data-testid="habit-form-name"
-            className="min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-sm text-[var(--txt)] placeholder:text-[var(--dim)]"
-          />
-        </label>
-
-        {/* Optional linked goal (works with 0 goals per ADR-07!) */}
-        {mode === 'create' ? (
-          <label className="flex flex-col gap-1.5 text-xs text-[var(--mut)]">
-            <span>{tForm('goalLabel')}</span>
-            <select
-              value={goalId}
-              onChange={(e) => handleGoalSelectChange(e.target.value)}
-              data-testid="habit-form-goal"
-              className="min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 text-sm text-[var(--txt)]"
-            >
-              <option value="">{tForm('noGoalOption')}</option>
-              {activeGoals.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name} ({g.unit})
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : null}
-
-        {/* Goal unit badge + open goal link (§5.6) */}
-        {selectedGoal ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 py-2.5 text-xs">
-            <span className="text-[var(--txt)]">
-              {tForm('goalUnitBadge', { unit: selectedGoal.unit })}
-            </span>
-            <Link
-              href={`/${locale}/goals/${selectedGoal.id}`}
-              className="inline-flex min-h-10 items-center text-[var(--acc)] underline"
-            >
-              {tForm('openGoalLink')}
-            </Link>
-          </div>
-        ) : null}
-
-        {/* Measure type & unit */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="flex flex-col gap-1.5 text-xs text-[var(--mut)]">
-            <span>{tForm('measureLabel')}</span>
-            <select
-              value={measureType}
-              disabled={lockMeasureInputs}
-              onChange={(e) => {
-                const next = e.target.value as MeasureType;
-                setMeasureType(next);
-                if (next === 'duration') {
-                  setUnit(tMeasure('unitSuggestions.minute'));
-                } else if (next === 'stages') {
-                  setUnit(tMeasure('unitSuggestions.stage'));
-                }
-              }}
-              data-testid="habit-form-measure"
-              className="min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 text-sm text-[var(--txt)] disabled:opacity-50"
-            >
-              <option value="count">{tMeasure('count')}</option>
-              <option value="duration">{tMeasure('duration')}</option>
-              <option value="stages">{tMeasure('stages')}</option>
-            </select>
-          </label>
-
-          <label className="flex flex-col gap-1.5 text-xs text-[var(--mut)]">
-            <span>{tForm('unitLabel')}</span>
+        {/* Basic Info & Optional Goal Link */}
+        <Card className="space-y-4 p-5 sm:p-6">
+          <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
+            <span>{tForm('nameLabel')}</span>
             <input
               type="text"
-              value={unit}
-              disabled={lockMeasureInputs}
-              onChange={(e) => setUnit(e.target.value)}
-              maxLength={24}
-              placeholder={tForm('unitPlaceholder')}
-              data-testid="habit-form-unit"
-              className="min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-sm text-[var(--txt)] placeholder:text-[var(--dim)] disabled:opacity-50"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={100}
+              placeholder={tForm('namePlaceholder')}
+              data-testid="habit-form-name"
+              className={INPUT_CLS}
             />
           </label>
-        </div>
 
-        {isMeasureLocked ? (
-          <p className="text-xs text-[var(--dim)]">
-            {tForm('measureLockedHint')}
-          </p>
-        ) : null}
+          {/* Optional linked goal (works with 0 goals per ADR-07!) */}
+          {mode === 'create' ? (
+            <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
+              <span>{tForm('goalLabel')}</span>
+              <select
+                value={goalId}
+                onChange={(e) => handleGoalSelectChange(e.target.value)}
+                data-testid="habit-form-goal"
+                className={INPUT_CLS}
+              >
+                <option value="">{tForm('noGoalOption')}</option>
+                {activeGoals.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name} ({g.unit})
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
 
-        {/* Recurrence (4 types) */}
-        <label className="flex flex-col gap-1.5 text-xs text-[var(--mut)]">
-          <span>{tForm('recurrenceLabel')}</span>
-          <select
-            value={recurrence}
-            onChange={(e) => setRecurrence(e.target.value as RecurrenceType)}
-            data-testid="habit-form-recurrence"
-            className="min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 text-sm text-[var(--txt)]"
-          >
-            <option value="daily">{tRec('daily')}</option>
-            <option value="specific_days">{tRec('specific_days')}</option>
-            <option value="weekly_count">{tRec('weekly_count')}</option>
-            <option value="interval_days">{tRec('interval_days')}</option>
-          </select>
-        </label>
-
-        {recurrence === 'specific_days' ? (
-          <div className="space-y-1.5">
-            <p className="text-xs text-[var(--mut)]">
-              {tForm('daysOfWeekLabel')}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {WEEKDAYS.map((d) => {
-                const active = daysOfWeek.includes(d);
-                return (
-                  <button
-                    key={d}
-                    type="button"
-                    onClick={() => toggleDay(d)}
-                    data-testid={`habit-form-day-${d}`}
-                    className={
-                      active
-                        ? 'min-h-12 min-w-12 rounded-xl bg-[var(--acc)] px-3 text-xs font-semibold text-[var(--acc-fg)]'
-                        : 'min-h-12 min-w-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 text-xs text-[var(--txt)]'
-                    }
-                  >
-                    {tWeekdays(String(d))}
-                  </button>
-                );
-              })}
+          {/* Goal unit badge + open goal link (§5.6) */}
+          {selectedGoal ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--acc)]/30 bg-[var(--acc-soft)] px-3.5 py-2.5 text-xs">
+              <span className="flex min-w-0 items-center gap-2 font-medium text-[var(--acc-text)]">
+                <Link2
+                  size={15}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                  className="shrink-0"
+                />
+                <span className="min-w-0 break-words">
+                  {tForm('goalUnitBadge', { unit: selectedGoal.unit })}
+                </span>
+              </span>
+              <Link
+                href={`/${locale}/goals/${selectedGoal.id}`}
+                className="inline-flex min-h-12 items-center gap-1.5 rounded-xl px-2 font-semibold text-[var(--acc-text)] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]"
+              >
+                <span>{tForm('openGoalLink')}</span>
+                <ExternalLink
+                  size={13}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                  className="shrink-0"
+                />
+              </Link>
             </div>
-          </div>
-        ) : null}
+          ) : null}
+        </Card>
 
-        {recurrence === 'weekly_count' ? (
-          <label className="flex flex-col gap-1.5 text-xs text-[var(--mut)]">
-            <span>{tForm('timesPerWeekLabel')}</span>
-            <input
-              type="text"
-              inputMode="numeric"
-              value={timesPerWeek}
-              onChange={(e) => setTimesPerWeek(e.target.value)}
-              data-testid="habit-form-times-per-week"
-              className="num-iso min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-sm text-[var(--txt)]"
-            />
-          </label>
-        ) : null}
-
-        {recurrence === 'interval_days' ? (
+        {/* Measure Type, Unit & Recurrence */}
+        <Card className="space-y-4 p-5 sm:p-6">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="flex flex-col gap-1.5 text-xs text-[var(--mut)]">
-              <span>{tForm('intervalDaysLabel')}</span>
+            <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
+              <span>{tForm('measureLabel')}</span>
+              <select
+                value={measureType}
+                disabled={lockMeasureInputs}
+                onChange={(e) => {
+                  const next = e.target.value as MeasureType;
+                  setMeasureType(next);
+                  if (next === 'duration') {
+                    setUnit(tMeasure('unitSuggestions.minute'));
+                  } else if (next === 'stages') {
+                    setUnit(tMeasure('unitSuggestions.stage'));
+                  }
+                }}
+                data-testid="habit-form-measure"
+                className={INPUT_CLS}
+              >
+                <option value="count">{tMeasure('count')}</option>
+                <option value="duration">{tMeasure('duration')}</option>
+                <option value="stages">{tMeasure('stages')}</option>
+              </select>
+            </label>
+
+            <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
+              <span>{tForm('unitLabel')}</span>
+              <input
+                type="text"
+                value={unit}
+                disabled={lockMeasureInputs}
+                onChange={(e) => setUnit(e.target.value)}
+                maxLength={24}
+                placeholder={tForm('unitPlaceholder')}
+                data-testid="habit-form-unit"
+                className={INPUT_CLS}
+              />
+            </label>
+          </div>
+
+          {isMeasureLocked ? (
+            <p className="min-w-0 break-words text-xs text-[var(--dim)]">
+              {tForm('measureLockedHint')}
+            </p>
+          ) : null}
+
+          {/* Recurrence (4 types) */}
+          <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
+            <span>{tForm('recurrenceLabel')}</span>
+            <select
+              value={recurrence}
+              onChange={(e) => setRecurrence(e.target.value as RecurrenceType)}
+              data-testid="habit-form-recurrence"
+              className={INPUT_CLS}
+            >
+              <option value="daily">{tRec('daily')}</option>
+              <option value="specific_days">{tRec('specific_days')}</option>
+              <option value="weekly_count">{tRec('weekly_count')}</option>
+              <option value="interval_days">{tRec('interval_days')}</option>
+            </select>
+          </label>
+
+          {recurrence === 'specific_days' ? (
+            <div className="space-y-2">
+              <p className="text-xs text-[var(--mut)]">
+                {tForm('daysOfWeekLabel')}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {WEEKDAYS.map((d) => {
+                  const active = daysOfWeek.includes(d);
+                  return (
+                    <Button
+                      key={d}
+                      variant={active ? 'primary' : 'secondary'}
+                      size="sm"
+                      onClick={() => toggleDay(d)}
+                      data-testid={`habit-form-day-${d}`}
+                      className="min-w-12"
+                    >
+                      {tWeekdays(String(d))}
+                    </Button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+
+          {recurrence === 'weekly_count' ? (
+            <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
+              <span>{tForm('timesPerWeekLabel')}</span>
               <input
                 type="text"
                 inputMode="numeric"
-                value={intervalDays}
-                onChange={(e) => setIntervalDays(e.target.value)}
-                data-testid="habit-form-interval-days"
-                className="num-iso min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-sm text-[var(--txt)]"
+                value={timesPerWeek}
+                onChange={(e) => setTimesPerWeek(e.target.value)}
+                data-testid="habit-form-times-per-week"
+                className={cn(INPUT_CLS, 'num-iso')}
               />
             </label>
-            <label className="flex flex-col gap-1.5 text-xs text-[var(--mut)]">
-              <span>{tForm('intervalAnchorLabel')}</span>
+          ) : null}
+
+          {recurrence === 'interval_days' ? (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
+                <span>{tForm('intervalDaysLabel')}</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={intervalDays}
+                  onChange={(e) => setIntervalDays(e.target.value)}
+                  data-testid="habit-form-interval-days"
+                  className={cn(INPUT_CLS, 'num-iso')}
+                />
+              </label>
+              <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
+                <span>{tForm('intervalAnchorLabel')}</span>
+                <input
+                  type="date"
+                  value={intervalAnchor}
+                  onChange={(e) => setIntervalAnchor(e.target.value)}
+                  data-testid="habit-form-interval-anchor"
+                  className={cn(INPUT_CLS, 'num-iso')}
+                />
+              </label>
+            </div>
+          ) : null}
+        </Card>
+
+        {/* Weekly Target, Weight (0..100), Input Step */}
+        <Card className="space-y-4 p-5 sm:p-6">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
+              <span>{tForm('weeklyTargetLabel')}</span>
               <input
-                type="date"
-                value={intervalAnchor}
-                onChange={(e) => setIntervalAnchor(e.target.value)}
-                data-testid="habit-form-interval-anchor"
-                className="num-iso min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 text-sm text-[var(--txt)]"
+                type="text"
+                inputMode="decimal"
+                value={weeklyTarget}
+                onChange={(e) => setWeeklyTarget(e.target.value)}
+                data-testid="habit-form-weekly-target"
+                className={cn(INPUT_CLS, 'num-iso')}
+              />
+            </label>
+
+            <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
+              <span>{tForm('weightLabel')}</span>
+              <input
+                type="text"
+                inputMode="decimal"
+                value={pointsWeight}
+                onChange={(e) => setPointsWeight(e.target.value)}
+                data-testid="habit-form-weight"
+                className={cn(INPUT_CLS, 'num-iso')}
+              />
+            </label>
+
+            <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
+              <span>{tForm('inputStepLabel')}</span>
+              <input
+                type="text"
+                inputMode="decimal"
+                value={inputStep}
+                onChange={(e) => setInputStep(e.target.value)}
+                data-testid="habit-form-step"
+                className={cn(INPUT_CLS, 'num-iso')}
               />
             </label>
           </div>
-        ) : null}
 
-        {/* Weekly target, Weight (0..100), Input Step */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <label className="flex flex-col gap-1.5 text-xs text-[var(--mut)]">
-            <span>{tForm('weeklyTargetLabel')}</span>
-            <input
-              type="text"
-              inputMode="decimal"
-              value={weeklyTarget}
-              onChange={(e) => setWeeklyTarget(e.target.value)}
-              data-testid="habit-form-weekly-target"
-              className="num-iso min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-sm text-[var(--txt)]"
-            />
-          </label>
-
-          <label className="flex flex-col gap-1.5 text-xs text-[var(--mut)]">
-            <span>{tForm('weightLabel')}</span>
-            <input
-              type="text"
-              inputMode="decimal"
-              value={pointsWeight}
-              onChange={(e) => setPointsWeight(e.target.value)}
-              data-testid="habit-form-weight"
-              className="num-iso min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-sm text-[var(--txt)]"
-            />
-          </label>
-
-          <label className="flex flex-col gap-1.5 text-xs text-[var(--mut)]">
-            <span>{tForm('inputStepLabel')}</span>
-            <input
-              type="text"
-              inputMode="decimal"
-              value={inputStep}
-              onChange={(e) => setInputStep(e.target.value)}
-              data-testid="habit-form-step"
-              className="num-iso min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-sm text-[var(--txt)]"
-            />
-          </label>
-        </div>
-
-        <p className="text-xs text-[var(--dim)]">{tForm('weightZeroHint')}</p>
+          <p className="min-w-0 break-words text-xs leading-relaxed text-[var(--dim)]">
+            {tForm('weightZeroHint')}
+          </p>
+        </Card>
 
         {formError ? (
           <p
             role="alert"
             data-testid="habit-form-error"
-            className="rounded-xl border border-[var(--amber)] bg-[var(--card2)] p-3 text-xs text-[var(--amber)]"
+            className="min-w-0 break-words rounded-xl border border-[var(--amber)]/35 bg-[var(--amber-soft)] p-3.5 text-xs font-medium text-[var(--amber)]"
           >
             {formError}
           </p>
         ) : null}
 
-        <div className="flex justify-end pt-2">
-          <button
+        <div className="flex flex-wrap justify-end gap-3">
+          <Button
             type="submit"
+            variant="primary"
+            size="lg"
             disabled={busy}
             data-testid="habit-form-submit"
-            className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--acc)] px-6 text-sm font-semibold text-[var(--acc-fg)] disabled:opacity-50"
           >
             {mode === 'create' ? tForm('submitCreate') : tForm('submitSave')}
-          </button>
+          </Button>
         </div>
       </form>
     </div>

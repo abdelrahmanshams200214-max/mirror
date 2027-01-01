@@ -1,10 +1,25 @@
 'use client';
 
 import Link from 'next/link';
+import {
+  Archive,
+  CalendarPlus,
+  CheckCircle2,
+  FolderInput,
+  Pencil,
+  Plus,
+  Star,
+  Trash2,
+  Unlink,
+  X,
+} from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { GoalCard } from '@/components/goals/goal-card';
 import { useMirrorData } from '@/components/providers/mirror-data-provider';
+import { Badge } from '@/components/ui/badge';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { ErrorRetryCard, PageSkeleton } from '@/components/ui/skeleton-blocks';
@@ -22,6 +37,10 @@ import {
   formatPercent,
   formatQuantityWithUnit,
 } from '@/lib/i18n/format';
+import { cn } from '@/lib/utils';
+
+const INPUT_CLS =
+  'min-h-12 w-full min-w-0 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-sm text-[var(--txt)] placeholder:text-[var(--dim)] transition-colors focus-visible:border-[var(--acc)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]/30 disabled:opacity-50';
 
 export function PeriodsView() {
   const tPeriods = useTranslations('periods');
@@ -165,64 +184,81 @@ export function PeriodsView() {
     <div className="space-y-5" data-testid="periods-screen">
       {/* Header + New period button */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold text-[var(--txt)]">
+        <h1 className="min-w-0 break-words text-xl font-bold text-[var(--txt)]">
           {tPeriods('title')}
         </h1>
         <Link
           href={`/${locale}/periods/new`}
           data-testid="periods-new-btn"
-          className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--acc)] px-5 text-sm font-semibold text-[var(--acc-fg)] hover:opacity-90"
+          className={buttonVariants({ variant: 'primary' })}
         >
-          {tPeriods('newPeriod')}
+          <Plus size={16} strokeWidth={2} aria-hidden="true" className="shrink-0" />
+          <span>{tPeriods('newPeriod')}</span>
         </Link>
       </div>
 
       {/* Optional 4-quarters generator (§3.1) */}
-      <form
-        onSubmit={(e) => void handleCreateQuarters(e)}
-        data-testid="periods-quarters-form"
-        className="flex flex-wrap items-end gap-2 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-3.5"
-      >
-        <label className="flex flex-col gap-1 text-xs text-[var(--mut)]">
-          <span>{tPeriods('quartersYearLabel')}</span>
-          <input
-            type="text"
-            inputMode="numeric"
-            value={effectiveYear}
-            onChange={(e) => setQuarterYearInput(e.target.value)}
-            data-testid="periods-quarters-year-input"
-            className="num-iso min-h-12 w-28 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 text-sm text-[var(--txt)]"
-          />
-        </label>
-
-        <button
-          type="submit"
-          disabled={busy}
-          data-testid="periods-create-quarters-btn"
-          className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 text-xs font-medium text-[var(--txt)] hover:border-[var(--acc)]"
+      <Card className="p-4 sm:p-5">
+        <form
+          onSubmit={(e) => void handleCreateQuarters(e)}
+          data-testid="periods-quarters-form"
+          className="flex flex-wrap items-end gap-3"
         >
-          {tPeriods('createQuartersBtn')}
-        </button>
+          <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
+            <span className="min-w-0 break-words">
+              {tPeriods('quartersYearLabel')}
+            </span>
+            <input
+              type="text"
+              inputMode="numeric"
+              value={effectiveYear}
+              onChange={(e) => setQuarterYearInput(e.target.value)}
+              data-testid="periods-quarters-year-input"
+              className={cn(INPUT_CLS, 'num-iso w-28')}
+            />
+          </label>
 
-        {quarterMsg ? (
-          <p
-            data-testid="periods-quarters-success"
-            className="w-full text-xs text-[var(--acc)]"
+          <Button
+            type="submit"
+            variant="outline-accent"
+            disabled={busy}
+            data-testid="periods-create-quarters-btn"
           >
-            {quarterMsg}
-          </p>
-        ) : null}
+            <CalendarPlus
+              size={16}
+              strokeWidth={1.75}
+              aria-hidden="true"
+              className="shrink-0"
+            />
+            <span>{tPeriods('createQuartersBtn')}</span>
+          </Button>
 
-        {quarterError ? (
-          <p
-            role="alert"
-            data-testid="periods-quarters-error"
-            className="w-full text-xs text-[var(--amber)]"
-          >
-            {quarterError}
-          </p>
-        ) : null}
-      </form>
+          {quarterMsg ? (
+            <p
+              data-testid="periods-quarters-success"
+              className="flex w-full min-w-0 items-center gap-2 rounded-xl border border-[var(--acc)]/30 bg-[var(--acc-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--acc-text)]"
+            >
+              <CheckCircle2
+                size={15}
+                strokeWidth={1.75}
+                aria-hidden="true"
+                className="shrink-0"
+              />
+              <span className="min-w-0 break-words">{quarterMsg}</span>
+            </p>
+          ) : null}
+
+          {quarterError ? (
+            <p
+              role="alert"
+              data-testid="periods-quarters-error"
+              className="w-full min-w-0 break-words rounded-xl border border-[var(--amber)]/35 bg-[var(--amber-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--amber)]"
+            >
+              {quarterError}
+            </p>
+          ) : null}
+        </form>
+      </Card>
 
       {/* Period switcher timeline bar */}
       {vm.activePeriods.length === 0 && vm.archivedPeriods.length === 0 ? (
@@ -237,8 +273,8 @@ export function PeriodsView() {
       ) : (
         <>
           {vm.activePeriods.length > 0 ? (
-            <section className="space-y-2">
-              <h2 className="text-xs font-semibold text-[var(--mut)]">
+            <section className="space-y-2.5">
+              <h2 className="min-w-0 break-words text-xs font-semibold text-[var(--mut)]">
                 {tPeriods('activePeriodsTitle')}
               </h2>
               <div
@@ -248,19 +284,15 @@ export function PeriodsView() {
                 {vm.activePeriods.map((item) => {
                   const isSel = selected?.period.id === item.period.id;
                   return (
-                    <button
+                    <Button
                       key={item.period.id}
-                      type="button"
+                      variant={isSel ? 'primary' : 'secondary'}
+                      size="sm"
                       onClick={() => setSelectedPeriodId(item.period.id)}
                       data-testid={`period-pill-${item.period.id}`}
-                      className={
-                        isSel
-                          ? 'min-h-12 rounded-xl bg-[var(--acc)] px-4 text-xs font-semibold text-[var(--acc-fg)]'
-                          : 'min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card)] px-4 text-xs font-medium text-[var(--txt)] hover:border-[var(--mut)]'
-                      }
                     >
                       {item.period.name}
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
@@ -268,8 +300,8 @@ export function PeriodsView() {
           ) : null}
 
           {vm.archivedPeriods.length > 0 ? (
-            <section className="space-y-2">
-              <h2 className="text-xs font-semibold text-[var(--dim)]">
+            <section className="space-y-2.5">
+              <h2 className="min-w-0 break-words text-xs font-semibold text-[var(--dim)]">
                 {tPeriods('archivedPeriodsTitle')}
               </h2>
               <div
@@ -279,19 +311,19 @@ export function PeriodsView() {
                 {vm.archivedPeriods.map((item) => {
                   const isSel = selected?.period.id === item.period.id;
                   return (
-                    <button
+                    <Button
                       key={item.period.id}
-                      type="button"
+                      variant={isSel ? 'amber' : 'ghost'}
+                      size="sm"
                       onClick={() => setSelectedPeriodId(item.period.id)}
                       data-testid={`period-pill-${item.period.id}`}
-                      className={
-                        isSel
-                          ? 'min-h-12 rounded-xl bg-[var(--amber)] px-4 text-xs font-semibold text-[var(--amber-fg)]'
-                          : 'min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 text-xs text-[var(--mut)]'
-                      }
+                      className={cn(
+                        !isSel &&
+                          'border border-[var(--line)] bg-[var(--card2)]/70',
+                      )}
                     >
                       {item.period.name}
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
@@ -300,32 +332,32 @@ export function PeriodsView() {
 
           {/* Selected period detail */}
           {selected ? (
-            <section
+            <Card
               data-testid="period-detail-card"
-              className="space-y-4 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4"
+              className="space-y-5 p-5 sm:p-6"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <h2
                       data-testid="period-detail-name"
-                      className="text-lg font-semibold text-[var(--txt)]"
+                      className="min-w-0 break-words text-lg font-bold leading-snug text-[var(--txt)]"
                     >
                       {selected.period.name}
                     </h2>
                     {selected.isEnded ? (
-                      <span className="rounded-lg border border-[var(--line)] bg-[var(--card2)] px-2 py-0.5 text-xs text-[var(--dim)]">
+                      <Badge variant="default">
                         {tGoals('periodEndedBadge')}
-                      </span>
+                      </Badge>
                     ) : null}
                   </div>
-                  <p className="tabular-nums mt-0.5 text-xs text-[var(--dim)]">
+                  <p className="min-w-0 break-words tabular-nums text-xs text-[var(--dim)]">
                     {formatLocalDate(selected.period.starts_on, locale)}
                     {' — '}
                     {formatLocalDate(selected.period.ends_on, locale)}
                   </p>
                   {selected.period.note ? (
-                    <p className="mt-2 text-xs text-[var(--mut)]">
+                    <p className="min-w-0 break-words pt-1 text-xs leading-relaxed text-[var(--mut)]">
                       {selected.period.note}
                     </p>
                   ) : null}
@@ -335,24 +367,40 @@ export function PeriodsView() {
                   <Link
                     href={`/${locale}/periods/${selected.period.id}/edit`}
                     data-testid="period-edit-btn"
-                    className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 text-xs font-medium text-[var(--txt)]"
+                    className={buttonVariants({
+                      variant: 'secondary',
+                      size: 'sm',
+                    })}
                   >
-                    {tPeriods('editPeriod')}
+                    <Pencil
+                      size={14}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                      className="shrink-0"
+                    />
+                    <span>{tPeriods('editPeriod')}</span>
                   </Link>
 
                   {selected.period.is_archived ? (
-                    <button
-                      type="button"
+                    <Button
+                      variant="primary"
+                      size="sm"
                       onClick={() => void handleUnarchive()}
                       data-testid="period-unarchive-btn"
-                      className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--acc)] px-4 text-xs font-semibold text-[var(--acc-fg)]"
                     >
-                      {tPeriods('unarchivePeriod')}
-                    </button>
+                      <Archive
+                        size={14}
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                        className="shrink-0"
+                      />
+                      <span>{tPeriods('unarchivePeriod')}</span>
+                    </Button>
                   ) : null}
 
-                  <button
-                    type="button"
+                  <Button
+                    variant="subtle-amber"
+                    size="sm"
                     onClick={() => {
                       setMoveTargetId(
                         selected.otherPeriodsForMove[0]?.id ?? '',
@@ -360,21 +408,26 @@ export function PeriodsView() {
                       setDeleteSheetOpen(true);
                     }}
                     data-testid="period-delete-btn"
-                    className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 text-xs font-medium text-[var(--amber)]"
                   >
-                    {tPeriods('deletePeriod')}
-                  </button>
+                    <Trash2
+                      size={14}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                      className="shrink-0"
+                    />
+                    <span>{tPeriods('deletePeriod')}</span>
+                  </Button>
                 </div>
               </div>
 
               {/* Unified progress bar (same-unit active goals only) */}
               {selected.progress.showUnifiedBar &&
               selected.progress.pct !== null ? (
-                <div className="space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="text-[var(--mut)]">
+                <div className="space-y-2.5 rounded-xl bg-[var(--card2)]/75 p-4">
+                  <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-2 text-xs">
+                    <span className="min-w-0 break-words text-[var(--mut)]">
                       {tPeriods('totalAchievedLabel')}{' '}
-                      <strong className="tabular-nums text-[var(--txt)]">
+                      <strong className="tabular-nums font-semibold text-[var(--txt)]">
                         {formatQuantityWithUnit(
                           selected.progress.achievedUser,
                           selected.progress.unit ?? '',
@@ -382,7 +435,7 @@ export function PeriodsView() {
                         )}
                       </strong>
                     </span>
-                    <span className="num-iso text-sm font-semibold text-[var(--txt)]">
+                    <span className="num-iso text-base font-bold text-[var(--txt)]">
                       {formatPercent(selected.progress.pct)}
                     </span>
                   </div>
@@ -394,20 +447,22 @@ export function PeriodsView() {
                   />
                 </div>
               ) : selected.progress.mixedUnits ? (
-                <p className="text-xs text-[var(--dim)]">
+                <p className="min-w-0 break-words rounded-xl bg-[var(--card2)]/60 px-4 py-3 text-xs text-[var(--dim)]">
                   {tGoals('periodMixedUnitsHint')}
                 </p>
               ) : null}
 
               {/* Main goal (display only — zero calculation effect per §3.1) */}
-              <div className="rounded-xl border border-[var(--line)] bg-[var(--card2)] p-3">
-                <label className="flex flex-col gap-1.5 text-xs text-[var(--mut)]">
-                  <span>{tPeriods('mainGoalLabel')}</span>
+              <div className="space-y-2.5 rounded-xl bg-[var(--card2)]/75 p-4">
+                <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
+                  <span className="min-w-0 break-words font-medium">
+                    {tPeriods('mainGoalLabel')}
+                  </span>
                   <select
                     value={selected.period.main_goal_id ?? ''}
                     onChange={(e) => void handleMainGoalChange(e.target.value)}
                     data-testid="period-main-goal-select"
-                    className="min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card)] px-3 text-sm text-[var(--txt)]"
+                    className={cn(INPUT_CLS, 'bg-[var(--card)]')}
                   >
                     <option value="">{tPeriods('noMainGoal')}</option>
                     {selected.goals.map((card) => (
@@ -418,22 +473,31 @@ export function PeriodsView() {
                   </select>
                 </label>
                 {selected.mainGoal ? (
-                  <p
+                  <Badge
+                    variant="accent"
                     data-testid="period-main-goal-badge"
-                    className="mt-2 text-xs font-semibold text-[var(--acc)]"
                   >
-                    {selected.mainGoal.name}
-                  </p>
+                    <Star
+                      size={13}
+                      strokeWidth={1.75}
+                      fill="currentColor"
+                      aria-hidden="true"
+                      className="shrink-0"
+                    />
+                    <span className="min-w-0 break-words">
+                      {selected.mainGoal.name}
+                    </span>
+                  </Badge>
                 ) : null}
               </div>
 
               {/* Goals belonging to selected period */}
-              <div className="space-y-3 pt-1">
-                <h3 className="text-sm font-semibold text-[var(--txt)]">
+              <div className="space-y-3 border-t border-[var(--line)] pt-4">
+                <h3 className="min-w-0 break-words text-sm font-semibold text-[var(--txt)]">
                   {tPeriods('goalsInPeriodTitle')}
                 </h3>
                 {selected.goals.length === 0 ? (
-                  <p className="text-sm text-[var(--mut)]">
+                  <p className="min-w-0 break-words text-sm text-[var(--mut)]">
                     {tPeriods('noGoalsInPeriod')}
                   </p>
                 ) : (
@@ -454,7 +518,7 @@ export function PeriodsView() {
                   </div>
                 )}
               </div>
-            </section>
+            </Card>
           ) : null}
         </>
       )}
@@ -462,7 +526,7 @@ export function PeriodsView() {
       {/* 3-Option Period Deletion Sheet (§5.8) */}
       {deleteSheetOpen && selected ? (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 sm:items-center"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 p-4 backdrop-blur-sm sm:items-center"
           role="dialog"
           aria-modal="true"
           aria-labelledby="period-delete-sheet-title"
@@ -471,24 +535,25 @@ export function PeriodsView() {
             if (e.target === e.currentTarget) setDeleteSheetOpen(false);
           }}
         >
-          <div className="w-full max-w-md space-y-4 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-2xl">
+          <Card className="w-full max-w-md space-y-4 p-5 shadow-[var(--shadow-elevated)] sm:p-6">
             <div className="flex items-center justify-between gap-2">
               <h2
                 id="period-delete-sheet-title"
-                className="text-base font-semibold text-[var(--txt)]"
+                className="min-w-0 break-words text-base font-bold text-[var(--txt)]"
               >
                 {tDel('title')}
               </h2>
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={tCommon('close')}
                 onClick={() => setDeleteSheetOpen(false)}
-                className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 text-xs text-[var(--mut)]"
               >
-                {tCommon('close')}
-              </button>
+                <X size={18} strokeWidth={1.75} aria-hidden="true" />
+              </Button>
             </div>
 
-            <p className="text-xs text-[var(--mut)]">
+            <p className="min-w-0 break-words text-xs leading-relaxed text-[var(--mut)]">
               {selected.allGoalsCount > 0
                 ? tDel('hasGoalsMessage', {
                     count: formatLatinNumber(selected.allGoalsCount, 0),
@@ -500,14 +565,16 @@ export function PeriodsView() {
               {/* Option 1: Move goals to another period */}
               {selected.allGoalsCount > 0 &&
               selected.otherPeriodsForMove.length > 0 ? (
-                <div className="space-y-2 rounded-xl border border-[var(--line)] bg-[var(--card2)] p-3">
-                  <label className="flex flex-col gap-1.5 text-xs text-[var(--mut)]">
-                    <span>{tDel('selectTargetPeriod')}</span>
+                <div className="space-y-2.5 rounded-xl bg-[var(--card2)]/80 p-3.5">
+                  <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
+                    <span className="min-w-0 break-words">
+                      {tDel('selectTargetPeriod')}
+                    </span>
                     <select
                       value={moveTargetId}
                       onChange={(e) => setMoveTargetId(e.target.value)}
                       data-testid="period-delete-move-target"
-                      className="min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card)] px-3 text-sm text-[var(--txt)]"
+                      className={cn(INPUT_CLS, 'bg-[var(--card)]')}
                     >
                       {selected.otherPeriodsForMove.map((p) => (
                         <option key={p.id} value={p.id}>
@@ -516,45 +583,77 @@ export function PeriodsView() {
                       ))}
                     </select>
                   </label>
-                  <button
-                    type="button"
+                  <Button
+                    variant="primary"
+                    size="sm"
                     disabled={busy}
                     onClick={() => void handleDeleteStrategy('move')}
                     data-testid="period-delete-opt-move"
-                    className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-[var(--acc)] px-4 text-xs font-semibold text-[var(--acc-fg)]"
+                    className="w-full"
                   >
-                    {tDel('optionMove')}
-                  </button>
+                    <FolderInput
+                      size={15}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                      className="shrink-0"
+                    />
+                    <span>{tDel('optionMove')}</span>
+                  </Button>
                 </div>
               ) : null}
 
               {/* Option 2: Detach goals (or remove empty period) */}
-              <button
-                type="button"
+              <Button
+                variant="subtle-amber"
+                size="sm"
                 disabled={busy}
                 onClick={() => void handleDeleteStrategy('detach')}
                 data-testid="period-delete-opt-detach"
-                className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-[var(--amber)] bg-[var(--card2)] px-4 text-xs font-semibold text-[var(--amber)]"
+                className="w-full"
               >
-                {selected.allGoalsCount > 0
-                  ? tDel('optionDetach')
-                  : tDel('confirmDeleteEmpty')}
-              </button>
+                {selected.allGoalsCount > 0 ? (
+                  <Unlink
+                    size={15}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                    className="shrink-0"
+                  />
+                ) : (
+                  <Trash2
+                    size={15}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                    className="shrink-0"
+                  />
+                )}
+                <span>
+                  {selected.allGoalsCount > 0
+                    ? tDel('optionDetach')
+                    : tDel('confirmDeleteEmpty')}
+                </span>
+              </Button>
 
               {/* Option 3: Archive period instead */}
               {!selected.period.is_archived ? (
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  size="sm"
                   disabled={busy}
                   onClick={() => void handleDeleteStrategy('archive')}
                   data-testid="period-delete-opt-archive"
-                  className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 text-xs font-medium text-[var(--txt)]"
+                  className="w-full"
                 >
-                  {tDel('optionArchive')}
-                </button>
+                  <Archive
+                    size={15}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                    className="shrink-0"
+                  />
+                  <span>{tDel('optionArchive')}</span>
+                </Button>
               ) : null}
             </div>
-          </div>
+          </Card>
         </div>
       ) : null}
     </div>

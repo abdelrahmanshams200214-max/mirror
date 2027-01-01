@@ -1,10 +1,29 @@
 'use client';
 
 import Link from 'next/link';
+import {
+  Archive,
+  ArchiveRestore,
+  ArrowDown,
+  ArrowUp,
+  CalendarPlus,
+  Link2,
+  Pause,
+  Pencil,
+  Play,
+  Plus,
+  Search,
+  Trash2,
+  Unlink,
+  X,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { LinkActionSheet } from '@/components/goals/link-action-sheet';
 import { useMirrorData } from '@/components/providers/mirror-data-provider';
+import { Badge } from '@/components/ui/badge';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetryCard, PageSkeleton } from '@/components/ui/skeleton-blocks';
@@ -28,6 +47,7 @@ import {
   formatShortDate,
 } from '@/lib/i18n/format';
 import type { ExceptionReason } from '@/lib/supabase/types';
+import { cn } from '@/lib/utils';
 
 const FILTER_MODES: readonly HabitsFilterMode[] = [
   'all',
@@ -43,6 +63,9 @@ const EXCEPTION_REASONS: readonly ExceptionReason[] = [
   'busy',
   'other',
 ] as const;
+
+const INPUT_CLS =
+  'min-h-12 w-full min-w-0 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-sm text-[var(--txt)] placeholder:text-[var(--dim)] transition-colors focus-visible:border-[var(--acc)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]/30 disabled:opacity-50';
 
 export function HabitsListView() {
   const tHabits = useTranslations('habits');
@@ -227,51 +250,56 @@ export function HabitsListView() {
     <div className="space-y-5" data-testid="habits-screen">
       {/* Header + fixed New Action button */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold text-[var(--txt)]">
+        <h1 className="min-w-0 break-words text-xl font-bold text-[var(--txt)]">
           {tHabits('title')}
         </h1>
         <Link
           href={`/${locale}/habits/new`}
           data-testid="habits-new-btn"
-          className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--acc)] px-5 text-sm font-semibold text-[var(--acc-fg)] hover:opacity-90"
+          className={buttonVariants({ variant: 'primary' })}
         >
-          {tHabits('newHabit')}
+          <Plus size={16} strokeWidth={2} aria-hidden="true" className="shrink-0" />
+          <span>{tHabits('newHabit')}</span>
         </Link>
       </div>
 
       {/* Search & filter pills (§5.9) */}
-      <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-3.5 space-y-3">
-        <input
-          type="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={tHabits('searchPlaceholder')}
-          aria-label={tHabits('searchLabel')}
-          data-testid="habits-search-input"
-          className="min-h-12 w-full rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-sm text-[var(--txt)] placeholder:text-[var(--dim)]"
-        />
+      <Card className="space-y-3.5 p-4 sm:p-5">
+        <div className="relative min-w-0">
+          <Search
+            size={16}
+            strokeWidth={1.75}
+            aria-hidden="true"
+            className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-[var(--dim)]"
+          />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={tHabits('searchPlaceholder')}
+            aria-label={tHabits('searchLabel')}
+            data-testid="habits-search-input"
+            className={cn(INPUT_CLS, 'ps-10')}
+          />
+        </div>
 
         <div className="flex flex-wrap gap-2">
           {FILTER_MODES.map((mode) => (
-            <button
+            <Button
               key={mode}
-              type="button"
+              variant={filter === mode ? 'primary' : 'secondary'}
+              size="sm"
               onClick={() => setFilter(mode)}
               data-testid={`habits-filter-${mode}`}
-              className={
-                filter === mode
-                  ? 'min-h-12 rounded-xl bg-[var(--acc)] px-3.5 text-xs font-semibold text-[var(--acc-fg)]'
-                  : 'min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-xs text-[var(--txt)]'
-              }
             >
-              <span>{filterLabel(mode)}</span>{' '}
+              <span>{filterLabel(mode)}</span>
               <span className="num-iso opacity-80">
                 ({formatLatinNumber(vm.countsByFilter[mode], 0)})
               </span>
-            </button>
+            </Button>
           ))}
         </div>
-      </section>
+      </Card>
 
       {/* Unified actions list */}
       {vm.items.length === 0 ? (
@@ -306,58 +334,58 @@ export function HabitsListView() {
                 }}
                 data-testid={`habits-row-${item.action.id}`}
                 data-habit-name={item.action.name}
-                className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4"
+                className="card-surface relative min-w-0 overflow-hidden rounded-2xl p-4 sm:p-5"
               >
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 items-start justify-between gap-3">
                   <button
                     type="button"
                     onClick={() => toggleExpand(item)}
                     aria-expanded={isExpanded}
                     data-testid={`habits-toggle-${item.action.id}`}
-                    className="min-w-0 flex-1 text-start"
+                    className="min-w-0 flex-1 overflow-hidden rounded-xl text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]"
                   >
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-base font-semibold text-[var(--txt)]">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      <span className="min-w-0 break-words text-base font-bold leading-snug text-[var(--txt)]">
                         {item.action.name}
                       </span>
 
                       {item.goalName ? (
-                        <span className="rounded-lg border border-[var(--acc)] bg-[var(--card2)] px-2 py-0.5 text-xs text-[var(--acc)]">
-                          {item.goalName}
-                        </span>
+                        <Badge variant="accent">{item.goalName}</Badge>
                       ) : (
-                        <span className="rounded-lg border border-[var(--line)] bg-[var(--card2)] px-2 py-0.5 text-xs text-[var(--mut)]">
+                        <Badge variant="default">
                           {tHabits('standaloneBadge')}
-                        </span>
+                        </Badge>
                       )}
 
                       {item.action.is_paused ? (
-                        <span className="rounded-lg border border-[var(--amber)] bg-[var(--card2)] px-2 py-0.5 text-xs text-[var(--amber)]">
+                        <Badge variant="amber">
                           {tHabits('pausedBadge')}
-                        </span>
+                        </Badge>
                       ) : null}
 
                       {item.action.is_archived ? (
-                        <span className="rounded-lg border border-[var(--line)] bg-[var(--card2)] px-2 py-0.5 text-xs text-[var(--dim)]">
+                        <Badge variant="outline">
                           {tHabits('archivedBadge')}
-                        </span>
+                        </Badge>
                       ) : null}
                     </div>
 
-                    <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[var(--mut)]">
-                      <span className="tabular-nums">
+                    <div className="mt-2 flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-xs text-[var(--mut)]">
+                      <span className="min-w-0 break-words tabular-nums">
                         {tHabits('weeklyTargetInfo', {
                           target: formatLatinNumber(item.weeklyTargetUser, 2),
                           unit: item.action.unit,
                         })}
                       </span>
-                      <span>{tRec(item.action.recurrence)}</span>
+                      <span className="min-w-0 break-words">
+                        {tRec(item.action.recurrence)}
+                      </span>
                       <span className="num-iso">
                         {tToday('weightBadge', {
                           weight: formatLatinNumber(item.weight, 2),
                         })}
                       </span>
-                      <span className="tabular-nums text-[var(--txt)]">
+                      <span className="min-w-0 break-words tabular-nums font-medium text-[var(--txt)]">
                         {tHabits('thisWeekInfo', {
                           amount: formatLatinNumber(item.thisWeekAmountUser, 2),
                           unit: item.action.unit,
@@ -367,36 +395,23 @@ export function HabitsListView() {
                   </button>
 
                   {/* WCAG 2.5.7 reorder buttons */}
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <button
-                      type="button"
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Button
+                      variant="secondary"
+                      size="icon"
                       disabled={busy || !item.canMoveUp}
                       onClick={() =>
                         void handleReorder(reorderIdList(visibleIds, idx, 'up'))
                       }
                       aria-label={tCommon('moveUp')}
                       data-testid={`habits-move-up-${item.action.id}`}
-                      className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] text-[var(--txt)] disabled:opacity-35"
                     >
-                      <svg
-                        viewBox="0 0 24 24"
-                        width="16"
-                        height="16"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="M12 19 V5 M6 11 L12 5 L18 11"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    </button>
+                      <ArrowUp size={16} strokeWidth={1.75} aria-hidden="true" />
+                    </Button>
 
-                    <button
-                      type="button"
+                    <Button
+                      variant="secondary"
+                      size="icon"
                       disabled={busy || !item.canMoveDown}
                       onClick={() =>
                         void handleReorder(
@@ -405,24 +420,13 @@ export function HabitsListView() {
                       }
                       aria-label={tCommon('moveDown')}
                       data-testid={`habits-move-down-${item.action.id}`}
-                      className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] text-[var(--txt)] disabled:opacity-35"
                     >
-                      <svg
-                        viewBox="0 0 24 24"
-                        width="16"
-                        height="16"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
+                      <ArrowDown
+                        size={16}
+                        strokeWidth={1.75}
                         aria-hidden="true"
-                      >
-                        <path
-                          d="M12 5 V19 M6 13 L12 19 L18 13"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    </button>
+                      />
+                    </Button>
                   </div>
                 </div>
 
@@ -433,13 +437,13 @@ export function HabitsListView() {
                     className="mt-4 space-y-4 border-t border-[var(--line)] pt-4"
                   >
                     {/* Quick quota & weight update -> writes dated action_targets row for today */}
-                    <div className="space-y-3 rounded-xl border border-[var(--line)] bg-[var(--card2)] p-3.5">
-                      <p className="text-xs font-medium text-[var(--mut)]">
+                    <div className="space-y-3 rounded-xl bg-[var(--card2)]/75 p-4">
+                      <p className="min-w-0 break-words text-xs font-semibold text-[var(--mut)]">
                         {tHabits('quickEditTitle')}
                       </p>
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <label className="flex flex-col gap-1 text-xs text-[var(--mut)]">
-                          <span>
+                        <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
+                          <span className="min-w-0 break-words">
                             {tHabits('weeklyTargetLabel', {
                               unit: item.action.unit,
                             })}
@@ -450,45 +454,48 @@ export function HabitsListView() {
                             value={targetDraft}
                             onChange={(e) => setTargetDraft(e.target.value)}
                             data-testid={`habits-target-input-${item.action.id}`}
-                            className="num-iso min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card)] px-3 text-sm text-[var(--txt)]"
+                            className={cn(INPUT_CLS, 'num-iso bg-[var(--card)]')}
                           />
                         </label>
-                        <label className="flex flex-col gap-1 text-xs text-[var(--mut)]">
-                          <span>{tHabits('weightLabel')}</span>
+                        <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
+                          <span className="min-w-0 break-words">
+                            {tHabits('weightLabel')}
+                          </span>
                           <input
                             type="text"
                             inputMode="decimal"
                             value={weightDraft}
                             onChange={(e) => setWeightDraft(e.target.value)}
                             data-testid={`habits-weight-input-${item.action.id}`}
-                            className="num-iso min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card)] px-3 text-sm text-[var(--txt)]"
+                            className={cn(INPUT_CLS, 'num-iso bg-[var(--card)]')}
                           />
                         </label>
                       </div>
-                      <button
-                        type="button"
+                      <Button
+                        variant="primary"
+                        size="sm"
                         disabled={busy}
                         onClick={() => void handleSaveTargetWeight(item)}
                         data-testid={`habits-save-target-btn-${item.action.id}`}
-                        className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--acc)] px-4 text-xs font-semibold text-[var(--acc-fg)]"
                       >
                         {tHabits('saveTargetBtn')}
-                      </button>
+                      </Button>
                     </div>
 
                     {/* Action lifecycle controls: pause, archive, link/unlink, edit, delete */}
                     <div className="flex flex-wrap items-center gap-2">
                       {!item.action.is_paused ? (
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
                           <input
                             type="date"
                             value={pauseUntilDraft}
                             onChange={(e) => setPauseUntilDraft(e.target.value)}
                             aria-label={tHabits('pauseUntilPlaceholder')}
-                            className="num-iso min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 text-xs text-[var(--txt)]"
+                            className="num-iso min-h-12 min-w-0 max-w-full rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 text-xs text-[var(--txt)] focus-visible:border-[var(--acc)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]/30"
                           />
-                          <button
-                            type="button"
+                          <Button
+                            variant="subtle-amber"
+                            size="sm"
                             disabled={busy}
                             onClick={async () => {
                               await actionsRepository.setPaused(
@@ -501,14 +508,20 @@ export function HabitsListView() {
                               await refresh();
                             }}
                             data-testid={`habits-pause-btn-${item.action.id}`}
-                            className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 text-xs font-medium text-[var(--amber)]"
                           >
-                            {tHabits('pauseActionBtn')}
-                          </button>
+                            <Pause
+                              size={14}
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                              className="shrink-0"
+                            />
+                            <span>{tHabits('pauseActionBtn')}</span>
+                          </Button>
                         </div>
                       ) : (
-                        <button
-                          type="button"
+                        <Button
+                          variant="primary"
+                          size="sm"
                           disabled={busy}
                           onClick={async () => {
                             await actionsRepository.setPaused(
@@ -521,14 +534,20 @@ export function HabitsListView() {
                             await refresh();
                           }}
                           data-testid={`habits-resume-btn-${item.action.id}`}
-                          className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--acc)] px-4 text-xs font-semibold text-[var(--acc-fg)]"
                         >
-                          {tHabits('resumeActionBtn')}
-                        </button>
+                          <Play
+                            size={14}
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                            className="shrink-0"
+                          />
+                          <span>{tHabits('resumeActionBtn')}</span>
+                        </Button>
                       )}
 
-                      <button
-                        type="button"
+                      <Button
+                        variant="secondary"
+                        size="sm"
                         disabled={busy}
                         onClick={async () => {
                           await actionsRepository.setArchived(
@@ -540,87 +559,131 @@ export function HabitsListView() {
                           await refresh();
                         }}
                         data-testid={`habits-archive-btn-${item.action.id}`}
-                        className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 text-xs text-[var(--txt)]"
                       >
-                        {item.action.is_archived
-                          ? tHabits('unarchiveActionBtn')
-                          : tHabits('archiveActionBtn')}
-                      </button>
+                        {item.action.is_archived ? (
+                          <ArchiveRestore
+                            size={14}
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                            className="shrink-0"
+                          />
+                        ) : (
+                          <Archive
+                            size={14}
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                            className="shrink-0"
+                          />
+                        )}
+                        <span>
+                          {item.action.is_archived
+                            ? tHabits('unarchiveActionBtn')
+                            : tHabits('archiveActionBtn')}
+                        </span>
+                      </Button>
 
                       {item.goalId ? (
-                        <button
-                          type="button"
+                        <Button
+                          variant="subtle-amber"
+                          size="sm"
                           onClick={() => setUnlinkingItem(item)}
                           data-testid={`habits-unlink-btn-${item.action.id}`}
-                          className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 text-xs text-[var(--amber)]"
                         >
-                          {tDetail('unlinkBtn')}
-                        </button>
+                          <Unlink
+                            size={14}
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                            className="shrink-0"
+                          />
+                          <span>{tDetail('unlinkBtn')}</span>
+                        </Button>
                       ) : (
-                        <button
-                          type="button"
+                        <Button
+                          variant="outline-accent"
+                          size="sm"
                           onClick={() => setLinkingItem(item)}
                           data-testid={`habits-link-btn-${item.action.id}`}
-                          className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 text-xs text-[var(--acc)]"
                         >
-                          {tGoals('linkToGoalButton')}
-                        </button>
+                          <Link2
+                            size={14}
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                            className="shrink-0"
+                          />
+                          <span>{tGoals('linkToGoalButton')}</span>
+                        </Button>
                       )}
 
                       <Link
                         href={`/${locale}/habits/${item.action.id}/edit`}
                         data-testid={`habits-edit-link-${item.action.id}`}
-                        className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 text-xs text-[var(--txt)]"
+                        className={buttonVariants({
+                          variant: 'secondary',
+                          size: 'sm',
+                        })}
                       >
-                        {tHabits('openFullEdit')}
+                        <Pencil
+                          size={14}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                          className="shrink-0"
+                        />
+                        <span>{tHabits('openFullEdit')}</span>
                       </Link>
 
                       {!item.hasLogs ? (
-                        <button
-                          type="button"
+                        <Button
+                          variant="subtle-amber"
+                          size="sm"
                           onClick={() => setDeletingItem(item)}
                           data-testid={`habits-delete-btn-${item.action.id}`}
-                          className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 text-xs text-[var(--amber)]"
                         >
-                          {tHabits('deleteActionBtn')}
-                        </button>
+                          <Trash2
+                            size={14}
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                            className="shrink-0"
+                          />
+                          <span>{tHabits('deleteActionBtn')}</span>
+                        </Button>
                       ) : null}
                     </div>
 
                     {item.hasLogs ? (
                       <p
                         data-testid={`habits-delete-blocked-${item.action.id}`}
-                        className="text-xs text-[var(--dim)]"
+                        className="min-w-0 break-words text-xs text-[var(--dim)]"
                       >
                         {tHabits('deleteBlockedHint')}
                       </p>
                     ) : null}
 
                     {/* Exceptions management */}
-                    <div className="space-y-2 rounded-xl border border-[var(--line)] bg-[var(--card2)] p-3.5">
-                      <p className="text-xs font-semibold text-[var(--mut)]">
+                    <div className="space-y-3 rounded-xl bg-[var(--card2)]/75 p-4">
+                      <p className="min-w-0 break-words text-xs font-semibold text-[var(--mut)]">
                         {tHabits('exceptionsTitle')}
                       </p>
                       {item.exceptions.length === 0 ? (
-                        <p className="text-xs text-[var(--dim)]">
+                        <p className="min-w-0 break-words text-xs text-[var(--dim)]">
                           {tHabits('noExceptions')}
                         </p>
                       ) : (
-                        <ul className="space-y-1.5 text-xs">
+                        <ul className="space-y-2 text-xs">
                           {item.exceptions.map((ex) => (
                             <li
                               key={ex.id}
-                              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--line)] bg-[var(--card)] px-3 py-2"
+                              className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--card)] px-3.5 py-2.5"
                             >
-                              <span className="text-[var(--txt)]">
+                              <span className="min-w-0 break-words text-[var(--txt)]">
                                 {formatShortDate(ex.from_date, locale)}
                                 {' — '}
                                 {formatShortDate(ex.to_date, locale)}
                                 {' · '}
                                 {tReasons(ex.reason)}
                               </span>
-                              <button
-                                type="button"
+                              <Button
+                                variant="subtle-amber"
+                                size="sm"
                                 onClick={async () => {
                                   await dayMarksRepository.softDeleteException(
                                     db,
@@ -629,29 +692,34 @@ export function HabitsListView() {
                                   );
                                   await refresh();
                                 }}
-                                className="inline-flex min-h-10 items-center px-2 text-xs text-[var(--amber)]"
                               >
-                                {tToday('removeException')}
-                              </button>
+                                <X
+                                  size={13}
+                                  strokeWidth={1.75}
+                                  aria-hidden="true"
+                                  className="shrink-0"
+                                />
+                                <span>{tToday('removeException')}</span>
+                              </Button>
                             </li>
                           ))}
                         </ul>
                       )}
 
-                      <div className="grid grid-cols-1 gap-2 pt-2 sm:grid-cols-4">
+                      <div className="grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-2 lg:grid-cols-4">
                         <input
                           type="date"
                           value={excFrom}
                           onChange={(e) => setExcFrom(e.target.value)}
                           aria-label={tToday('exceptionFromLabel')}
-                          className="num-iso min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card)] px-2.5 text-xs text-[var(--txt)]"
+                          className={cn(INPUT_CLS, 'num-iso bg-[var(--card)] text-xs')}
                         />
                         <input
                           type="date"
                           value={excTo}
                           onChange={(e) => setExcTo(e.target.value)}
                           aria-label={tToday('exceptionToLabel')}
-                          className="num-iso min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card)] px-2.5 text-xs text-[var(--txt)]"
+                          className={cn(INPUT_CLS, 'num-iso bg-[var(--card)] text-xs')}
                         />
                         <select
                           value={excReason}
@@ -659,7 +727,7 @@ export function HabitsListView() {
                             setExcReason(e.target.value as ExceptionReason)
                           }
                           aria-label={tToday('exceptionReasonLabel')}
-                          className="min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card)] px-2.5 text-xs text-[var(--txt)]"
+                          className={cn(INPUT_CLS, 'bg-[var(--card)] text-xs')}
                         >
                           {EXCEPTION_REASONS.map((r) => (
                             <option key={r} value={r}>
@@ -667,19 +735,28 @@ export function HabitsListView() {
                             </option>
                           ))}
                         </select>
-                        <button
-                          type="button"
+                        <Button
+                          variant="outline-accent"
+                          size="sm"
                           disabled={busy}
                           onClick={() => void handleAddException(item)}
-                          className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--acc)] bg-[var(--card)] px-3 text-xs font-medium text-[var(--acc)]"
                         >
-                          {tHabits('addExceptionBtn')}
-                        </button>
+                          <CalendarPlus
+                            size={14}
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                            className="shrink-0"
+                          />
+                          <span>{tHabits('addExceptionBtn')}</span>
+                        </Button>
                       </div>
                     </div>
 
                     {inlineError ? (
-                      <p role="alert" className="text-xs text-[var(--amber)]">
+                      <p
+                        role="alert"
+                        className="min-w-0 break-words rounded-xl border border-[var(--amber)]/35 bg-[var(--amber-soft)] p-3 text-xs font-medium text-[var(--amber)]"
+                      >
                         {inlineError}
                       </p>
                     ) : null}

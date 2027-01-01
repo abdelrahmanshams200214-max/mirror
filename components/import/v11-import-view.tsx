@@ -1,9 +1,22 @@
 'use client';
 
 import Link from 'next/link';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  CheckCircle2,
+  Download,
+  FileJson,
+  Loader2,
+  ShieldCheck,
+  Upload,
+} from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMirrorData } from '@/components/providers/mirror-data-provider';
+import { Badge } from '@/components/ui/badge';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { MAX_IMPORT_BYTES } from '@/lib/data/constants';
 import {
   formatByteSize,
@@ -22,6 +35,7 @@ import {
   type ExecuteV11ImportResult,
   type V11VerificationReport,
 } from '@/lib/import/v11-verify';
+import { cn } from '@/lib/utils';
 
 export function V11ImportView() {
   const t = useTranslations('v11Import');
@@ -221,31 +235,65 @@ export function V11ImportView() {
     !execResult?.ok;
 
   return (
-    <div className="space-y-6" data-testid="v11-import-screen">
+    <div
+      className="mx-auto w-full max-w-4xl space-y-5"
+      data-testid="v11-import-screen"
+    >
       <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-xl font-semibold text-[var(--txt)]">
+        <div className="min-w-0 flex-1 space-y-1">
+          <h1 className="min-w-0 break-words text-xl font-bold text-[var(--txt)]">
             {t('title')}
           </h1>
-          <p className="text-sm text-[var(--mut)]">{t('subtitle')}</p>
+          <p className="min-w-0 break-words text-sm leading-relaxed text-[var(--mut)]">
+            {t('subtitle')}
+          </p>
         </div>
         <Link
           href={`/${locale}/today`}
-          className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card)] px-4 text-sm font-medium text-[var(--txt)] hover:border-[var(--mut)]"
+          className={buttonVariants({ variant: 'secondary', size: 'sm' })}
         >
-          {t('backToToday')}
+          <ArrowLeft
+            size={15}
+            strokeWidth={1.75}
+            aria-hidden="true"
+            className="shrink-0 rtl:rotate-180"
+          />
+          <span>{t('backToToday')}</span>
         </Link>
       </header>
 
       {/* Step 1: File picker */}
-      <section className="space-y-3 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5">
-        <h2 className="text-sm font-semibold text-[var(--txt)]">
-          {t('step1Title')}
-        </h2>
-        <p className="text-xs text-[var(--mut)]">{t('fileHint')}</p>
+      <Card className="space-y-4 p-5 sm:p-6">
+        <div className="flex items-start gap-3">
+          <span
+            aria-hidden="true"
+            className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[var(--acc-soft)] text-[var(--acc-text)]"
+          >
+            <FileJson size={18} strokeWidth={1.75} />
+          </span>
+          <div className="min-w-0 space-y-1">
+            <h2 className="min-w-0 break-words text-sm font-semibold text-[var(--txt)]">
+              {t('step1Title')}
+            </h2>
+            <p className="min-w-0 break-words text-xs leading-relaxed text-[var(--mut)]">
+              {t('fileHint')}
+            </p>
+          </div>
+        </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <label className="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-xl bg-[var(--acc)] px-5 py-3 text-sm font-semibold text-[var(--acc-fg)] hover:opacity-90">
+          <label
+            className={cn(
+              buttonVariants({ variant: 'primary' }),
+              'cursor-pointer focus-within:ring-2 focus-within:ring-[var(--acc)] focus-within:ring-offset-2 focus-within:ring-offset-[var(--bg)]',
+            )}
+          >
+            <Upload
+              size={16}
+              strokeWidth={1.75}
+              aria-hidden="true"
+              className="shrink-0"
+            />
             <span>{t('chooseFileBtn')}</span>
             <input
               ref={fileInputRef}
@@ -261,8 +309,17 @@ export function V11ImportView() {
         </div>
 
         {busyAnalyze ? (
-          <p role="status" className="text-xs text-[var(--mut)]">
-            {t('analyzing')}
+          <p
+            role="status"
+            className="flex items-center gap-2 text-xs text-[var(--mut)]"
+          >
+            <Loader2
+              size={15}
+              strokeWidth={1.75}
+              aria-hidden="true"
+              className="shrink-0 motion-safe:animate-spin"
+            />
+            <span className="min-w-0 break-words">{t('analyzing')}</span>
           </p>
         ) : null}
 
@@ -270,41 +327,55 @@ export function V11ImportView() {
           <div
             role="alert"
             data-testid="v11-import-error"
-            className="rounded-xl border border-[var(--amber)] bg-[var(--card2)] px-4 py-3 text-sm text-[var(--amber)]"
+            className="flex items-start gap-2.5 rounded-xl border border-[var(--amber)]/35 border-s-2 border-s-[var(--amber)] bg-[var(--amber-soft)] px-4 py-3 text-sm font-medium text-[var(--amber)]"
           >
-            {errorMessage}
+            <AlertTriangle
+              size={17}
+              strokeWidth={1.75}
+              aria-hidden="true"
+              className="mt-0.5 shrink-0"
+            />
+            <span className="min-w-0 break-words">{errorMessage}</span>
           </div>
         ) : null}
-      </section>
+      </Card>
 
       {/* Step 2: Preview & 6-Level Verification */}
       {parsed && verification ? (
         <div className="space-y-5">
           {isDuplicate && !execResult?.ok ? (
-            <section
+            <Card
               role="alert"
               data-testid="v11-import-duplicate-banner"
-              className="space-y-1.5 rounded-2xl border border-[var(--amber)] bg-[var(--card)] p-5"
+              className="space-y-2 border-[var(--amber)]/35 border-s-2 border-s-[var(--amber)] bg-[var(--amber-soft)] p-5"
             >
-              <h2 className="text-sm font-semibold text-[var(--amber)]">
-                {t('duplicateTitle')}
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-[var(--amber)]">
+                <AlertTriangle
+                  size={16}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                  className="shrink-0"
+                />
+                <span className="min-w-0 break-words">
+                  {t('duplicateTitle')}
+                </span>
               </h2>
-              <p className="tabular-nums text-xs text-[var(--mut)]">
+              <p className="min-w-0 break-all tabular-nums text-xs leading-relaxed text-[var(--mut)]">
                 {t('duplicateBody', { fingerprint: parsed.fingerprint })}
               </p>
-            </section>
+            </Card>
           ) : null}
 
-          <section
+          <Card
             data-testid="v11-import-preview"
-            className="space-y-4 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5"
+            className="space-y-4 p-5 sm:p-6"
           >
-            <h2 className="text-sm font-semibold text-[var(--txt)]">
+            <h2 className="min-w-0 break-words text-sm font-semibold text-[var(--txt)]">
               {t('previewTitle')}
             </h2>
 
-            <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
-              <div className="rounded-xl border border-[var(--line)] bg-[var(--card2)] p-3">
+            <div className="grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-2">
+              <div className="min-w-0 rounded-xl bg-[var(--card2)]/75 p-3.5">
                 <span className="text-[var(--mut)]">
                   {t('sourceVersionLabel')}{' '}
                 </span>
@@ -312,7 +383,7 @@ export function V11ImportView() {
                   {formatLatinNumber(parsed.sourceVersion, 0)}
                 </span>
               </div>
-              <div className="rounded-xl border border-[var(--line)] bg-[var(--card2)] p-3">
+              <div className="min-w-0 rounded-xl bg-[var(--card2)]/75 p-3.5">
                 <span className="text-[var(--mut)]">
                   {t('fileSizeLabel')}{' '}
                 </span>
@@ -320,17 +391,17 @@ export function V11ImportView() {
                   {formatByteSize(parsed.byteSize)}
                 </span>
               </div>
-              <div className="rounded-xl border border-[var(--line)] bg-[var(--card2)] p-3">
+              <div className="min-w-0 rounded-xl bg-[var(--card2)]/75 p-3.5">
                 <span className="text-[var(--mut)]">
                   {t('dateRangeLabel')}{' '}
                 </span>
-                <span className="num-iso font-semibold text-[var(--txt)]">
+                <span className="num-iso break-words font-semibold text-[var(--txt)]">
                   {parsed.preview.firstLogDate && parsed.preview.lastLogDate
                     ? `${parsed.preview.firstLogDate} — ${parsed.preview.lastLogDate}`
                     : t('noLogsInFile')}
                 </span>
               </div>
-              <div className="rounded-xl border border-[var(--line)] bg-[var(--card2)] p-3">
+              <div className="min-w-0 rounded-xl bg-[var(--card2)]/75 p-3.5">
                 <span className="text-[var(--mut)]">
                   {t('totalRowsLabel')}{' '}
                 </span>
@@ -341,7 +412,7 @@ export function V11ImportView() {
             </div>
 
             {parsed.preview.lastWeekSnapshot ? (
-              <p className="text-xs text-[var(--mut)]">
+              <p className="min-w-0 break-words text-xs text-[var(--mut)]">
                 {t('lastWeekSnapLabel')}{' '}
                 <span className="num-iso font-medium text-[var(--txt)]">
                   {parsed.preview.lastWeekSnapshot}
@@ -349,7 +420,7 @@ export function V11ImportView() {
               </p>
             ) : null}
 
-            <p className="break-all text-xs text-[var(--dim)]">
+            <p className="min-w-0 break-all text-xs text-[var(--dim)]">
               {t('fingerprintLabel')}{' '}
               <span className="num-iso text-[var(--mut)]">
                 {parsed.fingerprint}
@@ -374,31 +445,39 @@ export function V11ImportView() {
               ).map(([key, count]) => (
                 <div
                   key={key}
-                  className="rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 py-2.5 text-center"
+                  className="min-w-0 rounded-xl bg-[var(--card2)]/75 px-3 py-2.5 text-center"
                 >
-                  <p className="num-iso text-base font-semibold text-[var(--txt)]">
+                  <p className="num-iso text-base font-bold text-[var(--txt)]">
                     {formatLatinNumber(count, 0)}
                   </p>
-                  <p className="text-xs text-[var(--mut)]">
+                  <p className="min-w-0 break-words text-xs text-[var(--mut)]">
                     {t(`counts.${key}`)}
                   </p>
                 </div>
               ))}
             </div>
-          </section>
+          </Card>
 
           {/* Documented warnings & notices */}
           {hasWarnings ? (
-            <section
+            <Card
               data-testid="v11-import-warnings"
-              className="space-y-2 rounded-2xl border border-[var(--amber)] bg-[var(--card)] p-5 text-xs"
+              className="space-y-2.5 border-[var(--amber)]/35 border-s-2 border-s-[var(--amber)] bg-[var(--amber-soft)] p-5 text-xs"
             >
-              <h2 className="text-sm font-semibold text-[var(--amber)]">
-                {t('warningsTitle')}
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-[var(--amber)]">
+                <AlertTriangle
+                  size={16}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                  className="shrink-0"
+                />
+                <span className="min-w-0 break-words">
+                  {t('warningsTitle')}
+                </span>
               </h2>
-              <ul className="space-y-1.5 text-[var(--txt)]">
+              <ul className="space-y-1.5 leading-relaxed text-[var(--txt)]">
                 {parsed.orphanedNotesPromoted.length > 0 ? (
-                  <li className="tabular-nums">
+                  <li className="min-w-0 break-words tabular-nums">
                     {t('orphanedNotesNotice', {
                       count: formatLatinNumber(
                         parsed.orphanedNotesPromoted.length,
@@ -409,7 +488,7 @@ export function V11ImportView() {
                   </li>
                 ) : null}
                 {parsed.computedSnapshotDeductions.length > 0 ? (
-                  <li className="tabular-nums">
+                  <li className="min-w-0 break-words tabular-nums">
                     {t('computedDeductionsNotice', {
                       count: formatLatinNumber(
                         parsed.computedSnapshotDeductions.length,
@@ -422,7 +501,7 @@ export function V11ImportView() {
                   </li>
                 ) : null}
                 {parsed.stuckTimers.length > 0 ? (
-                  <li className="tabular-nums">
+                  <li className="min-w-0 break-words tabular-nums">
                     {t('stuckTimersNotice', {
                       items: parsed.stuckTimers
                         .map((st) => `${st.actionName} (${st.unit})`)
@@ -431,83 +510,89 @@ export function V11ImportView() {
                   </li>
                 ) : null}
                 {parsed.carriedActionNames.length > 0 ? (
-                  <li>
+                  <li className="min-w-0 break-words">
                     {t('carriedActionsNotice', {
                       names: parsed.carriedActionNames.join(' · '),
                     })}
                   </li>
                 ) : null}
                 {parsed.skippedItems.length > 0 ? (
-                  <li className="tabular-nums">
+                  <li className="min-w-0 break-words tabular-nums">
                     {t('skippedItemsNotice', {
                       count: formatLatinNumber(parsed.skippedItems.length, 0),
                     })}
                   </li>
                 ) : null}
               </ul>
-            </section>
+            </Card>
           ) : null}
 
           {/* 6-Level Verification Matrix */}
-          <section
+          <Card
             data-testid="v11-import-verification"
-            className="space-y-4 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5"
+            className="space-y-4 p-5 sm:p-6"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-[var(--txt)]">
-                {t('levelsTitle')}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold text-[var(--txt)]">
+                <ShieldCheck
+                  size={18}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                  className="shrink-0 text-[var(--acc-text)]"
+                />
+                <span className="min-w-0 break-words">{t('levelsTitle')}</span>
               </h2>
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={handleDownloadReport}
                 data-testid="v11-import-download-report-btn"
-                className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 text-xs font-medium text-[var(--txt)] hover:border-[var(--mut)]"
               >
-                {t('downloadReportBtn')}
-              </button>
+                <Download
+                  size={15}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                  className="shrink-0"
+                />
+                <span>{t('downloadReportBtn')}</span>
+              </Button>
             </div>
 
             {/* Level 1 */}
-            <div className="rounded-xl border border-[var(--line)] bg-[var(--card2)] p-3.5">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-[var(--txt)]">
+            <div className="rounded-xl bg-[var(--card2)]/75 p-4">
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                <p className="min-w-0 break-words text-xs font-semibold text-[var(--txt)]">
                   {t('level1Title')}
                 </p>
-                <span
+                <Badge
                   data-testid="v11-level1-status"
-                  className={
-                    verification.level1Counts.passed
-                      ? 'rounded-lg bg-[var(--acc)] px-2.5 py-0.5 text-xs font-semibold text-[var(--acc-fg)]'
-                      : 'rounded-lg bg-[var(--amber)] px-2.5 py-0.5 text-xs font-semibold text-[var(--amber-fg)]'
-                  }
+                  variant={verification.level1Counts.passed ? 'accent' : 'amber'}
                 >
                   {verification.level1Counts.passed
                     ? t('levelStatusOk')
                     : t('levelStatusBlocked')}
-                </span>
+                </Badge>
               </div>
             </div>
 
             {/* Level 2 (Raw Totals Stop Gate) */}
-            <div className="space-y-2.5 rounded-xl border border-[var(--line)] bg-[var(--card2)] p-3.5">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-[var(--txt)]">
+            <div className="space-y-2.5 rounded-xl bg-[var(--card2)]/75 p-4">
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                <p className="min-w-0 break-words text-xs font-semibold text-[var(--txt)]">
                   {t('level2Title')}
                 </p>
-                <span
+                <Badge
                   data-testid="v11-level2-status"
-                  className={
-                    verification.level2RawTotals.passed
-                      ? 'rounded-lg bg-[var(--acc)] px-2.5 py-0.5 text-xs font-semibold text-[var(--acc-fg)]'
-                      : 'rounded-lg bg-[var(--amber)] px-2.5 py-0.5 text-xs font-semibold text-[var(--amber-fg)]'
+                  variant={
+                    verification.level2RawTotals.passed ? 'accent' : 'amber'
                   }
                 >
                   {verification.level2RawTotals.passed
                     ? t('levelStatusOk')
                     : t('levelStatusBlocked')}
-                </span>
+                </Badge>
               </div>
-              <p className="tabular-nums text-xs text-[var(--mut)]">
+              <p className="min-w-0 break-words tabular-nums text-xs text-[var(--mut)]">
                 {t('level2Summary', {
                   count: formatLatinNumber(
                     verification.level2RawTotals.rows.length,
@@ -521,7 +606,7 @@ export function V11ImportView() {
               </p>
 
               {!verification.level2RawTotals.passed ? (
-                <p className="text-xs text-[var(--amber)]">
+                <p className="min-w-0 break-words text-xs font-medium text-[var(--amber)]">
                   {t('level2BlockedDetail', {
                     details: verification.level2RawTotals.blockingFailures
                       .map((f) => `${f.actionName} (${formatLatinNumber(f.diff, 4)})`)
@@ -531,40 +616,52 @@ export function V11ImportView() {
               ) : null}
 
               {verification.level2RawTotals.rows.length > 0 ? (
-                <div className="overflow-x-auto">
+                <div className="min-w-0 overflow-x-auto">
                   <table className="w-full text-start text-xs">
                     <thead>
                       <tr className="border-b border-[var(--line)] text-[var(--mut)]">
-                        <th className="py-1.5 pe-3 text-start">{t('colAction')}</th>
-                        <th className="py-1.5 pe-3 text-start">{t('colUnit')}</th>
-                        <th className="py-1.5 pe-3 text-start">{t('colFactor')}</th>
-                        <th className="py-1.5 pe-3 text-start">{t('colSourceQty')}</th>
-                        <th className="py-1.5 pe-3 text-start">{t('colCanonicalQty')}</th>
-                        <th className="py-1.5 text-start">{t('colDiff')}</th>
+                        <th className="py-2 pe-3 text-start font-medium">
+                          {t('colAction')}
+                        </th>
+                        <th className="py-2 pe-3 text-start font-medium">
+                          {t('colUnit')}
+                        </th>
+                        <th className="py-2 pe-3 text-start font-medium">
+                          {t('colFactor')}
+                        </th>
+                        <th className="py-2 pe-3 text-start font-medium">
+                          {t('colSourceQty')}
+                        </th>
+                        <th className="py-2 pe-3 text-start font-medium">
+                          {t('colCanonicalQty')}
+                        </th>
+                        <th className="py-2 text-start font-medium">
+                          {t('colDiff')}
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
                       {verification.level2RawTotals.rows.map((row) => (
                         <tr
                           key={row.actionId}
-                          className="border-b border-[var(--line)]/50 text-[var(--txt)]"
+                          className="border-b border-[var(--line)]/50 text-[var(--txt)] last:border-b-0"
                         >
-                          <td className="py-1.5 pe-3 font-medium">
+                          <td className="py-2 pe-3 font-medium">
                             {row.actionName}
                           </td>
-                          <td className="py-1.5 pe-3 text-[var(--mut)]">
+                          <td className="py-2 pe-3 text-[var(--mut)]">
                             {row.unit}
                           </td>
-                          <td className="num-iso py-1.5 pe-3">
+                          <td className="num-iso whitespace-nowrap py-2 pe-3">
                             {formatLatinNumber(row.durationFactor, 0)}
                           </td>
-                          <td className="num-iso py-1.5 pe-3">
+                          <td className="num-iso whitespace-nowrap py-2 pe-3">
                             {formatLatinNumber(row.sourceRawTotal, 4)}
                           </td>
-                          <td className="num-iso py-1.5 pe-3">
+                          <td className="num-iso whitespace-nowrap py-2 pe-3">
                             {formatLatinNumber(row.targetCanonicalTotal, 4)}
                           </td>
-                          <td className="num-iso py-1.5">
+                          <td className="num-iso whitespace-nowrap py-2">
                             {formatLatinNumber(row.diff, 4)}
                           </td>
                         </tr>
@@ -576,37 +673,49 @@ export function V11ImportView() {
             </div>
 
             {/* Level 3 (10-Day Audit Sample) */}
-            <div className="space-y-2 rounded-xl border border-[var(--line)] bg-[var(--card2)] p-3.5">
-              <p className="text-xs font-semibold text-[var(--txt)]">
+            <div className="space-y-2.5 rounded-xl bg-[var(--card2)]/75 p-4">
+              <p className="min-w-0 break-words text-xs font-semibold text-[var(--txt)]">
                 {t('level3Title')}
               </p>
               {verification.level3AuditSample.rows.length > 0 ? (
-                <div className="overflow-x-auto">
+                <div className="min-w-0 overflow-x-auto">
                   <table className="w-full text-start text-xs">
                     <thead>
                       <tr className="border-b border-[var(--line)] text-[var(--mut)]">
-                        <th className="py-1.5 pe-3 text-start">{t('colDate')}</th>
-                        <th className="py-1.5 pe-3 text-start">{t('colAction')}</th>
-                        <th className="py-1.5 pe-3 text-start">{t('colSourceQty')}</th>
-                        <th className="py-1.5 pe-3 text-start">{t('colCanonicalQty')}</th>
-                        <th className="py-1.5 text-start">{t('colSourceKind')}</th>
+                        <th className="py-2 pe-3 text-start font-medium">
+                          {t('colDate')}
+                        </th>
+                        <th className="py-2 pe-3 text-start font-medium">
+                          {t('colAction')}
+                        </th>
+                        <th className="py-2 pe-3 text-start font-medium">
+                          {t('colSourceQty')}
+                        </th>
+                        <th className="py-2 pe-3 text-start font-medium">
+                          {t('colCanonicalQty')}
+                        </th>
+                        <th className="py-2 text-start font-medium">
+                          {t('colSourceKind')}
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
                       {verification.level3AuditSample.rows.map((row, idx) => (
                         <tr
                           key={`${row.date}-${row.actionName}-${idx}`}
-                          className="border-b border-[var(--line)]/50 text-[var(--txt)]"
+                          className="border-b border-[var(--line)]/50 text-[var(--txt)] last:border-b-0"
                         >
-                          <td className="num-iso py-1.5 pe-3">{row.date}</td>
-                          <td className="py-1.5 pe-3">{row.actionName}</td>
-                          <td className="tabular-nums py-1.5 pe-3">
+                          <td className="num-iso whitespace-nowrap py-2 pe-3">
+                            {row.date}
+                          </td>
+                          <td className="py-2 pe-3">{row.actionName}</td>
+                          <td className="tabular-nums whitespace-nowrap py-2 pe-3">
                             {`${formatLatinNumber(row.sourceQty, 4)} ${row.unit}`}
                           </td>
-                          <td className="num-iso py-1.5 pe-3">
+                          <td className="num-iso whitespace-nowrap py-2 pe-3">
                             {formatLatinNumber(row.canonicalQty, 4)}
                           </td>
-                          <td className="py-1.5 text-[var(--mut)]">
+                          <td className="py-2 text-[var(--mut)]">
                             {row.source}
                           </td>
                         </tr>
@@ -615,30 +724,30 @@ export function V11ImportView() {
                   </table>
                 </div>
               ) : (
-                <p className="text-xs text-[var(--dim)]">{t('noLogsInFile')}</p>
+                <p className="min-w-0 break-words text-xs text-[var(--dim)]">
+                  {t('noLogsInFile')}
+                </p>
               )}
             </div>
 
             {/* Level 4 (lib/calc check) */}
-            <div className="space-y-1 rounded-xl border border-[var(--line)] bg-[var(--card2)] p-3.5">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-[var(--txt)]">
+            <div className="space-y-1.5 rounded-xl bg-[var(--card2)]/75 p-4">
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                <p className="min-w-0 break-words text-xs font-semibold text-[var(--txt)]">
                   {t('level4Title')}
                 </p>
-                <span
+                <Badge
                   data-testid="v11-level4-status"
-                  className={
-                    verification.level4CalcCheck.passed
-                      ? 'rounded-lg bg-[var(--acc)] px-2.5 py-0.5 text-xs font-semibold text-[var(--acc-fg)]'
-                      : 'rounded-lg bg-[var(--amber)] px-2.5 py-0.5 text-xs font-semibold text-[var(--amber-fg)]'
+                  variant={
+                    verification.level4CalcCheck.passed ? 'accent' : 'amber'
                   }
                 >
                   {verification.level4CalcCheck.passed
                     ? t('levelStatusOk')
                     : t('levelStatusBlocked')}
-                </span>
+                </Badge>
               </div>
-              <p className="tabular-nums text-xs text-[var(--mut)]">
+              <p className="min-w-0 break-words tabular-nums text-xs text-[var(--mut)]">
                 {t('level4Summary', {
                   goals: formatLatinNumber(
                     verification.level4CalcCheck.goalsChecked,
@@ -653,20 +762,20 @@ export function V11ImportView() {
             </div>
 
             {/* Level 5 (Expected differences) */}
-            <div className="space-y-2 rounded-xl border border-[var(--line)] bg-[var(--card2)] p-3.5">
-              <p className="text-xs font-semibold text-[var(--txt)]">
+            <div className="space-y-2 rounded-xl bg-[var(--card2)]/75 p-4">
+              <p className="min-w-0 break-words text-xs font-semibold text-[var(--txt)]">
                 {t('level5Title')}
               </p>
-              <ul className="space-y-1 text-xs text-[var(--mut)]">
+              <ul className="space-y-1.5 text-xs text-[var(--mut)]">
                 {verification.level5ExpectedDiffs.rows.map((diffRow) => (
                   <li
                     key={diffRow.code}
-                    className="flex flex-wrap items-center justify-between gap-2"
+                    className="flex min-w-0 flex-wrap items-center justify-between gap-2"
                   >
-                    <span className="text-[var(--txt)]">
+                    <span className="min-w-0 break-words text-[var(--txt)]">
                       {t(`expectedDiffLabels.${diffRow.code}`)}
                     </span>
-                    <span className="num-iso text-[var(--dim)]">
+                    <span className="num-iso shrink-0 text-[var(--dim)]">
                       {formatLatinNumber(diffRow.affectedCount, 0)}
                     </span>
                   </li>
@@ -675,45 +784,51 @@ export function V11ImportView() {
             </div>
 
             {/* Level 6 (Determinism) */}
-            <div className="space-y-1 rounded-xl border border-[var(--line)] bg-[var(--card2)] p-3.5">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-[var(--txt)]">
+            <div className="space-y-1.5 rounded-xl bg-[var(--card2)]/75 p-4">
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                <p className="min-w-0 break-words text-xs font-semibold text-[var(--txt)]">
                   {t('level6Title')}
                 </p>
-                <span
+                <Badge
                   data-testid="v11-level6-status"
-                  className={
-                    verification.level6Determinism.passed
-                      ? 'rounded-lg bg-[var(--acc)] px-2.5 py-0.5 text-xs font-semibold text-[var(--acc-fg)]'
-                      : 'rounded-lg bg-[var(--amber)] px-2.5 py-0.5 text-xs font-semibold text-[var(--amber-fg)]'
+                  variant={
+                    verification.level6Determinism.passed ? 'accent' : 'amber'
                   }
                 >
                   {verification.level6Determinism.passed
                     ? t('levelStatusOk')
                     : t('levelStatusBlocked')}
-                </span>
+                </Badge>
               </div>
               {verification.level6Determinism.run1Sha256 ? (
-                <p className="tabular-nums text-xs text-[var(--mut)]">
+                <p className="min-w-0 break-words tabular-nums text-xs text-[var(--mut)]">
                   {t('level6Summary', {
                     hash: verification.level6Determinism.run1Sha256.slice(0, 16),
                   })}
                 </p>
               ) : null}
             </div>
-          </section>
+          </Card>
 
           {/* Step 3: Mode selection, confirmation & execution */}
           {execResult?.ok ? (
-            <section
+            <Card
               role="status"
               data-testid="v11-import-success"
-              className="space-y-4 rounded-2xl border border-[var(--acc)] bg-[var(--card)] p-5"
+              className="space-y-4 border-[var(--acc)]/30 bg-[var(--acc-soft)] p-5 sm:p-6"
             >
-              <h2 className="text-base font-semibold text-[var(--acc)]">
-                {t('successTitle')}
+              <h2 className="flex items-center gap-2 text-base font-bold text-[var(--acc-text)]">
+                <CheckCircle2
+                  size={20}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                  className="shrink-0"
+                />
+                <span className="min-w-0 break-words">
+                  {t('successTitle')}
+                </span>
               </h2>
-              <p className="text-sm text-[var(--mut)]">
+              <p className="min-w-0 break-words text-sm leading-relaxed text-[var(--mut)]">
                 {execResult.syncedToCloud
                   ? t('successCloudBody')
                   : t('successLocalBody')}
@@ -722,33 +837,36 @@ export function V11ImportView() {
                 <Link
                   href={`/${locale}/today`}
                   data-testid="v11-import-open-today-link"
-                  className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--acc)] px-5 text-sm font-semibold text-[var(--acc-fg)]"
+                  className={buttonVariants({ variant: 'primary' })}
                 >
                   {t('openTodayBtn')}
                 </Link>
                 <Link
                   href={`/${locale}/goals`}
                   data-testid="v11-import-open-goals-link"
-                  className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-5 text-sm font-medium text-[var(--txt)] hover:border-[var(--mut)]"
+                  className={buttonVariants({
+                    variant: 'secondary',
+                    className: 'bg-[var(--card)]',
+                  })}
                 >
                   {t('openGoalsBtn')}
                 </Link>
               </div>
-            </section>
+            </Card>
           ) : (
-            <section className="space-y-4 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5">
-              <h2 className="text-sm font-semibold text-[var(--txt)]">
+            <Card className="space-y-4 p-5 sm:p-6">
+              <h2 className="min-w-0 break-words text-sm font-semibold text-[var(--txt)]">
                 {t('modeTitle')}
               </h2>
 
               {cloudOfflineBlocked ? (
-                <p className="rounded-xl border border-[var(--amber)] bg-[var(--card2)] px-4 py-3 text-xs text-[var(--amber)]">
+                <p className="min-w-0 break-words rounded-xl border border-[var(--amber)]/35 border-s-2 border-s-[var(--amber)] bg-[var(--amber-soft)] px-4 py-3 text-xs font-medium text-[var(--amber)]">
                   {t('cloudOfflineNotice')}
                 </p>
               ) : null}
 
               <fieldset className="space-y-2.5">
-                <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 py-2.5 text-sm text-[var(--txt)]">
+                <label className="flex min-h-12 cursor-pointer items-start gap-3 rounded-xl bg-[var(--card2)]/75 px-4 py-3 text-sm text-[var(--txt)] sm:items-center">
                   <input
                     type="radio"
                     name="v11-import-mode"
@@ -756,12 +874,12 @@ export function V11ImportView() {
                     checked={mode === 'replace'}
                     onChange={() => setMode('replace')}
                     data-testid="v11-import-mode-replace"
-                    className="h-5 w-5 accent-[var(--acc)]"
+                    className="mt-0.5 size-5 shrink-0 accent-[var(--acc)] sm:mt-0"
                   />
-                  <span>{t('modeReplace')}</span>
+                  <span className="min-w-0 break-words">{t('modeReplace')}</span>
                 </label>
 
-                <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 py-2.5 text-sm text-[var(--txt)]">
+                <label className="flex min-h-12 cursor-pointer items-start gap-3 rounded-xl bg-[var(--card2)]/75 px-4 py-3 text-sm text-[var(--txt)] sm:items-center">
                   <input
                     type="radio"
                     name="v11-import-mode"
@@ -769,33 +887,36 @@ export function V11ImportView() {
                     checked={mode === 'merge'}
                     onChange={() => setMode('merge')}
                     data-testid="v11-import-mode-merge"
-                    className="h-5 w-5 accent-[var(--acc)]"
+                    className="mt-0.5 size-5 shrink-0 accent-[var(--acc)] sm:mt-0"
                   />
-                  <span>{t('modeMerge')}</span>
+                  <span className="min-w-0 break-words">{t('modeMerge')}</span>
                 </label>
               </fieldset>
 
-              <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 py-2.5 text-sm text-[var(--txt)]">
+              <label className="flex min-h-12 cursor-pointer items-start gap-3 rounded-xl bg-[var(--card2)]/75 px-4 py-3 text-sm text-[var(--txt)] sm:items-center">
                 <input
                   type="checkbox"
                   checked={confirmed}
                   onChange={(e) => setConfirmed(e.target.checked)}
                   data-testid="v11-import-confirm-checkbox"
-                  className="h-5 w-5 accent-[var(--acc)]"
+                  className="mt-0.5 size-5 shrink-0 accent-[var(--acc)] sm:mt-0"
                 />
-                <span>{t('confirmCheckbox')}</span>
+                <span className="min-w-0 break-words">
+                  {t('confirmCheckbox')}
+                </span>
               </label>
 
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="lg"
                 disabled={!canRunImport}
                 onClick={() => void handleExecute()}
                 data-testid="v11-import-execute-btn"
-                className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-[var(--acc)] px-5 py-3 text-sm font-semibold text-[var(--acc-fg)] hover:opacity-90 disabled:opacity-40"
+                className="w-full"
               >
                 {busyExecute ? t('executing') : t('executeBtn')}
-              </button>
-            </section>
+              </Button>
+            </Card>
           )}
         </div>
       ) : null}

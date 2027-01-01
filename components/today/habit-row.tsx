@@ -386,9 +386,11 @@ export function HabitRow({
             name: item.action.name,
           })}
           data-testid={`habit-quick-add-${item.action.id}`}
-          className="btn-primary-luminous num-iso absolute end-0 top-0 z-10 inline-flex min-h-12 min-w-14 shrink-0 items-center justify-center whitespace-nowrap rounded-xl px-3 text-sm font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card)] disabled:pointer-events-none disabled:opacity-45"
+          className="btn-primary-luminous absolute end-0 top-0 z-10 inline-flex min-h-12 min-w-14 shrink-0 items-center justify-center whitespace-nowrap rounded-xl px-3 text-sm font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card)] disabled:pointer-events-none disabled:opacity-45"
         >
-          {tToday('quickAddShort', { step: stepStr })}
+          <span className="num-iso">
+            {tToday('quickAddShort', { step: stepStr })}
+          </span>
         </button>
       </div>
 

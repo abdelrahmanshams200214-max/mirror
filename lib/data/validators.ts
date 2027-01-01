@@ -396,6 +396,13 @@ export const createNegativeHabitSchema = z.object({
   sort_order: z.number().int().default(0),
 });
 
+export const updateNegativeHabitSchema = z.object({
+  name: z.string().trim().min(1).max(80).optional(),
+  weight: negativeWeightSchema.optional(),
+  status: z.enum(['active', 'archived']).optional(),
+  sort_order: z.number().int().optional(),
+});
+
 export const upsertNegativeOccurrenceSchema = z.object({
   id: uuidSchema.optional(),
   negative_id: uuidSchema,

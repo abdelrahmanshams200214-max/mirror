@@ -43,12 +43,14 @@ import {
   type HabitListItemVM,
   type HabitsFilterMode,
 } from '@/lib/data/view-models';
+import { buildManageNegativesViewModel } from '@/lib/data/negatives-view-models';
 import {
   formatLatinNumber,
   formatShortDate,
 } from '@/lib/i18n/format';
 import type { ExceptionReason } from '@/lib/supabase/types';
 import { cn } from '@/lib/utils';
+import { NegativeHabitsSection } from './negative-habits-section';
 
 const FILTER_MODES: readonly HabitsFilterMode[] = [
   'all',
@@ -106,6 +108,11 @@ export function HabitsListView() {
     if (!state) return null;
     return buildHabitsListViewModel(state.ctx, { search, filter });
   }, [state, search, filter]);
+
+  const negativesVm = useMemo(() => {
+    if (!state) return null;
+    return buildManageNegativesViewModel(state.ctx);
+  }, [state]);
 
   if (loading) return <PageSkeleton />;
   if (error || !state || !vm) {
@@ -767,6 +774,15 @@ export function HabitsListView() {
           })}
         </ol>
       )}
+
+      {negativesVm ? (
+        <NegativeHabitsSection
+          db={db}
+          timezone={timezone}
+          vm={negativesVm}
+          onRefresh={refresh}
+        />
+      ) : null}
 
       {linkingItem ? (
         <LinkActionSheet

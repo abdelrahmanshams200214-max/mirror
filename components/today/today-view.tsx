@@ -29,8 +29,13 @@ import { isIsoDate, type ISODate } from '@/lib/calc/date';
 import {
   dayMarksRepository,
   logsRepository,
+  negativesRepository,
   snapshotsRepository,
 } from '@/lib/data/repositories';
+import {
+  buildTodayNegativesViewModel,
+  type TodayNegativeItemVM,
+} from '@/lib/data/negatives-view-models';
 import {
   buildTodayViewModel,
   type TodayActionVM,
@@ -40,11 +45,12 @@ import {
   formatPercent,
   formatQuantityWithUnit,
 } from '@/lib/i18n/format';
-import type { ExceptionReason } from '@/lib/supabase/types';
+import type { ExceptionReason, NegativeReason } from '@/lib/supabase/types';
 import { cn } from '@/lib/utils';
 import { AccountPromptCard } from './account-prompt-card';
 import { DayMarkSheet, type DayMarkDraft } from './day-mark-sheet';
 import { HabitRow } from './habit-row';
+import { TodayNegativesSection } from './today-negatives-section';
 
 const getServerPromptDismissed = () => true;
 
@@ -76,6 +82,7 @@ export function TodayView() {
   const [dayMarkSheetOpen, setDayMarkSheetOpen] = useState(false);
   const [unavailableOpen, setUnavailableOpen] = useState(false);
   const [busyDayMark, setBusyDayMark] = useState(false);
+  const [busyNegativeId, setBusyNegativeId] = useState<string | null>(null);
   const promptDismissedSession = useSyncExternalStore(
     subscribeAccountPromptSession,
     readAccountPromptSessionDismissed,
@@ -107,6 +114,11 @@ export function TodayView() {
     if (!state) return null;
     return buildTodayViewModel(state.ctx, selectedDate, locale);
   }, [state, selectedDate, locale]);
+
+  const negativesVm = useMemo(() => {
+    if (!state) return [];
+    return buildTodayNegativesViewModel(state.ctx, selectedDate);
+  }, [state, selectedDate]);
 
   if (loading) return <PageSkeleton />;
   if (error || !state || !vm) {
@@ -375,6 +387,159 @@ export function TodayView() {
           { timezone },
         );
       });
+    }
+  }
+
+  function restoreNegativeOccurrenceUndo(
+    prev: TodayNegativeItemVM['occurrence'],
+    savedId: string,
+    habitId: string,
+    logDate: ISODate,
+  ) {
+    return async () => {
+      if (prev) {
+        await negativesRepository.upsertOccurrence(
+          db,
+          {
+            id: prev.id,
+            negative_id: habitId,
+            log_date: logDate,
+            occurred: prev.occurred,
+            weight_applied: prev.weightApplied,
+            reason: prev.reason,
+            note: prev.note,
+          },
+          { timezone },
+        );
+      } else {
+        await negativesRepository.softDeleteOccurrence(db, savedId, {
+          timezone,
+        });
+      }
+    };
+  }
+
+  async function handleMarkNegativeOccurred(item: TodayNegativeItemVM) {
+    const prev = item.occurrence;
+    const logDate = vm!.selectedDate;
+    const weightApplied = item.habit.weight;
+    setBusyNegativeId(item.habit.id);
+    try {
+      const saved = await negativesRepository.upsertOccurrence(
+        db,
+        {
+          id: prev?.id,
+          negative_id: item.habit.id,
+          log_date: logDate,
+          occurred: true,
+          weight_applied: weightApplied,
+          reason: prev?.occurred ? prev.reason : null,
+          note: prev?.occurred ? prev.note : null,
+        },
+        { timezone },
+      );
+      await refresh();
+      showUndo(
+        tUndo('negativeOccurred', {
+          name: item.habit.name,
+          weight: formatLatinNumber(weightApplied, 2),
+        }),
+        restoreNegativeOccurrenceUndo(prev, saved.id, item.habit.id, logDate),
+      );
+    } finally {
+      setBusyNegativeId(null);
+    }
+  }
+
+  async function handleMarkNegativeNotOccurred(item: TodayNegativeItemVM) {
+    const prev = item.occurrence;
+    const logDate = vm!.selectedDate;
+    setBusyNegativeId(item.habit.id);
+    try {
+      const saved = await negativesRepository.upsertOccurrence(
+        db,
+        {
+          id: prev?.id,
+          negative_id: item.habit.id,
+          log_date: logDate,
+          occurred: false,
+          weight_applied: item.habit.weight,
+          reason: null,
+          note: null,
+        },
+        { timezone },
+      );
+      await refresh();
+      showUndo(
+        tUndo('negativeClean', { name: item.habit.name }),
+        restoreNegativeOccurrenceUndo(prev, saved.id, item.habit.id, logDate),
+      );
+    } finally {
+      setBusyNegativeId(null);
+    }
+  }
+
+  async function handleClearNegativeOccurrence(item: TodayNegativeItemVM) {
+    const prev = item.occurrence;
+    if (!prev) return;
+    const logDate = vm!.selectedDate;
+    setBusyNegativeId(item.habit.id);
+    try {
+      await negativesRepository.softDeleteOccurrence(db, prev.id, { timezone });
+      await refresh();
+      showUndo(
+        tUndo('negativeCleared', { name: item.habit.name }),
+        async () => {
+          await negativesRepository.upsertOccurrence(
+            db,
+            {
+              id: prev.id,
+              negative_id: item.habit.id,
+              log_date: logDate,
+              occurred: prev.occurred,
+              weight_applied: prev.weightApplied,
+              reason: prev.reason,
+              note: prev.note,
+            },
+            { timezone },
+          );
+        },
+      );
+    } finally {
+      setBusyNegativeId(null);
+    }
+  }
+
+  async function handleSaveNegativeContext(
+    item: TodayNegativeItemVM,
+    reason: NegativeReason | null,
+    note: string,
+  ) {
+    const prev = item.occurrence;
+    if (!prev || !prev.occurred) return;
+    const logDate = vm!.selectedDate;
+    setBusyNegativeId(item.habit.id);
+    try {
+      const saved = await negativesRepository.upsertOccurrence(
+        db,
+        {
+          id: prev.id,
+          negative_id: item.habit.id,
+          log_date: logDate,
+          occurred: true,
+          weight_applied: prev.weightApplied,
+          reason,
+          note: note.trim() || null,
+        },
+        { timezone },
+      );
+      await refresh();
+      showUndo(
+        tUndo('negativeNoteSaved', { name: item.habit.name }),
+        restoreNegativeOccurrenceUndo(prev, saved.id, item.habit.id, logDate),
+      );
+    } finally {
+      setBusyNegativeId(null);
     }
   }
 
@@ -766,6 +931,16 @@ export function TodayView() {
           ) : null}
         </section>
       ) : null}
+
+      <TodayNegativesSection
+        items={negativesVm}
+        selectedDate={vm.selectedDate}
+        busyHabitId={busyNegativeId}
+        onMarkOccurred={handleMarkNegativeOccurred}
+        onMarkNotOccurred={handleMarkNegativeNotOccurred}
+        onClear={handleClearNegativeOccurrence}
+        onSaveContext={handleSaveNegativeContext}
+      />
 
       {showAccountCard ? (
         <AccountPromptCard

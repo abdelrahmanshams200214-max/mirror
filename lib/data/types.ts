@@ -159,6 +159,13 @@ export interface CreateNegativeHabitInput {
   sort_order?: number;
 }
 
+export interface UpdateNegativeHabitInput {
+  name?: string;
+  weight?: number | string;
+  status?: NegativeStatus;
+  sort_order?: number;
+}
+
 export interface UpsertNegativeOccurrenceInput {
   id?: string;
   negative_id: string;

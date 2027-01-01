@@ -89,7 +89,7 @@ test.describe('PWA Service Worker Offline Reload (ADR-11), Viewports & Auto-Resu
       { width: 390, height: 844 },
     ]) {
       await page.setViewportSize(vp);
-      for (const route of ['/ar/today', '/ar/goals', '/ar/periods', '/ar/habits']) {
+      for (const route of ['/ar/today', '/ar/goals', '/ar/periods', '/ar/habits', '/ar/progress', '/ar/progress/obstacles']) {
         await page.goto(route);
         await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
 
@@ -103,8 +103,8 @@ test.describe('PWA Service Worker Offline Reload (ADR-11), Viewports & Auto-Resu
         );
 
         const navLinks = page.getByTestId('mobile-bottom-nav').locator('a');
-        await expect(navLinks).toHaveCount(4);
-        for (let i = 0; i < 4; i++) {
+        await expect(navLinks).toHaveCount(5);
+        for (let i = 0; i < 5; i++) {
           const box = await navLinks.nth(i).boundingBox();
           expect(box).not.toBeNull();
           expect(box!.height).toBeGreaterThanOrEqual(48);
@@ -131,7 +131,7 @@ test.describe('PWA Service Worker Offline Reload (ADR-11), Viewports & Auto-Resu
       { width: 390, height: 844 },
     ]) {
       await page.setViewportSize(vp);
-      for (const route of ['/en/today', '/en/goals', '/en/periods', '/en/habits']) {
+      for (const route of ['/en/today', '/en/goals', '/en/periods', '/en/habits', '/en/progress', '/en/progress/obstacles']) {
         await page.goto(route);
         await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
 
@@ -145,8 +145,8 @@ test.describe('PWA Service Worker Offline Reload (ADR-11), Viewports & Auto-Resu
         );
 
         const navLinks = page.getByTestId('mobile-bottom-nav').locator('a');
-        await expect(navLinks).toHaveCount(4);
-        for (let i = 0; i < 4; i++) {
+        await expect(navLinks).toHaveCount(5);
+        for (let i = 0; i < 5; i++) {
           const box = await navLinks.nth(i).boundingBox();
           expect(box).not.toBeNull();
           expect(box!.height).toBeGreaterThanOrEqual(48);
@@ -168,7 +168,7 @@ test.describe('PWA Service Worker Offline Reload (ADR-11), Viewports & Auto-Resu
     await page.setViewportSize({ width: 768, height: 1024 });
     await skipOnboarding(page, 'ar');
 
-    for (const route of ['/ar/today', '/ar/goals', '/en/periods', '/en/habits']) {
+    for (const route of ['/ar/today', '/ar/goals', '/ar/progress', '/en/periods', '/en/habits', '/en/progress/obstacles']) {
       await page.goto(route);
       await expect(page.getByTestId('desktop-nav')).toBeVisible();
       const overflow = await page.evaluate(

@@ -18,6 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { MAX_IMPORT_BYTES } from '@/lib/data/constants';
+import { getActiveUserId } from '@/lib/data/repositories';
 import {
   formatByteSize,
   formatLatinNumber,
@@ -39,7 +40,7 @@ import { cn } from '@/lib/utils';
 
 export function V11ImportView() {
   const t = useTranslations('v11Import');
-  const { db, locale, state, isOffline, auth, sync, refresh } = useMirrorData();
+  const { db, locale, isOffline, auth, sync, refresh } = useMirrorData();
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -133,7 +134,11 @@ export function V11ImportView() {
         userId,
       });
 
-      const existingSnaps = state?.exportSnapshots ?? [];
+      const activeUserId = userId ?? (await getActiveUserId(db));
+      const existingSnaps = await db.export_snapshots
+        .where('user_id')
+        .equals(activeUserId)
+        .toArray();
       const dup = findDuplicateImportSnapshot(
         existingSnaps,
         parseRes.fingerprint,

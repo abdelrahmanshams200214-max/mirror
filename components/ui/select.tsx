@@ -206,9 +206,16 @@ export function Select({
   }, [open, options.length, updatePosition]);
 
   useEffect(() => {
-    if (!open) return;
-    if (activeIndex >= 0) {
-      optionRefs.current[activeIndex]?.scrollIntoView({ block: 'nearest' });
+    if (!open || activeIndex < 0) return;
+    const listboxEl = listboxRef.current;
+    const optEl = optionRefs.current[activeIndex];
+    if (!listboxEl || !optEl) return;
+    const optTop = optEl.offsetTop;
+    const optBottom = optTop + optEl.offsetHeight;
+    if (optTop < listboxEl.scrollTop) {
+      listboxEl.scrollTop = optTop;
+    } else if (optBottom > listboxEl.scrollTop + listboxEl.clientHeight) {
+      listboxEl.scrollTop = optBottom - listboxEl.clientHeight;
     }
   }, [open, activeIndex]);
 
@@ -226,22 +233,44 @@ export function Select({
     const handleScroll = (event: Event) => {
       const target = event.target as Node | null;
       if (target && listboxRef.current?.contains(target)) return;
-      closePopover(false);
+      const triggerEl = triggerRef.current;
+      if (!triggerEl) {
+        closePopover(false);
+        return;
+      }
+      const rect = triggerEl.getBoundingClientRect();
+      if (rect.bottom < 0 || rect.top > window.innerHeight) {
+        closePopover(false);
+        return;
+      }
+      setCoords(computePopoverCoords(rect));
     };
 
     const handleResize = () => {
       closePopover(false);
     };
 
+    // Capture Escape before parent modals/sheets (LinkActionSheet, SettingsSheet, etc.)
+    // so Escape dismisses only the open Select listbox and returns focus to its trigger.
+    const handleEscapeCapture = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+      closePopover(true);
+    };
+
     document.addEventListener('mousedown', handlePointerDown);
     document.addEventListener('touchstart', handlePointerDown);
     window.addEventListener('scroll', handleScroll, true);
     window.addEventListener('resize', handleResize);
+    window.addEventListener('keydown', handleEscapeCapture, true);
     return () => {
       document.removeEventListener('mousedown', handlePointerDown);
       document.removeEventListener('touchstart', handlePointerDown);
       window.removeEventListener('scroll', handleScroll, true);
       window.removeEventListener('resize', handleResize);
+      window.removeEventListener('keydown', handleEscapeCapture, true);
     };
   }, [closePopover, open]);
 

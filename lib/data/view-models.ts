@@ -57,6 +57,12 @@ export function parseUserQuantityToCanonical(
   return r4(toCanonicalUnits(parsed, measureType, unitKey, unit));
 }
 
+export function parseLocalizedInteger(rawInput: string | number): number | null {
+  const parsed = parseLocalizedNumber(rawInput);
+  if (Number.isNaN(parsed) || !Number.isFinite(parsed)) return null;
+  return Math.round(parsed);
+}
+
 export function convertCanonicalToUserDisplay(
   canonicalValue: number,
   measureType: MeasureType,

@@ -8,7 +8,6 @@ import {
   Pause,
   Plus,
   Search,
-  SlidersHorizontal,
   Star,
   XCircle,
 } from 'lucide-react';
@@ -194,106 +193,124 @@ export function GoalsListView() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 border-t border-[var(--line)]/70 pt-3">
-          <SlidersHorizontal
-            size={14}
-            strokeWidth={1.75}
-            aria-hidden="true"
-            className="shrink-0 text-[var(--dim)]"
-          />
-          <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
-            <select
-              value={statusFilter}
-              onChange={(e) =>
-                setStatusFilter(
-                  e.target.value as GoalsListFilters['statusFilter'],
-                )
-              }
-              aria-label={tGoals('filterStatus')}
-              data-testid="goals-filter-status"
-              className={cn(INPUT_CLS, 'px-3 text-xs')}
-            >
-              <option value="all">{tCommon('all')}</option>
-              <option value="active">{tGoals('title')}</option>
-              <option value="paused">
-                {tGoals('pausedSectionTitle', { count: vm.pausedGoals.length })}
-              </option>
-              <option value="archived">
-                {tGoals('archivedSectionTitle', {
-                  count: vm.archivedGoals.length,
-                })}
-              </option>
-              <option value="abandoned">
-                {tGoals('abandonedSectionTitle', {
-                  count: vm.abandonedGoals.length,
-                })}
-              </option>
-            </select>
+        <div className="border-t border-[var(--line)]/70 pt-3">
+          <div className="grid min-w-0 grid-cols-1 gap-2.5 lg:grid-cols-[3fr_2fr] lg:items-end">
+            <div className="grid min-w-0 grid-cols-3 gap-2">
+              <label className="flex min-w-0 flex-col gap-1">
+                <span className="min-w-0 break-words px-0.5 text-xs font-medium text-[var(--mut)]">
+                  {tGoals('filterStatus')}
+                </span>
+                <select
+                  value={statusFilter}
+                  onChange={(e) =>
+                    setStatusFilter(
+                      e.target.value as GoalsListFilters['statusFilter'],
+                    )
+                  }
+                  aria-label={tGoals('filterStatus')}
+                  data-testid="goals-filter-status"
+                  className={cn(INPUT_CLS, 'px-2 text-xs sm:px-3')}
+                >
+                  <option value="all">{tCommon('all')}</option>
+                  <option value="active">{tGoals('title')}</option>
+                  <option value="paused">
+                    {tGoals('pausedSectionTitle', { count: vm.pausedGoals.length })}
+                  </option>
+                  <option value="archived">
+                    {tGoals('archivedSectionTitle', {
+                      count: vm.archivedGoals.length,
+                    })}
+                  </option>
+                  <option value="abandoned">
+                    {tGoals('abandonedSectionTitle', {
+                      count: vm.abandonedGoals.length,
+                    })}
+                  </option>
+                </select>
+              </label>
 
-            <select
-              value={periodFilter}
-              onChange={(e) => setPeriodFilter(e.target.value)}
-              aria-label={tGoals('filterPeriod')}
-              data-testid="goals-filter-period"
-              className={cn(INPUT_CLS, 'px-3 text-xs')}
-            >
-              <option value="all">{tCommon('all')}</option>
-              <option value="none">{tGoals('withoutPeriodSection')}</option>
-              {vm.availablePeriods.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
+              <label className="flex min-w-0 flex-col gap-1">
+                <span className="min-w-0 break-words px-0.5 text-xs font-medium text-[var(--mut)]">
+                  {tGoals('filterPeriod')}
+                </span>
+                <select
+                  value={periodFilter}
+                  onChange={(e) => setPeriodFilter(e.target.value)}
+                  aria-label={tGoals('filterPeriod')}
+                  data-testid="goals-filter-period"
+                  className={cn(INPUT_CLS, 'px-2 text-xs sm:px-3')}
+                >
+                  <option value="all">{tCommon('all')}</option>
+                  <option value="none">{tGoals('withoutPeriodSection')}</option>
+                  {vm.availablePeriods.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
 
-            <select
-              value={unitFilter}
-              onChange={(e) => setUnitFilter(e.target.value)}
-              aria-label={tGoals('filterUnit')}
-              data-testid="goals-filter-unit"
-              className={cn(INPUT_CLS, 'px-3 text-xs')}
-            >
-              <option value="all">{tCommon('all')}</option>
-              {vm.availableUnits.map((u) => (
-                <option key={u} value={u}>
-                  {u}
-                </option>
-              ))}
-            </select>
+              <label className="flex min-w-0 flex-col gap-1">
+                <span className="min-w-0 break-words px-0.5 text-xs font-medium text-[var(--mut)]">
+                  {tGoals('filterUnit')}
+                </span>
+                <select
+                  value={unitFilter}
+                  onChange={(e) => setUnitFilter(e.target.value)}
+                  aria-label={tGoals('filterUnit')}
+                  data-testid="goals-filter-unit"
+                  className={cn(INPUT_CLS, 'px-2 text-xs sm:px-3')}
+                >
+                  <option value="all">{tCommon('all')}</option>
+                  {vm.availableUnits.map((u) => (
+                    <option key={u} value={u}>
+                      {u}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
 
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as GoalsSortBy)}
-              aria-label={tGoals('sortBy')}
-              data-testid="goals-sort-select"
-              className={cn(INPUT_CLS, 'px-3 text-xs')}
-            >
-              <option value="manual">{tGoals('sortManual')}</option>
-              <option value="deadline">{tGoals('sortDeadline')}</option>
-              <option value="pct">{tGoals('sortPct')}</option>
-              <option value="updated">{tGoals('sortUpdated')}</option>
-            </select>
+            <div className="grid min-w-0 grid-cols-2 items-end gap-2">
+              <label className="flex min-w-0 flex-col gap-1">
+                <span className="min-w-0 break-words px-0.5 text-xs font-medium text-[var(--mut)]">
+                  {tGoals('sortBy')}
+                </span>
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as GoalsSortBy)}
+                  aria-label={tGoals('sortBy')}
+                  data-testid="goals-sort-select"
+                  className={cn(INPUT_CLS, 'px-2 text-xs sm:px-3')}
+                >
+                  <option value="manual">{tGoals('sortManual')}</option>
+                  <option value="deadline">{tGoals('sortDeadline')}</option>
+                  <option value="pct">{tGoals('sortPct')}</option>
+                  <option value="updated">{tGoals('sortUpdated')}</option>
+                </select>
+              </label>
 
-            <Button
-              variant={favoritesOnly ? 'amber' : 'secondary'}
-              size="sm"
-              onClick={() => setFavoritesOnly((v) => !v)}
-              aria-pressed={favoritesOnly}
-              data-testid="goals-favorites-only-btn"
-              className="w-full"
-            >
-              <Star
-                size={15}
-                strokeWidth={1.75}
-                fill={favoritesOnly ? 'currentColor' : 'none'}
-                aria-hidden="true"
-                className={cn(
-                  'shrink-0',
-                  favoritesOnly ? '' : 'text-[var(--amber)]',
-                )}
-              />
-              <span>{tGoals('favoritesOnly')}</span>
-            </Button>
+              <Button
+                variant={favoritesOnly ? 'amber' : 'secondary'}
+                size="sm"
+                onClick={() => setFavoritesOnly((v) => !v)}
+                aria-pressed={favoritesOnly}
+                data-testid="goals-favorites-only-btn"
+                className="w-full"
+              >
+                <Star
+                  size={15}
+                  strokeWidth={1.75}
+                  fill={favoritesOnly ? 'currentColor' : 'none'}
+                  aria-hidden="true"
+                  className={cn(
+                    'shrink-0',
+                    favoritesOnly ? '' : 'text-[var(--amber)]',
+                  )}
+                />
+                <span>{tGoals('favoritesOnly')}</span>
+              </Button>
+            </div>
           </div>
         </div>
       </Card>

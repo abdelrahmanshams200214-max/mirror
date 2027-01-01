@@ -153,10 +153,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Main content column */}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="glass-bar sticky top-0 z-30 border-b border-[var(--line)]">
-          <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-2 px-4 py-2.5 sm:px-6">
+          <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-2 px-4 py-2.5 sm:px-6 md:justify-end">
             <Link
               href={`/${locale}/today`}
-              className="flex min-w-0 items-center gap-2.5 rounded-lg py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]"
+              className="flex min-w-0 items-center gap-2.5 rounded-lg py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)] md:hidden"
             >
               <span
                 aria-hidden="true"

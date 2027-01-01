@@ -392,6 +392,28 @@ export function TodayView() {
     await refresh();
   }
 
+  const summarySlots = [
+    vm.streaks.days !== null,
+    vm.streaks.weeks !== null,
+    vm.streaks.cycles !== null,
+    true,
+    true,
+  ].filter(Boolean).length;
+
+  const summaryGridClass =
+    summarySlots === 3
+      ? 'grid grid-cols-3 gap-2'
+      : summarySlots === 2
+        ? 'grid grid-cols-2 gap-2'
+        : summarySlots === 4
+          ? 'grid grid-cols-2 gap-2 sm:grid-cols-4'
+          : 'flex flex-wrap items-stretch gap-2';
+
+  const summaryCardClass =
+    summarySlots === 5
+      ? 'card-surface flex min-w-[108px] flex-1 flex-col justify-center overflow-hidden rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-3'
+      : 'card-surface flex min-w-0 flex-col justify-center overflow-hidden rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-3';
+
   return (
     <div className="space-y-4" data-testid="today-screen">
       {/* 1. Local date header bar (§5.1 #1, ADR-08, ADR-19) */}
@@ -554,17 +576,17 @@ export function TodayView() {
       {/* 2. Compact Summary Strip (ADR-08: hides null streak slots completely; ADR-19: value-first KPI depth) */}
       <section
         data-testid="today-summary-strip"
-        className="flex flex-wrap items-stretch gap-2.5"
+        className={summaryGridClass}
       >
         {vm.streaks.days !== null ? (
           <div
             data-testid="streak-slot-days"
-            className="card-surface flex min-w-[126px] flex-1 flex-col justify-center overflow-hidden rounded-2xl px-4 py-3"
+            className={summaryCardClass}
           >
-            <span className="tabular-nums min-w-0 break-words text-base font-bold leading-snug text-[var(--txt)]">
+            <span className="tabular-nums min-w-0 break-words text-sm font-bold leading-snug text-[var(--txt)] sm:text-base">
               {tToday('streakDaysValue', { count: vm.streaks.days })}
             </span>
-            <span className="mt-0.5 min-w-0 break-words text-xs text-[var(--mut)]">
+            <span className="mt-0.5 min-w-0 break-words text-xs leading-tight text-[var(--mut)]">
               {tToday('streakDays')}
             </span>
           </div>
@@ -573,12 +595,12 @@ export function TodayView() {
         {vm.streaks.weeks !== null ? (
           <div
             data-testid="streak-slot-weeks"
-            className="card-surface flex min-w-[126px] flex-1 flex-col justify-center overflow-hidden rounded-2xl px-4 py-3"
+            className={summaryCardClass}
           >
-            <span className="tabular-nums min-w-0 break-words text-base font-bold leading-snug text-[var(--txt)]">
+            <span className="tabular-nums min-w-0 break-words text-sm font-bold leading-snug text-[var(--txt)] sm:text-base">
               {tToday('streakWeeksValue', { count: vm.streaks.weeks })}
             </span>
-            <span className="mt-0.5 min-w-0 break-words text-xs text-[var(--mut)]">
+            <span className="mt-0.5 min-w-0 break-words text-xs leading-tight text-[var(--mut)]">
               {tToday('streakWeeks')}
             </span>
           </div>
@@ -587,12 +609,12 @@ export function TodayView() {
         {vm.streaks.cycles !== null ? (
           <div
             data-testid="streak-slot-cycles"
-            className="card-surface flex min-w-[126px] flex-1 flex-col justify-center overflow-hidden rounded-2xl px-4 py-3"
+            className={summaryCardClass}
           >
-            <span className="num-iso min-w-0 text-base font-bold leading-snug text-[var(--txt)]">
+            <span className="num-iso min-w-0 text-sm font-bold leading-snug text-[var(--txt)] sm:text-base">
               {formatPercent(vm.streaks.cycles)}
             </span>
-            <span className="mt-0.5 min-w-0 break-words text-xs text-[var(--mut)]">
+            <span className="mt-0.5 min-w-0 break-words text-xs leading-tight text-[var(--mut)]">
               {tToday('streakCycles')}
             </span>
           </div>
@@ -600,10 +622,10 @@ export function TodayView() {
 
         <div
           data-testid="summary-week-points"
-          className="card-surface flex min-w-[164px] flex-1 flex-col justify-center overflow-hidden rounded-2xl px-4 py-3"
+          className={summaryCardClass}
         >
-          <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-            <span className="tabular-nums min-w-0 break-words text-base font-bold leading-snug text-[var(--txt)]">
+          <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-1.5 gap-y-0.5">
+            <span className="tabular-nums min-w-0 break-words text-sm font-bold leading-snug text-[var(--txt)] sm:text-base">
               {tToday('weekPointsValue', {
                 net: formatLatinNumber(vm.weekScore.net, 2),
                 target: formatLatinNumber(vm.weekScore.target, 2),
@@ -613,22 +635,22 @@ export function TodayView() {
               {formatPercent(vm.weekScore.pct)}
             </span>
           </div>
-          <span className="mt-0.5 min-w-0 break-words text-xs text-[var(--mut)]">
+          <span className="mt-0.5 min-w-0 break-words text-xs leading-tight text-[var(--mut)]">
             {tToday('weekPointsLabel')}
           </span>
         </div>
 
         <div
           data-testid="summary-today-done"
-          className="card-surface flex min-w-[126px] flex-1 flex-col justify-center overflow-hidden rounded-2xl px-4 py-3"
+          className={summaryCardClass}
         >
-          <span className="tabular-nums min-w-0 break-words text-base font-bold leading-snug text-[var(--txt)]">
+          <span className="tabular-nums min-w-0 break-words text-sm font-bold leading-snug text-[var(--txt)] sm:text-base">
             {tToday('todayDoneValue', {
               done: formatLatinNumber(vm.doneCount, 0),
               total: formatLatinNumber(vm.availableCount, 0),
             })}
           </span>
-          <span className="mt-0.5 min-w-0 break-words text-xs text-[var(--mut)]">
+          <span className="mt-0.5 min-w-0 break-words text-xs leading-tight text-[var(--mut)]">
             {tToday('todayDoneLabel')}
           </span>
         </div>

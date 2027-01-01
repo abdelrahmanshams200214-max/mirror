@@ -130,6 +130,8 @@ export function SettingsSheet() {
 
   useEffect(() => {
     if (!isSettingsOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -137,7 +139,10 @@ export function SettingsSheet() {
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [isSettingsOpen, closeSettings]);
 
   const filteredTimezones = useMemo(() => {

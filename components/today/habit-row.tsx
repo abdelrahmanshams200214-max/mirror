@@ -263,64 +263,68 @@ export function HabitRow({
       data-action-name={item.action.name}
       className="card-surface relative min-w-0 overflow-hidden rounded-2xl p-4 transition-colors sm:p-5"
     >
-      <div className="flex min-w-0 items-start gap-3">
-        {/* Clickable row body to toggle inline logging panel */}
+      <div className="relative min-w-0">
+        {/* Clickable row body spanning full card width below the top title/action area */}
         <button
           type="button"
           onClick={handleToggleExpand}
           aria-expanded={expanded}
           aria-label={tToday('toggleDetails', { name: item.action.name })}
           data-testid={`habit-row-toggle-${item.action.id}`}
-          className="min-w-0 flex-1 rounded-xl text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card)]"
+          className="block w-full min-w-0 rounded-xl text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card)]"
         >
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
+          {/* Top row reserves inline-end space for the +step button so badges never crowd long titles */}
+          <div className="flex min-h-12 min-w-0 flex-col justify-center gap-1.5 pe-20">
             <h3 className="min-w-0 break-words text-base font-semibold leading-snug text-[var(--txt)]">
               {item.action.name}
             </h3>
 
-            <Badge variant={statusVariant}>
-              {item.status === 'done' ? (
-                <CheckCircle2
-                  size={13}
-                  strokeWidth={1.75}
-                  aria-hidden="true"
-                  className="shrink-0"
-                />
-              ) : item.status === 'partial' ? (
-                <Clock
-                  size={13}
-                  strokeWidth={1.75}
-                  aria-hidden="true"
-                  className="shrink-0"
-                />
-              ) : null}
-              <span>{statusText}</span>
-            </Badge>
-
-            <Badge variant="outline" className="num-iso">
-              {tToday('weightBadge', {
-                weight: formatLatinNumber(item.weight, 2),
-              })}
-            </Badge>
-
-            {unavailableReason ? (
-              <Badge
-                variant="amber"
-                data-testid={`unavailable-reason-${item.action.id}`}
-              >
-                <Clock
-                  size={13}
-                  strokeWidth={1.75}
-                  aria-hidden="true"
-                  className="shrink-0"
-                />
-                <span>{tToday(`unavailableReason.${unavailableReason}`)}</span>
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+              <Badge variant={statusVariant}>
+                {item.status === 'done' ? (
+                  <CheckCircle2
+                    size={13}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                    className="shrink-0"
+                  />
+                ) : item.status === 'partial' ? (
+                  <Clock
+                    size={13}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                    className="shrink-0"
+                  />
+                ) : null}
+                <span>{statusText}</span>
               </Badge>
-            ) : null}
+
+              <Badge variant="outline" className="num-iso">
+                {tToday('weightBadge', {
+                  weight: formatLatinNumber(item.weight, 2),
+                })}
+              </Badge>
+
+              {unavailableReason ? (
+                <Badge
+                  variant="amber"
+                  data-testid={`unavailable-reason-${item.action.id}`}
+                >
+                  <Clock
+                    size={13}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                    className="shrink-0"
+                  />
+                  <span>{tToday(`unavailableReason.${unavailableReason}`)}</span>
+                </Badge>
+              ) : null}
+            </div>
           </div>
 
-          <div className="mt-2 flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-[var(--mut)]">
-            <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
+          {/* Full-width data line + pinned chevron above ProgressBar */}
+          <div className="mt-3 flex min-w-0 items-center justify-between gap-2 text-xs text-[var(--mut)]">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5">
               <span className="min-w-0 break-words">
                 {tToday('loggedTodayPrefix')}{' '}
                 <strong
@@ -340,7 +344,7 @@ export function HabitRow({
             </div>
 
             <ChevronDown
-              size={15}
+              size={16}
               strokeWidth={1.75}
               aria-hidden="true"
               className={cn(
@@ -362,7 +366,7 @@ export function HabitRow({
             </p>
           ) : null}
 
-          <div className="mt-3">
+          <div className="mt-2.5">
             <ProgressBar
               barWidth={item.barWidth}
               isEmpty={item.dayTotalUser <= 0}
@@ -382,7 +386,7 @@ export function HabitRow({
             name: item.action.name,
           })}
           data-testid={`habit-quick-add-${item.action.id}`}
-          className="btn-primary-luminous num-iso inline-flex min-h-12 min-w-14 shrink-0 items-center justify-center rounded-xl px-3.5 text-sm font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card)] disabled:pointer-events-none disabled:opacity-45"
+          className="btn-primary-luminous num-iso absolute end-0 top-0 z-10 inline-flex min-h-12 min-w-14 shrink-0 items-center justify-center whitespace-nowrap rounded-xl px-3 text-sm font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card)] disabled:pointer-events-none disabled:opacity-45"
         >
           {tToday('quickAddShort', { step: stepStr })}
         </button>

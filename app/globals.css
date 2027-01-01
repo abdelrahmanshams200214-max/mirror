@@ -2,34 +2,50 @@
 
 :root,
 html[data-theme="dark"] {
-  --bg: #0a0d11;
-  --card: #12171f;
-  --card2: #0f141a;
-  --line: #1e2631;
-  --txt: #e9eff7;
-  --mut: #94a1b1;
-  --dim: #7b8798;
-  --acc: #4cc98d;
-  --acc-fg: #0a0d11;
-  --amber: #d8a94e;
-  --amber-fg: #0a0d11;
-  --font-ar: "Noto Sans Arabic Variable", "Noto Sans Arabic", system-ui, sans-serif;
+  --bg: #080c12;
+  --card: #101722;
+  --card2: #161f2e;
+  --line: rgba(148, 163, 184, 0.14);
+  --txt: #f1f5f9;
+  --mut: #94a3b8;
+  --dim: #7c8da3;
+  --acc: #34d399;
+  --acc-hover: #10b981;
+  --acc-fg: #022c22;
+  --acc-text: #34d399;
+  --acc-soft: rgba(52, 211, 153, 0.14);
+  --acc-glow: 0 8px 24px -6px rgba(52, 211, 153, 0.28);
+  --amber: #fbbf24;
+  --amber-fg: #080c12;
+  --amber-soft: rgba(251, 191, 36, 0.14);
+  --glass-bg: rgba(8, 12, 18, 0.78);
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 24px -10px rgba(0, 0, 0, 0.45);
+  --shadow-elevated: 0 16px 40px -12px rgba(0, 0, 0, 0.6);
+  --font-ar: "IBM Plex Sans Arabic", system-ui, sans-serif;
   --font-en: "Inter Variable", "Inter", system-ui, sans-serif;
   color-scheme: dark;
 }
 
 html[data-theme="light"] {
-  --bg: #f5f7fa;
+  --bg: #f8fafc;
   --card: #ffffff;
-  --card2: #edf1f6;
-  --line: #d4dce6;
-  --txt: #111827;
-  --mut: #475467;
+  --card2: #f1f5f9;
+  --line: #e2e8f0;
+  --txt: #0f172a;
+  --mut: #475569;
   --dim: #526071;
-  --acc: #18794e;
-  --acc-fg: #ffffff;
-  --amber: #8a5a00;
+  --acc: #10b981;
+  --acc-hover: #059669;
+  --acc-fg: #022c22;
+  --acc-text: #047857;
+  --acc-soft: rgba(16, 185, 129, 0.12);
+  --acc-glow: 0 8px 22px -6px rgba(16, 185, 129, 0.38);
+  --amber: #b45309;
   --amber-fg: #ffffff;
+  --amber-soft: rgba(245, 158, 11, 0.14);
+  --glass-bg: rgba(248, 250, 252, 0.84);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05), 0 8px 24px -8px rgba(15, 23, 42, 0.08);
+  --shadow-elevated: 0 12px 32px -8px rgba(15, 23, 42, 0.14);
   color-scheme: light;
 }
 
@@ -42,9 +58,35 @@ html[data-theme="light"] {
   --color-mut: var(--mut);
   --color-dim: var(--dim);
   --color-acc: var(--acc);
+  --color-acc-hover: var(--acc-hover);
   --color-acc-fg: var(--acc-fg);
+  --color-acc-text: var(--acc-text);
+  --color-acc-soft: var(--acc-soft);
   --color-amber: var(--amber);
   --color-amber-fg: var(--amber-fg);
+  --color-amber-soft: var(--amber-soft);
+  --animate-shine: shine var(--duration, 14s) infinite linear;
+}
+
+@keyframes shine {
+  0% {
+    background-position: 0% 0%;
+  }
+  50% {
+    background-position: 100% 100%;
+  }
+  100% {
+    background-position: 0% 0%;
+  }
+}
+
+@keyframes shimmer-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
 }
 
 html {
@@ -56,7 +98,19 @@ html {
 html[lang="ar"],
 html[dir="rtl"] {
   font-family: var(--font-ar);
+  letter-spacing: 0;
   line-height: 1.7;
+}
+
+html[lang="ar"] :is(h1, h2, h3),
+html[dir="rtl"] :is(h1, h2, h3) {
+  letter-spacing: 0;
+  line-height: 1.38;
+}
+
+html[lang="ar"] :is(button, a, span, p, label, input, select, textarea, li, th, td),
+html[dir="rtl"] :is(button, a, span, p, label, input, select, textarea, li, th, td) {
+  letter-spacing: 0;
 }
 
 html[lang="en"],
@@ -77,6 +131,43 @@ body {
   overflow-x: clip;
 }
 
+.card-surface {
+  background-color: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-card);
+}
+
+.btn-primary-luminous {
+  background-color: var(--acc);
+  color: var(--acc-fg);
+  box-shadow: var(--acc-glow);
+  transition: background-color 180ms ease, box-shadow 180ms ease, transform 140ms ease, opacity 180ms ease;
+}
+
+.btn-primary-luminous:hover:not(:disabled) {
+  background-color: var(--acc-hover);
+}
+
+.btn-primary-luminous:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.glass-bar {
+  background-color: var(--glass-bg);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.progress-fill-luminous {
+  background-image: linear-gradient(
+    90deg,
+    var(--acc) 0%,
+    color-mix(in srgb, var(--acc) 85%, #ffffff 15%) 50%,
+    var(--acc) 100%
+  );
+  box-shadow: 0 0 12px -2px color-mix(in srgb, var(--acc) 45%, transparent);
+}
+
 .num-iso {
   direction: ltr;
   unicode-bidi: isolate;
@@ -91,5 +182,18 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 240ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.01ms;
   }
 }

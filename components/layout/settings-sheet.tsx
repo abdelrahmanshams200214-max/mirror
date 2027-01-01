@@ -2,10 +2,33 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import {
+  AlertTriangle,
+  ArrowUpRight,
+  Calendar,
+  Check,
+  CheckCircle2,
+  Database,
+  Download,
+  Globe,
+  Info,
+  Languages,
+  LogOut,
+  Palette,
+  RefreshCw,
+  RotateCcw,
+  SlidersHorizontal,
+  Upload,
+  UserRound,
+  X,
+} from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMirrorData } from '@/components/providers/mirror-data-provider';
 import { useTheme } from '@/components/providers/theme-provider';
+import { Badge } from '@/components/ui/badge';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { CURRENT_SCHEMA_VERSION, MAX_IMPORT_BYTES } from '@/lib/data/constants';
 import {
   APP_VERSION,
@@ -28,8 +51,29 @@ import {
   formatLocalDateTime,
   formatShortDate,
 } from '@/lib/i18n/format';
+import { cn } from '@/lib/utils';
 
 const WEEKDAY_INDICES = [0, 1, 2, 3, 4, 5, 6] as const;
+
+const INPUT_CLS =
+  'min-h-12 w-full min-w-0 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-sm text-[var(--txt)] placeholder:text-[var(--dim)] transition-colors focus-visible:border-[var(--acc)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]/30';
+
+function SectionHeading({
+  icon: Icon,
+  title,
+}: {
+  icon: typeof UserRound;
+  title: string;
+}) {
+  return (
+    <h3 className="flex min-w-0 items-center gap-2.5 text-sm font-semibold text-[var(--txt)]">
+      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-[var(--card2)] text-[var(--acc-text)]">
+        <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
+      </span>
+      <span className="min-w-0 break-words">{title}</span>
+    </h3>
+  );
+}
 
 export function SettingsSheet() {
   const router = useRouter();
@@ -105,7 +149,8 @@ export function SettingsSheet() {
   if (!isSettingsOpen) return null;
 
   const profile = state?.profile ?? null;
-  const currentTimezone = profile?.timezone ?? state?.ctx.timezone ?? 'Africa/Cairo';
+  const currentTimezone =
+    profile?.timezone ?? state?.ctx.timezone ?? 'Africa/Cairo';
   const weekStart = profile?.week_start ?? 6;
   const restWeekday = profile?.rest_weekday ?? null;
   const showRate = showRateOptimistic ?? profile?.show_rate ?? true;
@@ -335,7 +380,7 @@ export function SettingsSheet() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/70"
+      className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="settings-sheet-title"
@@ -344,44 +389,55 @@ export function SettingsSheet() {
         if (e.target === e.currentTarget) closeSettings();
       }}
     >
-      <div className="flex h-full w-full max-w-lg flex-col border-s border-[var(--line)] bg-[var(--bg)] shadow-2xl">
-        <header className="flex items-center justify-between gap-3 border-b border-[var(--line)] px-5 py-4">
+      <div className="flex h-full w-full max-w-lg min-w-0 flex-col border-s border-[var(--line)] bg-[var(--bg)] shadow-[var(--shadow-elevated)]">
+        <header className="glass-bar flex items-center justify-between gap-3 border-b border-[var(--line)] px-5 py-4">
           <h2
             id="settings-sheet-title"
-            className="text-lg font-semibold text-[var(--txt)]"
+            className="min-w-0 break-words text-lg font-bold text-[var(--txt)]"
           >
             {tSettings('title')}
           </h2>
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={closeSettings}
             data-testid="settings-close-btn"
             aria-label={tCommon('close')}
-            className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card)] px-4 text-sm font-medium text-[var(--txt)] hover:border-[var(--mut)]"
+            className="shrink-0 bg-[var(--card)]"
           >
-            {tCommon('close')}
-          </button>
+            <X size={16} strokeWidth={1.75} aria-hidden="true" />
+            <span>{tCommon('close')}</span>
+          </Button>
         </header>
 
-        <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
+        <div className="flex-1 space-y-5 overflow-y-auto px-4 py-5 sm:px-5">
           {/* Account & Sync (§5.5 #1, §11.3, §11.4) */}
-          <section
+          <Card
             data-testid="settings-account-section"
-            className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 space-y-3"
+            className="space-y-4 p-5"
           >
-            <h3 className="text-sm font-semibold text-[var(--txt)]">
-              {tSettings('accountSection')}
-            </h3>
+            <SectionHeading
+              icon={UserRound}
+              title={tSettings('accountSection')}
+            />
 
             {auth.status === 'expired_reauth_required' ? (
-              <div className="rounded-xl border border-[var(--amber)] bg-[var(--card2)] p-3 text-xs text-[var(--amber)]">
-                {tAuth('reauthRequiredNotice')}
+              <div className="flex min-w-0 items-start gap-2.5 rounded-xl bg-[var(--amber-soft)] p-3.5 text-xs font-medium text-[var(--amber)]">
+                <AlertTriangle
+                  size={16}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                  className="mt-0.5 shrink-0"
+                />
+                <span className="min-w-0 break-words">
+                  {tAuth('reauthRequiredNotice')}
+                </span>
               </div>
             ) : null}
 
             {isAuthenticated && auth.user ? (
-              <div className="space-y-3">
-                <p className="text-xs text-[var(--mut)]">
+              <div className="space-y-3.5">
+                <p className="min-w-0 break-words text-xs text-[var(--mut)]">
                   {tSettings('accountSignedInLabel')}{' '}
                   <span className="num-iso font-semibold text-[var(--txt)]">
                     {auth.user.email ?? auth.user.id}
@@ -390,13 +446,13 @@ export function SettingsSheet() {
 
                 <p
                   data-testid="settings-sync-status"
-                  className="rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 py-2 text-xs font-medium text-[var(--txt)]"
+                  className="min-w-0 break-words rounded-xl bg-[var(--card2)] px-3.5 py-2.5 text-xs font-medium text-[var(--txt)]"
                 >
                   {renderSyncStatusLine()}
                 </p>
 
                 {sync.status.lastSyncedAt ? (
-                  <p className="text-xs text-[var(--dim)]">
+                  <p className="min-w-0 break-words text-xs text-[var(--dim)]">
                     {tSettings('syncLastSyncedLabel')}{' '}
                     <span className="tabular-nums text-[var(--mut)]">
                       {formatLocalDateTime(
@@ -413,42 +469,55 @@ export function SettingsSheet() {
                 sync.uploadStage !== 'error' ? (
                   <p
                     role="status"
-                    className="rounded-xl border border-[var(--acc)] bg-[var(--card2)] px-3 py-2 text-xs text-[var(--acc)]"
+                    className="min-w-0 break-words rounded-xl bg-[var(--acc-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--acc-text)]"
                   >
                     {tSettings('syncUploadInProgress')}
                   </p>
                 ) : null}
 
                 {sync.uploadError ? (
-                  <div className="space-y-2 rounded-xl border border-[var(--amber)] bg-[var(--card2)] p-3">
-                    <p className="text-xs text-[var(--amber)]">
+                  <div className="space-y-2.5 rounded-xl bg-[var(--amber-soft)] p-3.5">
+                    <p className="min-w-0 break-words text-xs font-medium text-[var(--amber)]">
                       {tSettings('syncUploadError')}
                     </p>
-                    <button
-                      type="button"
+                    <Button
+                      variant="amber"
+                      size="sm"
                       onClick={() => void sync.retryCloudUpload()}
-                      className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--amber)] px-4 text-xs font-semibold text-[var(--amber-fg)]"
                     >
-                      {tSettings('syncUploadRetryBtn')}
-                    </button>
+                      <RotateCcw
+                        size={14}
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                      <span>{tSettings('syncUploadRetryBtn')}</span>
+                    </Button>
                   </div>
                 ) : null}
 
                 {visibleConflicts.length > 0 ? (
                   <div
                     data-testid="settings-sync-conflicts"
-                    className="space-y-2 rounded-xl border border-[var(--amber)] bg-[var(--card2)] p-3"
+                    className="space-y-2.5 rounded-xl bg-[var(--amber-soft)] p-3.5"
                   >
-                    <p className="text-xs font-semibold text-[var(--amber)]">
-                      {tSettings('syncConflictsTitle')}
+                    <p className="flex min-w-0 items-center gap-2 text-xs font-semibold text-[var(--amber)]">
+                      <AlertTriangle
+                        size={15}
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                        className="shrink-0"
+                      />
+                      <span className="min-w-0 break-words">
+                        {tSettings('syncConflictsTitle')}
+                      </span>
                     </p>
                     <ul className="space-y-2">
                       {visibleConflicts.map((conflict) => (
                         <li
                           key={conflict.id}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--line)] bg-[var(--card)] px-3 py-2 text-xs"
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--card)] px-3 py-2.5 text-xs shadow-sm"
                         >
-                          <span className="tabular-nums text-[var(--txt)]">
+                          <span className="min-w-0 flex-1 break-words tabular-nums text-[var(--txt)]">
                             {tSettings('syncConflictRowSummary', {
                               date:
                                 conflict.logDate ??
@@ -459,7 +528,10 @@ export function SettingsSheet() {
                                 ),
                               existing:
                                 conflict.existingQuantity !== null
-                                  ? formatLatinNumber(conflict.existingQuantity, 2)
+                                  ? formatLatinNumber(
+                                      conflict.existingQuantity,
+                                      2,
+                                    )
                                   : '—',
                               current:
                                 conflict.newQuantity !== null
@@ -467,101 +539,122 @@ export function SettingsSheet() {
                                   : '—',
                             })}
                           </span>
-                          <button
-                            type="button"
+                          <Button
+                            variant="secondary"
+                            size="sm"
                             onClick={() =>
                               void sync.dismissConflict(conflict.id)
                             }
-                            className="inline-flex min-h-12 items-center justify-center rounded-lg border border-[var(--line)] px-3 text-xs text-[var(--mut)] hover:text-[var(--txt)]"
                           >
                             {tSettings('syncConflictAckBtn')}
-                          </button>
+                          </Button>
                         </li>
                       ))}
                     </ul>
                   </div>
                 ) : null}
 
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <button
-                    type="button"
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <Button
+                    variant="primary"
+                    size="sm"
                     disabled={busySyncAction || isOffline}
                     onClick={() => void handleSyncNow()}
                     data-testid="settings-sync-now-btn"
-                    className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--acc)] px-4 py-2.5 text-xs font-semibold text-[var(--acc-fg)] disabled:opacity-50"
                   >
-                    {tSettings('syncNowBtn')}
-                  </button>
-                  <button
-                    type="button"
+                    <RefreshCw
+                      size={15}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                      className={busySyncAction ? 'animate-spin' : ''}
+                    />
+                    <span>{tSettings('syncNowBtn')}</span>
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     disabled={busySyncAction || isOffline}
                     onClick={() => void handlePullFull()}
                     data-testid="settings-pull-full-btn"
-                    className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 py-2.5 text-xs font-medium text-[var(--txt)] hover:border-[var(--mut)] disabled:opacity-50"
                   >
-                    {tSettings('syncPullFullBtn')}
-                  </button>
+                    <Download size={15} strokeWidth={1.75} aria-hidden="true" />
+                    <span>{tSettings('syncPullFullBtn')}</span>
+                  </Button>
                 </div>
 
                 {confirmSignOutOpen ? (
-                  <div className="space-y-2 rounded-xl border border-[var(--amber)] bg-[var(--card2)] p-3">
-                    <p className="text-xs text-[var(--amber)]">
+                  <div className="space-y-2.5 rounded-xl bg-[var(--amber-soft)] p-3.5">
+                    <p className="min-w-0 break-words text-xs font-medium text-[var(--amber)]">
                       {tSettings('accountSignOutPendingWarning', {
                         count: formatLatinNumber(pendingOutboxCount, 0),
                       })}
                     </p>
                     <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
+                      <Button
+                        variant="amber"
+                        size="sm"
                         onClick={() => void handleSignOutClick()}
-                        className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--amber)] px-4 text-xs font-semibold text-[var(--amber-fg)]"
                       >
                         {tSettings('accountSignOutConfirmBtn')}
-                      </button>
-                      <button
-                        type="button"
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
                         onClick={() => setConfirmSignOutOpen(false)}
-                        className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card)] px-4 text-xs text-[var(--txt)]"
                       >
                         {tCommon('cancel')}
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 ) : (
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={() => void handleSignOutClick()}
                     data-testid="settings-sign-out-btn"
-                    className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 py-2.5 text-xs font-medium text-[var(--mut)] hover:border-[var(--mut)] hover:text-[var(--txt)]"
+                    className="w-full"
                   >
-                    {tSettings('accountSignOutBtn')}
-                  </button>
+                    <LogOut
+                      size={15}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                      className="rtl:rotate-180"
+                    />
+                    <span>{tSettings('accountSignOutBtn')}</span>
+                  </Button>
                 )}
               </div>
             ) : (
-              <div className="space-y-3">
-                <p className="text-xs text-[var(--mut)]">
+              <div className="space-y-3.5">
+                <p className="min-w-0 break-words text-xs text-[var(--mut)]">
                   {tSettings('accountLocalOnlyStatus')}
                 </p>
                 <Link
                   href={`/${locale}/auth`}
                   onClick={closeSettings}
                   data-testid="settings-open-auth"
-                  className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-[var(--acc)] bg-[var(--card2)] px-4 py-3 text-sm font-semibold text-[var(--acc)] hover:opacity-90"
+                  className={cn(
+                    buttonVariants({ variant: 'outline-accent' }),
+                    'w-full',
+                  )}
                 >
-                  {tSettings('accountSignInBtn')}
+                  <span>{tSettings('accountSignInBtn')}</span>
+                  <ArrowUpRight
+                    size={16}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                    className="shrink-0 rtl:-scale-x-100"
+                  />
                 </Link>
               </div>
             )}
-          </section>
+          </Card>
 
-          {/* Appearance (ADR-18: dark / light / system) */}
-          <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4">
-            <h3 className="text-sm font-semibold text-[var(--txt)]">
-              {tSettings('themeSection')}
-            </h3>
+          {/* Appearance (ADR-19: dark / light / system) */}
+          <Card className="space-y-3.5 p-5">
+            <SectionHeading icon={Palette} title={tSettings('themeSection')} />
             <div
-              className="mt-3 grid grid-cols-3 gap-2"
+              className="grid grid-cols-3 gap-2"
               data-testid="settings-theme-select"
               role="group"
               aria-label={tSettings('themeSection')}
@@ -575,65 +668,51 @@ export function SettingsSheet() {
               ).map((opt) => {
                 const active = themePreference === opt.id;
                 return (
-                  <button
+                  <Button
                     key={opt.id}
-                    type="button"
+                    variant={active ? 'primary' : 'secondary'}
+                    size="sm"
                     aria-pressed={active}
                     data-testid={`settings-theme-${opt.id}`}
                     onClick={() => setThemePreference(opt.id)}
-                    className={
-                      active
-                        ? 'min-h-12 rounded-xl bg-[var(--acc)] px-3 py-2.5 text-xs font-semibold text-[var(--acc-fg)]'
-                        : 'min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 py-2.5 text-xs font-medium text-[var(--txt)] hover:border-[var(--mut)]'
-                    }
+                    className="px-2 py-2.5 text-xs"
                   >
                     {opt.label}
-                  </button>
+                  </Button>
                 );
               })}
             </div>
-          </section>
+          </Card>
 
           {/* 1. Language & direction */}
-          <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4">
-            <h3 className="text-sm font-semibold text-[var(--txt)]">
-              {tSettings('languageSection')}
-            </h3>
-            <div className="mt-3 grid grid-cols-2 gap-3">
-              <button
-                type="button"
+          <Card className="space-y-3.5 p-5">
+            <SectionHeading
+              icon={Languages}
+              title={tSettings('languageSection')}
+            />
+            <div className="grid grid-cols-2 gap-3">
+              <Button
+                variant={locale === 'ar' ? 'primary' : 'secondary'}
                 onClick={() => void switchLocale('ar')}
                 data-testid="settings-lang-ar"
-                className={
-                  locale === 'ar'
-                    ? 'min-h-12 rounded-xl bg-[var(--acc)] px-4 py-3 text-sm font-semibold text-[var(--acc-fg)]'
-                    : 'min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 py-3 text-sm font-medium text-[var(--txt)]'
-                }
               >
                 {tOnboarding('chooseArabic')}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant={locale === 'en' ? 'primary' : 'secondary'}
                 onClick={() => void switchLocale('en')}
                 data-testid="settings-lang-en"
-                className={
-                  locale === 'en'
-                    ? 'min-h-12 rounded-xl bg-[var(--acc)] px-4 py-3 text-sm font-semibold text-[var(--acc-fg)]'
-                    : 'min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 py-3 text-sm font-medium text-[var(--txt)]'
-                }
               >
                 {tOnboarding('chooseEnglish')}
-              </button>
+              </Button>
             </div>
-          </section>
+          </Card>
 
           {/* 2. Week start & weekly rest weekday */}
-          <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4">
-            <h3 className="text-sm font-semibold text-[var(--txt)]">
-              {tSettings('weekSection')}
-            </h3>
-            <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <label className="flex flex-col gap-1.5 text-xs text-[var(--mut)]">
+          <Card className="space-y-3.5 p-5">
+            <SectionHeading icon={Calendar} title={tSettings('weekSection')} />
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+              <label className="flex flex-col gap-1.5 text-xs font-medium text-[var(--mut)]">
                 <span>{tSettings('weekStartLabel')}</span>
                 <select
                   value={weekStart}
@@ -643,7 +722,7 @@ export function SettingsSheet() {
                     })
                   }
                   data-testid="settings-week-start"
-                  className="min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 text-sm text-[var(--txt)]"
+                  className={INPUT_CLS}
                 >
                   {WEEKDAY_INDICES.map((dayIdx) => (
                     <option key={dayIdx} value={dayIdx}>
@@ -653,7 +732,7 @@ export function SettingsSheet() {
                 </select>
               </label>
 
-              <label className="flex flex-col gap-1.5 text-xs text-[var(--mut)]">
+              <label className="flex flex-col gap-1.5 text-xs font-medium text-[var(--mut)]">
                 <span>{tSettings('restWeekdayLabel')}</span>
                 <select
                   value={restWeekday === null ? '' : String(restWeekday)}
@@ -664,7 +743,7 @@ export function SettingsSheet() {
                     })
                   }
                   data-testid="settings-rest-weekday"
-                  className="min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 text-sm text-[var(--txt)]"
+                  className={INPUT_CLS}
                 >
                   <option value="">{tSettings('noRestWeekday')}</option>
                   {WEEKDAY_INDICES.map((dayIdx) => (
@@ -675,21 +754,23 @@ export function SettingsSheet() {
                 </select>
               </label>
             </div>
-          </section>
+          </Card>
 
           {/* 3. Searchable IANA Timezone (§5.5 #3, §10.7) */}
-          <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4">
-            <h3 className="text-sm font-semibold text-[var(--txt)]">
-              {tSettings('timezoneSection')}
-            </h3>
-            <p className="mt-1.5 text-xs text-[var(--mut)]">
+          <Card className="space-y-3.5 p-5">
+            <SectionHeading
+              icon={Globe}
+              title={tSettings('timezoneSection')}
+            />
+            <p className="min-w-0 break-words text-xs text-[var(--mut)]">
               {tSettings('currentTimezoneLabel')}{' '}
-              <span
-                className="num-iso font-semibold text-[var(--txt)]"
+              <Badge
+                variant="accent"
+                className="num-iso"
                 data-testid="settings-current-timezone"
               >
                 {currentTimezone}
-              </span>
+              </Badge>
             </p>
             <input
               type="search"
@@ -698,45 +779,45 @@ export function SettingsSheet() {
               placeholder={tSettings('timezoneSearchPlaceholder')}
               aria-label={tSettings('timezoneSearchLabel')}
               data-testid="settings-timezone-search"
-              className="mt-3 min-h-12 w-full rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 text-sm text-[var(--txt)] placeholder:text-[var(--dim)]"
+              className={INPUT_CLS}
             />
 
             {pendingTimezone ? (
               <div
                 data-testid="settings-timezone-confirm-box"
-                className="mt-3 rounded-xl border border-[var(--amber)] bg-[var(--card2)] p-3"
+                className="space-y-2.5 rounded-xl bg-[var(--amber-soft)] p-3.5"
               >
                 <p className="text-xs font-semibold text-[var(--amber)]">
                   {tSettings('timezoneConfirmTitle')}
                 </p>
-                <p className="mt-1 text-xs text-[var(--mut)]">
+                <p className="min-w-0 break-words text-xs text-[var(--txt)]">
                   {tSettings('timezoneConfirmBody', {
                     timezone: pendingTimezone,
                   })}
                 </p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <button
-                    type="button"
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <Button
+                    variant="primary"
+                    size="sm"
                     onClick={() => void handleConfirmTimezone()}
                     data-testid="settings-timezone-confirm-btn"
-                    className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--acc)] px-4 text-xs font-semibold text-[var(--acc-fg)]"
                   >
                     {tSettings('timezoneConfirmBtn')}
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() => setPendingTimezone(null)}
-                    className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card)] px-4 text-xs text-[var(--txt)]"
                   >
                     {tCommon('cancel')}
-                  </button>
+                  </Button>
                 </div>
               </div>
             ) : null}
 
             <div
               data-testid="settings-timezone-list"
-              className="mt-3 max-h-44 overflow-y-auto rounded-xl border border-[var(--line)] bg-[var(--card2)] p-1.5"
+              className="max-h-44 overflow-y-auto rounded-xl bg-[var(--card2)] p-1.5"
             >
               {filteredTimezones.length === 0 ? (
                 <p
@@ -747,36 +828,50 @@ export function SettingsSheet() {
                 </p>
               ) : (
                 <ul className="space-y-1">
-                  {filteredTimezones.map((tz) => (
-                    <li key={tz}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (tz !== currentTimezone) setPendingTimezone(tz);
-                        }}
-                        className={
-                          tz === currentTimezone
-                            ? 'num-iso flex min-h-12 w-full items-center justify-between rounded-lg bg-[var(--card)] px-3 text-start text-xs font-semibold text-[var(--acc)]'
-                            : 'num-iso flex min-h-12 w-full items-center justify-between rounded-lg px-3 text-start text-xs text-[var(--txt)] hover:bg-[var(--card)]'
-                        }
-                      >
-                        <span>{tz}</span>
-                      </button>
-                    </li>
-                  ))}
+                  {filteredTimezones.map((tz) => {
+                    const isCurrent = tz === currentTimezone;
+                    return (
+                      <li key={tz}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!isCurrent) setPendingTimezone(tz);
+                          }}
+                          className={cn(
+                            'num-iso flex min-h-12 w-full items-center justify-between rounded-lg px-3 text-start text-xs transition-colors',
+                            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]',
+                            isCurrent
+                              ? 'bg-[var(--card)] font-semibold text-[var(--acc-text)] shadow-sm'
+                              : 'text-[var(--txt)] hover:bg-[var(--card)]',
+                          )}
+                        >
+                          <span className="min-w-0 truncate">{tz}</span>
+                          {isCurrent ? (
+                            <Check
+                              size={15}
+                              strokeWidth={2}
+                              aria-hidden="true"
+                              className="shrink-0 text-[var(--acc-text)]"
+                            />
+                          ) : null}
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </div>
-          </section>
+          </Card>
 
           {/* 4. Display toggles */}
-          <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 space-y-3">
-            <h3 className="text-sm font-semibold text-[var(--txt)]">
-              {tSettings('displaySection')}
-            </h3>
+          <Card className="space-y-3 p-5">
+            <SectionHeading
+              icon={SlidersHorizontal}
+              title={tSettings('displaySection')}
+            />
 
-            <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 py-2">
-              <span className="text-sm text-[var(--txt)]">
+            <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-xl bg-[var(--card2)] px-4 py-3 transition-colors hover:bg-[var(--card2)]/80">
+              <span className="min-w-0 flex-1 break-words text-sm text-[var(--txt)]">
                 {tSettings('showRateLabel')}
               </span>
               <input
@@ -790,12 +885,12 @@ export function SettingsSheet() {
                   );
                 }}
                 data-testid="settings-toggle-show-rate"
-                className="h-5 w-5 accent-[var(--acc)]"
+                className="size-5 shrink-0 cursor-pointer accent-[var(--acc)]"
               />
             </label>
 
-            <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 py-2">
-              <span className="text-sm text-[var(--txt)]">
+            <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-xl bg-[var(--card2)] px-4 py-3 transition-colors hover:bg-[var(--card2)]/80">
+              <span className="min-w-0 flex-1 break-words text-sm text-[var(--txt)]">
                 {tSettings('exportReminderLabel')}
               </span>
               <input
@@ -809,37 +904,42 @@ export function SettingsSheet() {
                   );
                 }}
                 data-testid="settings-toggle-export-reminder"
-                className="h-5 w-5 accent-[var(--acc)]"
+                className="size-5 shrink-0 cursor-pointer accent-[var(--acc)]"
               />
             </label>
-          </section>
+          </Card>
 
           {/* 5. Data & JSON Backup / Import / Reset (§8.1, ADR-16) */}
-          <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 space-y-4">
-            <h3 className="text-sm font-semibold text-[var(--txt)]">
-              {tSettings('dataSection')}
-            </h3>
+          <Card className="space-y-5 p-5">
+            <SectionHeading icon={Database} title={tSettings('dataSection')} />
 
-            <div className="space-y-2">
-              <button
-                type="button"
+            <div className="space-y-3">
+              <Button
+                variant="primary"
                 onClick={() => void handleExportJson(false)}
                 data-testid="settings-export-btn"
-                className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-[var(--acc)] px-4 py-3 text-sm font-semibold text-[var(--acc-fg)] hover:opacity-90"
+                className="w-full"
               >
-                {tSettings('exportNowBtn')}
-              </button>
+                <Download size={17} strokeWidth={1.75} aria-hidden="true" />
+                <span>{tSettings('exportNowBtn')}</span>
+              </Button>
 
               {exportMessage ? (
                 <p
                   data-testid="settings-export-status"
-                  className="text-xs text-[var(--acc)]"
+                  className="flex min-w-0 items-start gap-2 rounded-xl bg-[var(--acc-soft)] p-3 text-xs font-medium text-[var(--acc-text)]"
                 >
-                  {exportMessage}
+                  <CheckCircle2
+                    size={15}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                    className="mt-0.5 shrink-0"
+                  />
+                  <span className="min-w-0 break-words">{exportMessage}</span>
                 </p>
               ) : null}
 
-              <p className="text-xs text-[var(--mut)]">
+              <p className="min-w-0 break-words text-xs text-[var(--mut)]">
                 {tSettings('lastExportLabel')}{' '}
                 <span className="tabular-nums text-[var(--txt)]">
                   {profile?.last_export_at
@@ -853,15 +953,15 @@ export function SettingsSheet() {
               </p>
 
               {snapshots.length > 0 ? (
-                <div className="rounded-xl border border-[var(--line)] bg-[var(--card2)] p-3">
+                <div className="rounded-xl bg-[var(--card2)] p-3.5">
                   <p className="text-xs font-medium text-[var(--mut)]">
                     {tSettings('snapshotsHistoryTitle')}
                   </p>
-                  <ul className="mt-2 space-y-1.5 text-xs text-[var(--dim)]">
+                  <ul className="mt-2.5 space-y-2 text-xs text-[var(--dim)]">
                     {snapshots.slice(0, 5).map((snap) => (
                       <li
                         key={snap.id}
-                        className="flex items-center justify-between gap-2"
+                        className="flex flex-wrap items-center justify-between gap-2"
                       >
                         <span className="tabular-nums text-[var(--txt)]">
                           {formatLocalDateTime(
@@ -883,11 +983,17 @@ export function SettingsSheet() {
             </div>
 
             {/* Import JSON */}
-            <div className="border-t border-[var(--line)] pt-4 space-y-3">
-              <p className="text-sm font-medium text-[var(--txt)]">
+            <div className="space-y-3 border-t border-[var(--line)] pt-5">
+              <p className="text-sm font-semibold text-[var(--txt)]">
                 {tSettings('importTitle')}
               </p>
-              <label className="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 py-3 text-sm font-medium text-[var(--txt)] hover:border-[var(--mut)]">
+              <label
+                className={cn(
+                  buttonVariants({ variant: 'secondary' }),
+                  'w-full cursor-pointer',
+                )}
+              >
+                <Upload size={16} strokeWidth={1.75} aria-hidden="true" />
                 <span>{tSettings('importChooseFile')}</span>
                 <input
                   ref={fileInputRef}
@@ -905,7 +1011,7 @@ export function SettingsSheet() {
                 <p
                   role="alert"
                   data-testid="settings-import-error"
-                  className="rounded-xl border border-[var(--amber)] bg-[var(--card2)] p-3 text-xs text-[var(--amber)]"
+                  className="min-w-0 break-words rounded-xl bg-[var(--amber-soft)] p-3.5 text-xs font-medium text-[var(--amber)]"
                 >
                   {importError}
                 </p>
@@ -914,7 +1020,7 @@ export function SettingsSheet() {
               {importSuccess ? (
                 <p
                   data-testid="settings-import-success"
-                  className="rounded-xl border border-[var(--acc)] bg-[var(--card2)] p-3 text-xs text-[var(--acc)]"
+                  className="min-w-0 break-words rounded-xl bg-[var(--acc-soft)] p-3.5 text-xs font-medium text-[var(--acc-text)]"
                 >
                   {importSuccess}
                 </p>
@@ -923,7 +1029,7 @@ export function SettingsSheet() {
               {importValidation?.ok && importValidation.backup ? (
                 <div
                   data-testid="settings-import-preview"
-                  className="space-y-3 rounded-xl border border-[var(--line)] bg-[var(--card2)] p-3"
+                  className="space-y-3 rounded-xl bg-[var(--card2)] p-4"
                 >
                   <p className="text-xs font-semibold text-[var(--txt)]">
                     {tSettings('importPreviewTitle')}
@@ -936,7 +1042,7 @@ export function SettingsSheet() {
                       ),
                     })}
                   </p>
-                  <p className="tabular-nums text-xs text-[var(--acc)]">
+                  <p className="min-w-0 break-words tabular-nums text-xs font-medium text-[var(--acc-text)]">
                     {tSettings('importShaVerified', {
                       hash: importValidation.backup.sha256.slice(0, 16),
                     })}
@@ -946,86 +1052,102 @@ export function SettingsSheet() {
                     <legend className="text-xs font-medium text-[var(--mut)]">
                       {tSettings('importModeLabel')}
                     </legend>
-                    <label className="flex min-h-12 cursor-pointer items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--card)] px-3 py-2 text-xs text-[var(--txt)]">
+                    <label className="flex min-h-12 cursor-pointer items-center gap-2.5 rounded-xl bg-[var(--card)] px-3.5 py-2.5 text-xs text-[var(--txt)] shadow-sm">
                       <input
                         type="radio"
                         name="import-mode"
                         value="replace"
                         checked={importMode === 'replace'}
                         onChange={() => setImportMode('replace')}
+                        className="shrink-0 accent-[var(--acc)]"
                       />
-                      <span>{tSettings('importModeReplace')}</span>
+                      <span className="min-w-0 break-words">
+                        {tSettings('importModeReplace')}
+                      </span>
                     </label>
-                    <label className="flex min-h-12 cursor-pointer items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--card)] px-3 py-2 text-xs text-[var(--txt)]">
+                    <label className="flex min-h-12 cursor-pointer items-center gap-2.5 rounded-xl bg-[var(--card)] px-3.5 py-2.5 text-xs text-[var(--txt)] shadow-sm">
                       <input
                         type="radio"
                         name="import-mode"
                         value="merge"
                         checked={importMode === 'merge'}
                         onChange={() => setImportMode('merge')}
+                        className="shrink-0 accent-[var(--acc)]"
                       />
-                      <span>{tSettings('importModeMerge')}</span>
+                      <span className="min-w-0 break-words">
+                        {tSettings('importModeMerge')}
+                      </span>
                     </label>
                   </fieldset>
 
-                  <button
-                    type="button"
+                  <Button
+                    variant="primary"
                     disabled={busyImport}
                     onClick={() => void handleConfirmImport()}
                     data-testid="settings-import-confirm-btn"
-                    className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-[var(--acc)] px-4 py-3 text-sm font-semibold text-[var(--acc-fg)] disabled:opacity-50"
+                    className="w-full"
                   >
                     {tSettings('importConfirmBtn')}
-                  </button>
+                  </Button>
                 </div>
               ) : null}
             </div>
 
             {/* Legacy v10/v11 Migration Importer (§11.5) */}
-            <div className="border-t border-[var(--line)] pt-4 space-y-2">
-              <p className="text-sm font-medium text-[var(--txt)]">
+            <div className="space-y-2.5 border-t border-[var(--line)] pt-5">
+              <p className="text-sm font-semibold text-[var(--txt)]">
                 {tSettings('v11ImportLinkTitle')}
               </p>
-              <p className="text-xs text-[var(--mut)]">
+              <p className="min-w-0 break-words text-xs text-[var(--mut)]">
                 {tSettings('v11ImportLinkBody')}
               </p>
               <Link
                 href={`/${locale}/import`}
                 onClick={closeSettings}
                 data-testid="settings-open-v11-import"
-                className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 py-3 text-sm font-medium text-[var(--txt)] hover:border-[var(--mut)]"
+                className={cn(
+                  buttonVariants({ variant: 'secondary' }),
+                  'w-full',
+                )}
               >
-                {tSettings('v11ImportLinkBtn')}
+                <span>{tSettings('v11ImportLinkBtn')}</span>
+                <ArrowUpRight
+                  size={16}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                  className="shrink-0 rtl:-scale-x-100"
+                />
               </Link>
             </div>
 
             {/* Reset local data (§5.5 #6, §10.8) */}
-            <div className="border-t border-[var(--line)] pt-4 space-y-3">
+            <div className="space-y-3 border-t border-[var(--line)] pt-5">
               <p className="text-sm font-semibold text-[var(--amber)]">
                 {tSettings('resetSectionTitle')}
               </p>
-              <p className="text-xs text-[var(--mut)]">
+              <p className="min-w-0 break-words text-xs text-[var(--mut)]">
                 {tSettings('resetStep1Hint')}
               </p>
-              <button
-                type="button"
+              <Button
+                variant="subtle-amber"
                 onClick={() => void handleExportJson(true)}
                 data-testid="settings-reset-export-btn"
-                className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-[var(--amber)] bg-[var(--card2)] px-4 py-3 text-sm font-medium text-[var(--amber)]"
+                className="w-full"
               >
-                {tSettings('resetExportFirstBtn')}
-              </button>
+                <Download size={16} strokeWidth={1.75} aria-hidden="true" />
+                <span>{tSettings('resetExportFirstBtn')}</span>
+              </Button>
 
               {resetExportSnapshotId ? (
                 <p
                   data-testid="settings-reset-export-ready"
-                  className="text-xs text-[var(--acc)]"
+                  className="min-w-0 break-words text-xs font-medium text-[var(--acc-text)]"
                 >
                   {tSettings('resetExportReady')}
                 </p>
               ) : null}
 
-              <label className="flex flex-col gap-1.5 text-xs text-[var(--mut)]">
+              <label className="flex flex-col gap-1.5 text-xs font-medium text-[var(--mut)]">
                 <span>{tSettings('resetConfirmLabel')}</span>
                 <input
                   type="text"
@@ -1033,47 +1155,49 @@ export function SettingsSheet() {
                   onChange={(e) => setResetWord(e.target.value)}
                   placeholder={tSettings('resetConfirmPlaceholder')}
                   data-testid="settings-reset-word-input"
-                  className="min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 text-sm text-[var(--txt)] placeholder:text-[var(--dim)]"
+                  className={INPUT_CLS}
                 />
               </label>
 
               {resetError ? (
-                <p className="text-xs text-[var(--amber)]">{resetError}</p>
+                <p className="min-w-0 break-words text-xs font-medium text-[var(--amber)]">
+                  {resetError}
+                </p>
               ) : null}
 
-              <button
-                type="button"
+              <Button
+                variant="amber"
                 disabled={!canSubmitReset}
                 onClick={() => void handleResetAll()}
                 data-testid="settings-reset-confirm-btn"
-                className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-[var(--amber)] px-4 py-3 text-sm font-semibold text-[var(--amber-fg)] disabled:opacity-40"
+                className="w-full"
               >
                 {tSettings('resetActionBtn')}
-              </button>
+              </Button>
             </div>
-          </section>
+          </Card>
 
           {/* 6. About */}
-          <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4">
-            <h3 className="text-sm font-semibold text-[var(--txt)]">
-              {tSettings('aboutSection')}
-            </h3>
-            <p className="mt-2 text-xs text-[var(--mut)]">
+          <Card className="space-y-3 p-5">
+            <SectionHeading icon={Info} title={tSettings('aboutSection')} />
+            <p className="min-w-0 break-words text-xs text-[var(--mut)]">
               {tApp('principleBody')}
             </p>
-            <div className="mt-3 flex flex-wrap gap-4 text-xs text-[var(--dim)]">
-              <span>
-                {tApp('versionLabel')}:{' '}
-                <span className="num-iso text-[var(--txt)]">{APP_VERSION}</span>
-              </span>
-              <span>
-                {tApp('schemaLabel')}:{' '}
-                <span className="num-iso text-[var(--txt)]">
+            <div className="flex flex-wrap gap-3 text-xs text-[var(--dim)]">
+              <Badge>
+                <span>{tApp('versionLabel')}:</span>
+                <span className="num-iso font-semibold text-[var(--txt)]">
+                  {APP_VERSION}
+                </span>
+              </Badge>
+              <Badge>
+                <span>{tApp('schemaLabel')}:</span>
+                <span className="num-iso font-semibold text-[var(--txt)]">
                   {CURRENT_SCHEMA_VERSION}
                 </span>
-              </span>
+              </Badge>
             </div>
-          </section>
+          </Card>
         </div>
       </div>
     </div>

@@ -2,11 +2,24 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import {
+  CalendarRange,
+  CheckCircle2,
+  Languages,
+  ListChecks,
+  Settings,
+  Target,
+  WifiOff,
+  X,
+} from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMirrorData } from '@/components/providers/mirror-data-provider';
-import { useTheme } from '@/components/providers/theme-provider';
+import { Badge } from '@/components/ui/badge';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { shouldShowWeeklyExportReminder } from '@/lib/data/view-models';
+import { cn } from '@/lib/utils';
 import { SettingsSheet } from './settings-sheet';
 import { UndoToast } from './undo-toast';
 
@@ -17,76 +30,34 @@ const V1_NAV_TABS = [
   { key: 'habits', segment: 'habits' },
 ] as const;
 
-function TabIcon({ segment }: { segment: (typeof V1_NAV_TABS)[number]['segment'] }) {
-  if (segment === 'today') {
-    return (
-      <svg
-        viewBox="0 0 24 24"
-        width="20"
-        height="20"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        aria-hidden="true"
-      >
-        <circle cx="12" cy="12" r="8" />
-        <path d="M9 12.5 L11 14.5 L15.5 9.5" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    );
-  }
-  if (segment === 'goals') {
-    return (
-      <svg
-        viewBox="0 0 24 24"
-        width="20"
-        height="20"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        aria-hidden="true"
-      >
-        <circle cx="12" cy="12" r="8" />
-        <circle cx="12" cy="12" r="4" />
-        <circle cx="12" cy="12" r="1.2" fill="currentColor" />
-      </svg>
-    );
-  }
-  if (segment === 'periods') {
-    return (
-      <svg
-        viewBox="0 0 24 24"
-        width="20"
-        height="20"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        aria-hidden="true"
-      >
-        <rect x="4" y="5" width="16" height="15" rx="3" />
-        <path d="M4 10 H20 M9 3 V7 M15 3 V7" strokeLinecap="round" />
-      </svg>
-    );
-  }
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="20"
-      height="20"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      aria-hidden="true"
-    >
-      <path d="M5 7 H19 M5 12 H19 M5 17 H14" strokeLinecap="round" />
-    </svg>
-  );
+type NavSegment = (typeof V1_NAV_TABS)[number]['segment'];
+
+function TabIcon({
+  segment,
+  className,
+}: {
+  segment: NavSegment;
+  className?: string;
+}) {
+  const iconProps = {
+    size: 19,
+    strokeWidth: 1.75,
+    'aria-hidden': true as const,
+    className: cn('shrink-0', className),
+  };
+
+  if (segment === 'today') return <CheckCircle2 {...iconProps} />;
+  if (segment === 'goals') return <Target {...iconProps} />;
+  if (segment === 'periods') return <CalendarRange {...iconProps} />;
+  return <ListChecks {...iconProps} />;
 }
 
 /**
- * Main v1.0 responsive application shell:
- * - Header with brand, quick locale switch, calm offline indicator, and Settings gear button (opens SettingsSheet).
+ * Main responsive application shell (ADR-19):
+ * - Frosted glass header & mobile bottom nav (`backdrop-blur-xl`).
+ * - Unified `lucide-react` iconography (`strokeWidth={1.75}`) and animated `ThemeToggle`.
  * - Strictly 4 completed navigation tabs (Today / Goals / Period / Habits — Progress is deferred to v1.2).
- * - In-app calm notices (auto-resumed paused goals, first log saved notice, weekly export reminder).
+ * - Calm in-app notices with full RTL text containment (`min-w-0 break-words`).
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -94,8 +65,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const tNav = useTranslations('nav');
   const tCommon = useTranslations('common');
   const tNotices = useTranslations('notices');
-  const tSettings = useTranslations('settings');
-  const { resolvedTheme, toggleQuickTheme } = useTheme();
 
   const {
     locale,
@@ -125,19 +94,32 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh bg-[var(--bg)] text-[var(--txt)] md:flex">
-      {/* Desktop side navigation (4 completed v1.0 tabs only) */}
+      {/* Desktop side navigation — strictly 4 completed tabs */}
       <aside
         aria-label={tNav('mainNavigation')}
-        className="hidden md:sticky md:top-0 md:flex md:h-dvh md:w-56 md:shrink-0 md:flex-col md:border-e md:border-[var(--line)] md:bg-[var(--card2)] md:p-4"
+        className="hidden md:sticky md:top-0 md:flex md:h-dvh md:w-60 md:shrink-0 md:flex-col md:border-e md:border-[var(--line)] md:bg-[var(--card)]/70 md:p-5 md:backdrop-blur-xl"
       >
-        <div className="mb-6 px-2">
-          <p className="text-lg font-semibold text-[var(--txt)]">
-            {tApp('name')}
-          </p>
-          <p className="text-xs text-[var(--dim)]">{tApp('principle')}</p>
-        </div>
+        <Link
+          href={`/${locale}/today`}
+          className="mb-8 flex items-center gap-3 rounded-xl px-2 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]"
+        >
+          <span
+            aria-hidden="true"
+            className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[var(--acc-soft)] ring-1 ring-[var(--acc)]/30"
+          >
+            <span className="size-2.5 rounded-full bg-[var(--acc)] shadow-[var(--acc-glow)]" />
+          </span>
+          <span className="min-w-0">
+            <span className="block break-words text-lg font-bold leading-tight text-[var(--txt)]">
+              {tApp('name')}
+            </span>
+            <span className="block break-words text-xs font-medium text-[var(--dim)]">
+              {tApp('principle')}
+            </span>
+          </span>
+        </Link>
 
-        <nav className="flex flex-col gap-2" data-testid="desktop-nav">
+        <nav className="flex flex-col gap-1.5" data-testid="desktop-nav">
           {V1_NAV_TABS.map((tab) => {
             const active = isTabActive(tab.segment);
             return (
@@ -146,14 +128,22 @@ export function AppShell({ children }: { children: ReactNode }) {
                 href={`/${locale}/${tab.segment}`}
                 data-testid={`nav-tab-${tab.segment}`}
                 aria-current={active ? 'page' : undefined}
-                className={
+                className={cn(
+                  'group relative flex min-h-12 min-w-0 items-center gap-3 rounded-xl px-4 py-2.5 text-sm transition-all duration-150 ease-out',
+                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]',
                   active
-                    ? 'flex min-h-12 items-center gap-3 rounded-xl bg-[var(--acc)] px-4 py-3 text-sm font-semibold text-[var(--acc-fg)]'
-                    : 'flex min-h-12 items-center gap-3 rounded-xl border border-transparent px-4 py-3 text-sm font-medium text-[var(--mut)] hover:border-[var(--line)] hover:bg-[var(--card)] hover:text-[var(--txt)]'
-                }
+                    ? 'btn-primary-luminous font-semibold'
+                    : 'font-medium text-[var(--mut)] hover:bg-[var(--card2)] hover:text-[var(--txt)]',
+                )}
               >
-                <TabIcon segment={tab.segment} />
-                <span>{tNav(tab.key)}</span>
+                <TabIcon
+                  segment={tab.segment}
+                  className={cn(
+                    'transition-transform duration-150 group-hover:scale-105',
+                    active ? 'text-[var(--acc-fg)]' : 'text-[var(--dim)] group-hover:text-[var(--txt)]',
+                  )}
+                />
+                <span className="min-w-0 break-words">{tNav(tab.key)}</span>
               </Link>
             );
           })}
@@ -162,80 +152,43 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Main content column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-b border-[var(--line)] bg-[var(--bg)]/95 backdrop-blur">
+        <header className="glass-bar sticky top-0 z-30 border-b border-[var(--line)]">
           <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-2 px-4 py-2.5 sm:px-6">
-            <div className="flex min-w-0 items-center gap-2">
-              <Link
-                href={`/${locale}/today`}
-                className="truncate text-base font-semibold text-[var(--txt)]"
+            <Link
+              href={`/${locale}/today`}
+              className="flex min-w-0 items-center gap-2.5 rounded-lg py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]"
+            >
+              <span
+                aria-hidden="true"
+                className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-[var(--acc-soft)] ring-1 ring-[var(--acc)]/30 md:hidden"
               >
+                <span className="size-2 rounded-full bg-[var(--acc)] shadow-[var(--acc-glow)]" />
+              </span>
+              <span className="min-w-0 break-words text-base font-bold text-[var(--txt)]">
                 {tApp('name')}
-              </Link>
-              {isOffline ? (
-                <span
-                  data-testid="offline-badge"
-                  className="rounded-lg border border-[var(--amber)] bg-[var(--card)] px-2 py-0.5 text-xs text-[var(--amber)]"
-                >
-                  {tCommon('offline')}
-                </span>
-              ) : null}
-            </div>
+              </span>
+            </Link>
 
             <div className="flex shrink-0 items-center gap-2">
-              <button
-                type="button"
-                onClick={toggleQuickTheme}
-                aria-label={
-                  resolvedTheme === 'dark'
-                    ? tSettings('themeSwitchToLight')
-                    : tSettings('themeSwitchToDark')
-                }
-                data-testid="header-theme-toggle"
-                className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card)] px-3 text-[var(--txt)] hover:border-[var(--mut)]"
-              >
-                {resolvedTheme === 'dark' ? (
-                  <svg
-                    viewBox="0 0 24 24"
-                    width="20"
-                    height="20"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    aria-hidden="true"
-                  >
-                    <circle cx="12" cy="12" r="4.2" />
-                    <path
-                      d="M12 2.5 V5 M12 19 V21.5 M4.9 4.9 L6.7 6.7 M17.3 17.3 L19.1 19.1 M2.5 12 H5 M19 12 H21.5 M4.9 19.1 L6.7 17.3 M17.3 6.7 L19.1 4.9"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                ) : (
-                  <svg
-                    viewBox="0 0 24 24"
-                    width="20"
-                    height="20"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M20.5 14.5 A8.5 8.5 0 1 1 9.5 3.5 A6.8 6.8 0 0 0 20.5 14.5 Z"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                )}
-              </button>
+              <ThemeToggle testId="header-theme-toggle" />
 
               <button
                 type="button"
                 onClick={() => void switchLocale(nextLocale)}
                 aria-label={tCommon('switchLanguageLabel')}
                 data-testid="header-locale-switch"
-                className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card)] px-3.5 text-xs font-semibold text-[var(--txt)] hover:border-[var(--mut)]"
+                className={cn(
+                  buttonVariants({ variant: 'secondary', size: 'sm' }),
+                  'min-h-12 bg-[var(--card)] px-3 text-xs font-semibold shadow-sm',
+                )}
               >
-                {tCommon('switchLanguage')}
+                <Languages
+                  size={15}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                  className="hidden shrink-0 text-[var(--mut)] sm:inline-block"
+                />
+                <span>{tCommon('switchLanguage')}</span>
               </button>
 
               <button
@@ -243,52 +196,49 @@ export function AppShell({ children }: { children: ReactNode }) {
                 onClick={openSettings}
                 aria-label={tNav('settings')}
                 data-testid="header-settings-btn"
-                className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card)] px-3 text-[var(--txt)] hover:border-[var(--mut)]"
+                className={cn(
+                  buttonVariants({ variant: 'secondary', size: 'icon' }),
+                  'bg-[var(--card)] text-[var(--txt)] shadow-sm',
+                )}
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  width="20"
-                  height="20"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  aria-hidden="true"
-                >
-                  <circle cx="12" cy="12" r="3.2" />
-                  <path
-                    d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
+                <Settings size={19} strokeWidth={1.75} aria-hidden="true" />
               </button>
             </div>
           </div>
         </header>
 
         {/* Calm in-app banners (zero external notifications per §9) */}
-        <div className="mx-auto w-full max-w-4xl px-4 sm:px-6">
+        <div className="mx-auto w-full max-w-4xl space-y-3 px-4 sm:px-6">
+          {isOffline ? (
+            <div className="pt-3" role="status">
+              <Badge
+                variant="amber"
+                data-testid="offline-badge"
+                className="w-full justify-start rounded-2xl px-4 py-2.5 text-xs font-medium"
+              >
+                <WifiOff size={15} strokeWidth={1.75} aria-hidden="true" className="shrink-0" />
+                <span className="min-w-0 break-words">{tCommon('offline')}</span>
+              </Badge>
+            </div>
+          ) : null}
+
           {autoResumedGoalNames.length > 0 ? (
             <div
               role="status"
               data-testid="auto-resumed-banner"
-              className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--line)] bg-[var(--card)] px-4 py-3 text-sm"
+              className="card-surface mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm"
             >
-              <p className="text-[var(--txt)]">
+              <p className="min-w-0 flex-1 break-words text-[var(--txt)]">
                 <span className="text-[var(--mut)]">
                   {tNotices('autoResumedTitle')}{' '}
                 </span>
-                <span className="font-medium">
+                <span className="font-semibold">
                   {autoResumedGoalNames.join(' · ')}
                 </span>
               </p>
-              <button
-                type="button"
-                onClick={dismissAutoResumed}
-                className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-[var(--line)] px-3 text-xs text-[var(--mut)] hover:text-[var(--txt)]"
-              >
+              <Button variant="secondary" size="sm" onClick={dismissAutoResumed}>
                 {tCommon('dismiss')}
-              </button>
+              </Button>
             </div>
           ) : null}
 
@@ -296,26 +246,23 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div
               role="status"
               data-testid="first-log-notice-banner"
-              className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--acc)] bg-[var(--card)] px-4 py-3 text-sm"
+              className="card-surface mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-[var(--acc)]/45 px-4 py-3 text-sm"
             >
-              <p className="min-w-0 flex-1 text-[var(--txt)]">
+              <p className="min-w-0 flex-1 break-words text-[var(--txt)]">
                 {tNotices('firstLogBanner')}
               </p>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={openSettings}
-                  className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--acc)] px-3.5 text-xs font-semibold text-[var(--acc-fg)]"
-                >
+              <div className="flex flex-wrap items-center gap-2">
+                <Button variant="primary" size="sm" onClick={openSettings}>
                   {tCommon('openSettings')}
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={tCommon('close')}
                   onClick={() => void dismissFirstLogNotice()}
-                  className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-[var(--line)] px-3 text-xs text-[var(--mut)]"
                 >
-                  {tCommon('close')}
-                </button>
+                  <X size={18} strokeWidth={1.75} aria-hidden="true" />
+                </Button>
               </div>
             </div>
           ) : null}
@@ -324,46 +271,42 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div
               role="status"
               data-testid="export-reminder-banner"
-              className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--line)] bg-[var(--card)] px-4 py-3 text-sm"
+              className="card-surface mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm"
             >
-              <p className="min-w-0 flex-1 text-[var(--mut)]">
+              <p className="min-w-0 flex-1 break-words text-[var(--mut)]">
                 {tNotices('exportReminderBanner')}
               </p>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={openSettings}
-                  className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--acc)] px-3.5 text-xs font-semibold text-[var(--acc)]"
-                >
+              <div className="flex flex-wrap items-center gap-2">
+                <Button variant="outline-accent" size="sm" onClick={openSettings}>
                   {tCommon('openSettings')}
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() => setDismissedExportReminder(true)}
-                  className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-[var(--line)] px-3 text-xs text-[var(--mut)]"
                 >
                   {tCommon('dismiss')}
-                </button>
+                </Button>
               </div>
             </div>
           ) : null}
         </div>
 
-        <main className="mx-auto w-full max-w-4xl flex-1 px-4 pb-28 pt-4 sm:px-6 md:pb-12">
+        <main className="mx-auto w-full max-w-4xl min-w-0 flex-1 px-4 pb-28 pt-5 sm:px-6 md:pb-12">
           {children}
         </main>
       </div>
 
-      {/* Mobile bottom navigation bar — strictly 4 completed v1.0 tabs */}
+      {/* Mobile frosted glass bottom navigation — strictly 4 completed tabs */}
       <nav
         aria-label={tNav('mainNavigation')}
         data-testid="mobile-bottom-nav"
         style={{
           paddingBottom: 'env(safe-area-inset-bottom, 0px)',
         }}
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--line)] bg-[var(--card2)]/95 backdrop-blur md:hidden"
+        className="glass-bar fixed inset-x-0 bottom-0 z-30 border-t border-[var(--line)] shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.22)] md:hidden"
       >
-        <div className="mx-auto grid max-w-xl grid-cols-4 gap-2 px-2 py-1.5">
+        <div className="mx-auto grid max-w-xl grid-cols-4 gap-1 px-2 py-2">
           {V1_NAV_TABS.map((tab) => {
             const active = isTabActive(tab.segment);
             return (
@@ -372,14 +315,27 @@ export function AppShell({ children }: { children: ReactNode }) {
                 href={`/${locale}/${tab.segment}`}
                 data-testid={`mobile-nav-tab-${tab.segment}`}
                 aria-current={active ? 'page' : undefined}
-                className={
+                className={cn(
+                  'relative flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-center text-xs leading-tight transition-all duration-150 ease-out',
+                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]',
                   active
-                    ? 'flex min-h-12 min-w-12 flex-col items-center justify-center gap-0.5 rounded-xl bg-[var(--acc)] px-1 py-1.5 text-xs font-semibold text-[var(--acc-fg)]'
-                    : 'flex min-h-12 min-w-12 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-xs font-medium text-[var(--mut)] hover:text-[var(--txt)]'
-                }
+                    ? 'bg-[var(--acc-soft)] font-semibold text-[var(--acc-text)]'
+                    : 'font-medium text-[var(--mut)] hover:text-[var(--txt)]',
+                )}
               >
-                <TabIcon segment={tab.segment} />
-                <span className="truncate">{tNav(tab.key)}</span>
+                {active ? (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-[var(--acc)] shadow-[var(--acc-glow)]"
+                  />
+                ) : null}
+                <TabIcon
+                  segment={tab.segment}
+                  className={active ? 'text-[var(--acc-text)]' : 'text-[var(--dim)]'}
+                />
+                <span className="max-w-full min-w-0 break-words">
+                  {tNav(tab.key)}
+                </span>
               </Link>
             );
           })}

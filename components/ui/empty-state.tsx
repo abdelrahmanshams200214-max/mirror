@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { Button, buttonVariants } from './button';
+import { Card } from './card';
 
 export interface EmptyStateAction {
   label: string;
@@ -18,7 +20,7 @@ export interface EmptyStateProps {
 }
 
 /**
- * Single-sentence calm empty state with one or two clear actions (§5.7).
+ * Single-sentence calm empty state with one or two clear actions (§5.7, ADR-19).
  */
 export function EmptyState({
   message,
@@ -27,42 +29,43 @@ export function EmptyState({
   testId,
 }: EmptyStateProps) {
   const renderAction = (action: EmptyStateAction) => {
-    const isPrimary = action.variant !== 'secondary';
-    const cls = isPrimary
-      ? 'inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl bg-[var(--acc)] px-5 py-3 text-sm font-semibold text-[var(--acc-fg)] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--acc)]'
-      : 'inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-5 py-3 text-sm font-medium text-[var(--txt)] transition-colors hover:border-[var(--mut)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--acc)]';
+    const variant = action.variant === 'secondary' ? 'secondary' : 'primary';
 
     if (action.href) {
       return (
-        <Link href={action.href} className={cls} data-testid={action.testId}>
+        <Link
+          href={action.href}
+          className={buttonVariants({ variant })}
+          data-testid={action.testId}
+        >
           {action.label}
         </Link>
       );
     }
     return (
-      <button
-        type="button"
+      <Button
+        variant={variant}
         onClick={action.onClick}
-        className={cls}
         data-testid={action.testId}
       >
         {action.label}
-      </button>
+      </Button>
     );
   };
 
   return (
-    <section
-      data-testid={testId}
-      className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-6 text-center"
-    >
-      <p className="text-sm text-[var(--mut)]">{message}</p>
-      {primaryAction || secondaryAction ? (
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-          {primaryAction ? renderAction(primaryAction) : null}
-          {secondaryAction ? renderAction(secondaryAction) : null}
-        </div>
-      ) : null}
+    <section data-testid={testId}>
+      <Card className="p-6 text-center sm:p-8">
+        <p className="mx-auto max-w-md min-w-0 break-words text-sm text-[var(--mut)]">
+          {message}
+        </p>
+        {primaryAction || secondaryAction ? (
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+            {primaryAction ? renderAction(primaryAction) : null}
+            {secondaryAction ? renderAction(secondaryAction) : null}
+          </div>
+        ) : null}
+      </Card>
     </section>
   );
 }

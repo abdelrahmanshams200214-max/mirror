@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { useTranslations } from 'next-intl';
+import { Button } from './button';
 
 export interface ConfirmDialogProps {
   open: boolean;
@@ -18,7 +19,7 @@ export interface ConfirmDialogProps {
 
 /**
  * Accessible confirmation sheet with explicit action verb (never generic "Yes/OK")
- * and Escape / backdrop dismissal without nesting sheets.
+ * and Escape / backdrop dismissal without nesting sheets (ADR-19).
  */
 export function ConfirmDialog({
   open,
@@ -48,14 +49,9 @@ export function ConfirmDialog({
 
   if (!open) return null;
 
-  const confirmClasses =
-    tone === 'amber'
-      ? 'inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl bg-[var(--amber)] px-5 py-3 text-sm font-semibold text-[var(--amber-fg)] transition-opacity hover:opacity-90 disabled:opacity-50'
-      : 'inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl bg-[var(--acc)] px-5 py-3 text-sm font-semibold text-[var(--acc-fg)] transition-opacity hover:opacity-90 disabled:opacity-50';
-
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-4 backdrop-blur-sm sm:items-center"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
@@ -64,32 +60,32 @@ export function ConfirmDialog({
         if (e.target === e.currentTarget) onCancel();
       }}
     >
-      <div className="w-full max-w-md rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-xl">
+      <div className="card-surface w-full max-w-md min-w-0 rounded-2xl p-6 shadow-[var(--shadow-elevated)]">
         <h2
           id="confirm-dialog-title"
-          className="text-base font-semibold text-[var(--txt)]"
+          className="min-w-0 break-words text-base font-semibold text-[var(--txt)]"
         >
           {title}
         </h2>
-        <p className="mt-2 text-sm text-[var(--mut)]">{description}</p>
-        <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
-          <button
-            type="button"
+        <p className="mt-2 min-w-0 break-words text-sm text-[var(--mut)]">
+          {description}
+        </p>
+        <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
+          <Button
+            variant="secondary"
             onClick={onCancel}
             disabled={busy}
-            className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 py-3 text-sm font-medium text-[var(--txt)] hover:border-[var(--mut)]"
           >
             {cancelLabel ?? tCommon('cancel')}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant={tone === 'amber' ? 'amber' : 'primary'}
             onClick={onConfirm}
             disabled={busy}
-            className={confirmClasses}
             data-testid={testId ? `${testId}-confirm` : undefined}
           >
             {confirmLabel}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

@@ -1,5 +1,8 @@
 import '@fontsource-variable/inter';
-import '@fontsource-variable/noto-sans-arabic';
+import '@fontsource/ibm-plex-sans-arabic/400.css';
+import '@fontsource/ibm-plex-sans-arabic/500.css';
+import '@fontsource/ibm-plex-sans-arabic/600.css';
+import '@fontsource/ibm-plex-sans-arabic/700.css';
 import '../globals.css';
 
 import type { Metadata, Viewport } from 'next';
@@ -21,7 +24,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#0a0d11',
+  themeColor: '#080c12',
 };
 
 export function generateStaticParams() {

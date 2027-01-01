@@ -10,7 +10,7 @@
     var root = document.documentElement;
     root.dataset.theme = resolved;
     root.style.colorScheme = resolved;
-    var color = resolved === 'light' ? '#f5f7fa' : '#0a0d11';
+    var color = resolved === 'light' ? '#f8fafc' : '#080c12';
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
       meta.setAttribute('content', color);

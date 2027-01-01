@@ -91,6 +91,84 @@ describe('Ledger (§3.4), Day Marks & Exceptions (§3.5, §10.25), Units (§4.2)
     expect(dayTotal(logs, 'a-1', '2026-03-15')).toBe(11);
   });
 
+  it(ruleTestName('3.4', 'applies multi-target row-scoped correction superseding [e1, e2] once without double-counting'), () => {
+    const baseLogs = [
+      makeLog({ id: 'e1', quantity: 4, seq: 1, server_updated_at: '2026-03-15T08:00:00Z' }),
+      makeLog({ id: 'e2', quantity: 6, seq: 2, server_updated_at: '2026-03-15T09:00:00Z' }),
+      makeLog({
+        id: 'c1',
+        kind: 'correction',
+        scope: 'row',
+        supersedes: ['e1', 'e2'],
+        quantity: 10,
+        seq: 3,
+        server_updated_at: '2026-03-15T10:00:00Z',
+      }),
+    ];
+    expect(dayTotal(baseLogs, 'a-1', '2026-03-15')).toBe(10);
+
+    const withUntouched = [
+      ...baseLogs,
+      makeLog({ id: 'e3', quantity: 3, seq: 4, server_updated_at: '2026-03-15T11:00:00Z' }),
+    ];
+    expect(dayTotal(withUntouched, 'a-1', '2026-03-15')).toBe(13);
+  });
+
+  it(ruleTestName('3.4', 'applies chained row-scoped corrections c2 -> c1 -> e1 transitively'), () => {
+    const chainedLogs = [
+      makeLog({ id: 'e1', quantity: 4, seq: 1, server_updated_at: '2026-03-15T08:00:00Z' }),
+      makeLog({
+        id: 'c1',
+        kind: 'correction',
+        scope: 'row',
+        supersedes: ['e1'],
+        quantity: 7,
+        seq: 2,
+        server_updated_at: '2026-03-15T09:00:00Z',
+      }),
+      makeLog({
+        id: 'c2',
+        kind: 'correction',
+        scope: 'row',
+        supersedes: ['c1'],
+        quantity: 12,
+        seq: 3,
+        server_updated_at: '2026-03-15T10:00:00Z',
+      }),
+    ];
+    expect(dayTotal(chainedLogs, 'a-1', '2026-03-15')).toBe(12);
+
+    const withUntouched = [
+      ...chainedLogs,
+      makeLog({ id: 'e2', quantity: 3, seq: 4, server_updated_at: '2026-03-15T11:00:00Z' }),
+    ];
+    expect(dayTotal(withUntouched, 'a-1', '2026-03-15')).toBe(15);
+  });
+
+  it(ruleTestName('3.4', 'resolves concurrent row-scoped corrections on the same target by latest server_updated_at only'), () => {
+    const e1 = makeLog({ id: 'e1', quantity: 4, seq: 1, server_updated_at: '2026-03-15T08:00:00Z' });
+    const cOlder = makeLog({
+      id: 'c1',
+      kind: 'correction',
+      scope: 'row',
+      supersedes: ['e1'],
+      quantity: 7,
+      seq: 2,
+      server_updated_at: '2026-03-15T09:00:00Z',
+    });
+    const cNewer = makeLog({
+      id: 'c2',
+      kind: 'correction',
+      scope: 'row',
+      supersedes: ['e1'],
+      quantity: 9,
+      seq: 3,
+      server_updated_at: '2026-03-15T10:00:00Z',
+    });
+    expect(dayTotal([e1, cOlder, cNewer], 'a-1', '2026-03-15')).toBe(9);
+    expect(dayTotal([cNewer, cOlder, e1], 'a-1', '2026-03-15')).toBe(9);
+  });
+
   it(ruleTestName('3.4', 'applies latest server_updated_at day-scoped correction without summing with entries'), () => {
     const logs = [
       makeLog({ id: 'e1', quantity: 10, server_updated_at: '2026-03-15T08:00:00Z' }),

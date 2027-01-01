@@ -340,17 +340,57 @@ describe('Dexie v1 schema, Outbox causal ++seq, Repositories & Dev Seed (Task 1.
       { now },
     );
 
-    // Logs: entry -> voidLog (keeps row!) + correction (routes via rpc_log_correction!)
+    // Logs: entry -> voidLog (keeps row & enqueues full-row upsert payload for Supabase NOT NULL columns!) + correction (routes via rpc_log_correction!)
     const log1 = await logsRepository.addEntry(
       db,
       { action_id: action.id, log_date: '2026-03-15', quantity: 5 },
       { now },
     );
-    const voided = await logsRepository.voidLog(db, log1.id, { now });
+    const voidMutationId = crypto.randomUUID();
+    const voided = await logsRepository.voidLog(db, log1.id, {
+      now,
+      clientMutationId: voidMutationId,
+    });
     expect(voided?.voided).toBe(true);
     expect(voided?.voided_at).toBeTruthy();
     expect(voided?.deleted_at).toBeNull();
     expect(await db.logs.get(log1.id)).toMatchObject({ voided: true });
+
+    const voidOutboxEntry = (await listAllOutbox(db)).find(
+      (entry) => entry.client_mutation_id === voidMutationId,
+    );
+    expect(voidOutboxEntry).toBeDefined();
+    expect(voidOutboxEntry?.op).toBe('upsert');
+    expect(voidOutboxEntry?.table).toBe('logs');
+    expect(voidOutboxEntry?.payload).toEqual(voided);
+    for (const requiredCol of [
+      'id',
+      'user_id',
+      'action_id',
+      'log_date',
+      'logged_at',
+      'server_at',
+      'quantity',
+      'kind',
+      'source',
+      'supersedes',
+      'voided',
+      'voided_at',
+      'seq',
+      'created_at',
+      'updated_at',
+      'server_updated_at',
+      'sync_seq',
+    ] as const) {
+      expect(
+        voidOutboxEntry?.payload[requiredCol],
+        `voidLog outbox payload missing NOT NULL column "${requiredCol}"`,
+      ).not.toBeUndefined();
+      expect(
+        voidOutboxEntry?.payload[requiredCol],
+        `voidLog outbox payload has null for NOT NULL column "${requiredCol}"`,
+      ).not.toBeNull();
+    }
 
     const corr = await logsRepository.addCorrection(
       db,

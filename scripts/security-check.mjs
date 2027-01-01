@@ -139,6 +139,17 @@ const APP_CODE_RULES = [
   },
 ];
 
+const UI_PALETTE_RULES = [
+  {
+    name: 'Warning red Tailwind classes (text-red-, bg-red-, border-red-) are forbidden by Mirror calm dark palette (§1.2)',
+    re: /\b(?:text|bg|border)-red-/gi,
+  },
+  {
+    name: 'Warning red hex colors (#ef4444, #dc2626) are forbidden by Mirror calm dark palette (§1.2)',
+    re: /#(?:ef4444|dc2626)\b/gi,
+  },
+];
+
 const FORBIDDEN_AR_COPY = [
   'متأخر',
   'متقدم',
@@ -278,6 +289,16 @@ for (const rel of files) {
     rel === 'proxy.ts'
   ) {
     for (const rule of APP_CODE_RULES) {
+      rule.re.lastIndex = 0;
+      let m;
+      while ((m = rule.re.exec(content)) !== null) {
+        addViolation(rel, getLineNumber(content, m.index), rule.name);
+      }
+    }
+  }
+
+  if (rel.startsWith('app/') || rel.startsWith('components/')) {
+    for (const rule of UI_PALETTE_RULES) {
       rule.re.lastIndex = 0;
       let m;
       while ((m = rule.re.exec(content)) !== null) {

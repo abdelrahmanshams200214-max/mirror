@@ -141,11 +141,11 @@ BEGIN
   ON CONFLICT (id) DO NOTHING;
 
   -- Replace mode: strict reverse-dependency delete scoped exclusively to auth.uid()
+  -- Note: export_snapshots is intentionally preserved per §8.1, §10.18, §11.5
   IF p_mode = 'replace' THEN
     PERFORM set_config('app.allow_account_reset', 'on', true);
 
     DELETE FROM public.sync_conflicts       WHERE user_id = v_user;
-    DELETE FROM public.export_snapshots     WHERE user_id = v_user;
     DELETE FROM public.action_adjustments   WHERE user_id = v_user;
     DELETE FROM public.goal_changes         WHERE user_id = v_user;
     DELETE FROM public.timer_sessions       WHERE user_id = v_user;

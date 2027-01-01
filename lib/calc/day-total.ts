@@ -22,8 +22,10 @@ function compareLogRecency(a: LogRow, b: LogRow): number {
  * - Voided and soft-deleted rows are ignored.
  * - If any live `correction` with `scope = 'day'` exists, the latest one by `server_updated_at`
  *   is the day total (never summed with superseded entries).
- * - Otherwise sums live `entry` rows, replacing any entry targeted by a live `scope = 'row'`
- *   correction with the latest correction targeting that entry.
+ * - Otherwise applies live `scope = 'row'` corrections in descending recency order so each
+ *   active correction contributes its quantity once, chained corrections supersede their
+ *   transitive targets, and concurrent corrections targeting the same row let only the latest win;
+ *   then adds all live `entry` rows not superseded.
  */
 export function dayTotal(
   logs: readonly LogRow[],
@@ -54,23 +56,54 @@ export function dayTotal(
     return r4(latestDayCorrection.quantity);
   }
 
-  const rowCorrections = new Map<string, LogRow>();
-  for (const row of live) {
-    if (row.kind === 'correction' && row.scope === 'row') {
-      for (const targetId of row.supersedes) {
-        const existing = rowCorrections.get(targetId);
-        if (!existing || compareLogRecency(existing, row) < 0) {
-          rowCorrections.set(targetId, row);
+  const rowCorrections = live
+    .filter((row) => row.kind === 'correction' && row.scope === 'row')
+    .sort((a, b) => compareLogRecency(b, a));
+
+  const correctionsById = new Map<string, LogRow>();
+  for (const corr of rowCorrections) {
+    correctionsById.set(corr.id, corr);
+  }
+
+  const collectTransitiveTargets = (root: LogRow): string[] => {
+    const collected = new Set<string>();
+    const queue = [...root.supersedes];
+    while (queue.length > 0) {
+      const targetId = queue.shift()!;
+      if (collected.has(targetId)) continue;
+      collected.add(targetId);
+      const targetCorr = correctionsById.get(targetId);
+      if (targetCorr) {
+        for (const nestedId of targetCorr.supersedes) {
+          if (!collected.has(nestedId)) {
+            queue.push(nestedId);
+          }
         }
       }
     }
+    return Array.from(collected);
+  };
+
+  const supersededIds = new Set<string>();
+  const claimedTargets = new Set<string>();
+  let sum = 0;
+
+  for (const corr of rowCorrections) {
+    if (supersededIds.has(corr.id)) continue;
+    const targets = collectTransitiveTargets(corr);
+    if (targets.some((targetId) => claimedTargets.has(targetId))) continue;
+
+    sum += corr.quantity;
+    for (const targetId of targets) {
+      supersededIds.add(targetId);
+      claimedTargets.add(targetId);
+    }
   }
 
-  let sum = 0;
   for (const row of live) {
     if (row.kind !== 'entry') continue;
-    const replacement = rowCorrections.get(row.id);
-    sum += replacement ? replacement.quantity : row.quantity;
+    if (supersededIds.has(row.id)) continue;
+    sum += row.quantity;
   }
 
   return r4(sum);

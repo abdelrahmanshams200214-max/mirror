@@ -159,11 +159,7 @@ export const logsRepository = {
           table: 'logs',
           rowId: logId,
           op: 'upsert',
-          payload: {
-            id: logId,
-            voided: true,
-            voided_at: nowIso,
-          },
+          payload: updated as unknown as Record<string, unknown>,
           nowIso,
         });
       }

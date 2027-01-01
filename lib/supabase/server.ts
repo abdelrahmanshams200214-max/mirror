@@ -11,10 +11,25 @@ function createServerTimeoutFetch(
   return async (input, init) => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const parentSignal = init?.signal;
+
+    const onParentAbort = () => controller.abort();
+    if (parentSignal) {
+      if (parentSignal.aborted) {
+        clearTimeout(timer);
+        controller.abort();
+      } else {
+        parentSignal.addEventListener('abort', onParentAbort, { once: true });
+      }
+    }
+
     try {
       return await fetch(input, { ...init, signal: controller.signal });
     } finally {
       clearTimeout(timer);
+      if (parentSignal) {
+        parentSignal.removeEventListener('abort', onParentAbort);
+      }
     }
   };
 }

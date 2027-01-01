@@ -362,6 +362,44 @@ describe('Layer 2: Live PostgreSQL execution (PGlite locally / postgres:16 in CI
         ]),
       ),
     ).rejects.toThrow(/measure_locked_after_link/);
+
+    // Goal measure_type/unit locked after an action is linked via action_goal_links (even before first log)
+    await expect(
+      asRole('authenticated', USER_A, () =>
+        db.query(
+          "UPDATE public.goals SET measure_type = 'duration', unit = 'ساعة' WHERE id = $1",
+          [GOAL_CHILD],
+        ),
+      ),
+    ).rejects.toThrow(/measure_locked_after_link/);
+
+    // Goal measure_type/unit editable before link, then locked once linked directly via actions.goal_id (before first log)
+    const goalDirect = '44444444-4444-4444-8444-444444444488';
+    const actionDirect = '55555555-5555-4555-8555-555555555588';
+    await asRole('authenticated', USER_A, async () => {
+      await db.query(
+        `INSERT INTO public.goals (id, user_id, name, measure_type, unit, total_target)
+         VALUES ($1, $2, 'Direct Link Goal', 'count', 'صفحة', 100)`,
+        [goalDirect, USER_A],
+      );
+      await db.query("UPDATE public.goals SET unit = 'فصل' WHERE id = $1", [
+        goalDirect,
+      ]);
+      await db.query(
+        `INSERT INTO public.actions (id, user_id, goal_id, measure_type, unit, name, starts_on)
+         VALUES ($1, $2, $3, 'count', 'فصل', 'Direct Action', '2026-01-01')`,
+        [actionDirect, USER_A, goalDirect],
+      );
+    });
+
+    await expect(
+      asRole('authenticated', USER_A, () =>
+        db.query(
+          "UPDATE public.goals SET measure_type = 'duration', unit = 'ساعة' WHERE id = $1",
+          [goalDirect],
+        ),
+      ),
+    ).rejects.toThrow(/measure_locked_after_link/);
   });
 
   it('allows unlinking an archived goal (ADR-05 #1) while blocking re-opening (ADR-15 #5)', async () => {
@@ -730,6 +768,67 @@ describe('Layer 2: Live PostgreSQL execution (PGlite locally / postgres:16 in CI
       const allIds = new Set([...page1.rows, ...page2.rows].map((r) => r.id));
       expect(allIds.size).toBe(600);
       expect(Number(page2.rows[0]?.sync_seq_text)).toBeGreaterThan(cursor);
+
+      // Verify import_user_snapshot(..., 'replace') preserves pre-existing export_snapshots (§8.1, §10.18, §11.5)
+      const preReplaceExpB = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb06';
+      const postReplaceExpB = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb07';
+      const aB2 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb08';
+      const logB2 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb09';
+
+      await db.query(
+        `INSERT INTO public.export_snapshots (id, user_id, schema_version, record_counts, note)
+         VALUES ($1, $2, 1, '{"logs":600}'::jsonb, 'pre-replace-backup')`,
+        [preReplaceExpB, USER_B],
+      );
+
+      const replacePayload = {
+        actions: [
+          {
+            id: aB2,
+            measure_type: 'count',
+            unit: 'صفحة',
+            name: 'Replaced Habit',
+            starts_on: '2026-01-01',
+          },
+        ],
+        logs: [
+          {
+            id: logB2,
+            action_id: aB2,
+            log_date: '2026-01-06',
+            logged_at: '2026-01-06T09:00:00Z',
+            quantity: 3,
+            kind: 'entry',
+            source: 'migrated',
+            seq: 1,
+          },
+        ],
+        export_snapshots: [
+          {
+            id: postReplaceExpB,
+            schema_version: 1,
+            record_counts: { logs: 1 },
+            note: 'imported-backup-record',
+          },
+        ],
+      };
+
+      await db.query("SELECT public.import_user_snapshot($1::jsonb, 'replace')", [
+        JSON.stringify(replacePayload),
+      ]);
+
+      const remainingLogs = await db.query<{ c: string }>(
+        'SELECT count(*)::text AS c FROM public.logs',
+      );
+      expect(Number(remainingLogs.rows[0]?.c)).toBe(1);
+
+      const preservedSnapshots = await db.query<{ id: string }>(
+        'SELECT id FROM public.export_snapshots ORDER BY id',
+      );
+      const snapshotIds = preservedSnapshots.rows.map((r) => r.id);
+      expect(snapshotIds).toContain(expB);
+      expect(snapshotIds).toContain(preReplaceExpB);
+      expect(snapshotIds).toContain(postReplaceExpB);
     });
 
     // reset_user_data requires valid owned export_snapshot_id

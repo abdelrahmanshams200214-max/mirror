@@ -316,6 +316,15 @@ BEGIN
         RAISE EXCEPTION 'measure_locked_after_log';
       END IF;
       IF EXISTS (
+        SELECT 1 FROM public.actions a
+        WHERE a.goal_id = NEW.id AND a.deleted_at IS NULL
+      ) OR EXISTS (
+        SELECT 1 FROM public.action_goal_links agl
+        WHERE agl.goal_id = NEW.id
+      ) THEN
+        RAISE EXCEPTION 'measure_locked_after_link';
+      END IF;
+      IF EXISTS (
         SELECT 1 FROM public.goals c
          WHERE c.parent_goal_id = NEW.id AND c.deleted_at IS NULL
       ) THEN

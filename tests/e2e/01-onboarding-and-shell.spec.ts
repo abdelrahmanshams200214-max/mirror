@@ -66,19 +66,29 @@ test.describe('Onboarding (<2 min) & App Shell Navigation (v1.0)', () => {
     await expect(page).toHaveURL(/\/ar\/today$/);
   });
 
-  test('05. App shell exposes strictly 4 tabs (Today/Goals/Period/Habits) and hides Progress tab', async ({
+  test('05. App shell exposes all 5 active tabs (Today/Goals/Period/Habits/Progress) on desktop and mobile', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await skipOnboarding(page, 'ar');
 
-    const navLinks = page.getByTestId('desktop-nav').locator('a');
-    await expect(navLinks).toHaveCount(4);
+    const desktopLinks = page.getByTestId('desktop-nav').locator('a');
+    await expect(desktopLinks).toHaveCount(5);
     await expect(page.getByTestId('nav-tab-today')).toBeVisible();
     await expect(page.getByTestId('nav-tab-goals')).toBeVisible();
     await expect(page.getByTestId('nav-tab-periods')).toBeVisible();
     await expect(page.getByTestId('nav-tab-habits')).toBeVisible();
-    await expect(page.getByTestId('desktop-nav')).not.toContainText('التقدّم');
+    await expect(page.getByTestId('nav-tab-progress')).toBeVisible();
+    await expect(page.getByTestId('desktop-nav')).toContainText('التقدّم');
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    const mobileLinks = page.getByTestId('mobile-bottom-nav').locator('a');
+    await expect(mobileLinks).toHaveCount(5);
+    await expect(page.getByTestId('mobile-nav-tab-today')).toBeVisible();
+    await expect(page.getByTestId('mobile-nav-tab-goals')).toBeVisible();
+    await expect(page.getByTestId('mobile-nav-tab-periods')).toBeVisible();
+    await expect(page.getByTestId('mobile-nav-tab-habits')).toBeVisible();
+    await expect(page.getByTestId('mobile-nav-tab-progress')).toBeVisible();
   });
 
   test('06. Settings opens as a sheet from header button and closes with Escape and close button', async ({

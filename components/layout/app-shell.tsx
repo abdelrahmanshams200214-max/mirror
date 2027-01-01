@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
+  BarChart3,
   CalendarRange,
   CheckCircle2,
   Languages,
@@ -23,14 +24,15 @@ import { cn } from '@/lib/utils';
 import { SettingsSheet } from './settings-sheet';
 import { UndoToast } from './undo-toast';
 
-const V1_NAV_TABS = [
+const NAV_TABS = [
   { key: 'today', segment: 'today' },
   { key: 'goals', segment: 'goals' },
   { key: 'period', segment: 'periods' },
   { key: 'habits', segment: 'habits' },
+  { key: 'progress', segment: 'progress' },
 ] as const;
 
-type NavSegment = (typeof V1_NAV_TABS)[number]['segment'];
+type NavSegment = (typeof NAV_TABS)[number]['segment'];
 
 function TabIcon({
   segment,
@@ -49,14 +51,15 @@ function TabIcon({
   if (segment === 'today') return <CheckCircle2 {...iconProps} />;
   if (segment === 'goals') return <Target {...iconProps} />;
   if (segment === 'periods') return <CalendarRange {...iconProps} />;
-  return <ListChecks {...iconProps} />;
+  if (segment === 'habits') return <ListChecks {...iconProps} />;
+  return <BarChart3 {...iconProps} />;
 }
 
 /**
  * Main responsive application shell (ADR-19):
  * - Frosted glass header & mobile bottom nav (`backdrop-blur-xl`).
  * - Unified `lucide-react` iconography (`strokeWidth={1.75}`) and animated `ThemeToggle`.
- * - Strictly 4 completed navigation tabs (Today / Goals / Period / Habits — Progress is deferred to v1.2).
+ * - 5 active navigation tabs (Today / Goals / Period / Habits / Progress).
  * - Calm in-app notices with full RTL text containment (`min-w-0 break-words`).
  */
 export function AppShell({ children }: { children: ReactNode }) {
@@ -94,7 +97,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh bg-[var(--bg)] text-[var(--txt)] md:flex">
-      {/* Desktop side navigation — strictly 4 completed tabs */}
+      {/* Desktop side navigation — 5 active tabs */}
       <aside
         aria-label={tNav('mainNavigation')}
         className="hidden md:sticky md:top-0 md:flex md:h-dvh md:w-60 md:shrink-0 md:flex-col md:border-e md:border-[var(--line)] md:bg-[var(--card)]/70 md:p-5 md:backdrop-blur-xl"
@@ -120,7 +123,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Link>
 
         <nav className="flex flex-col gap-1.5" data-testid="desktop-nav">
-          {V1_NAV_TABS.map((tab) => {
+          {NAV_TABS.map((tab) => {
             const active = isTabActive(tab.segment);
             return (
               <Link
@@ -297,7 +300,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </main>
       </div>
 
-      {/* Mobile frosted glass bottom navigation — strictly 4 completed tabs */}
+      {/* Mobile frosted glass bottom navigation — 5 active tabs */}
       <nav
         aria-label={tNav('mainNavigation')}
         data-testid="mobile-bottom-nav"
@@ -306,8 +309,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         }}
         className="glass-bar fixed inset-x-0 bottom-0 z-30 border-t border-[var(--line)] shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.22)] md:hidden"
       >
-        <div className="mx-auto grid max-w-xl grid-cols-4 gap-1 px-2 py-2">
-          {V1_NAV_TABS.map((tab) => {
+        <div className="mx-auto grid max-w-xl grid-cols-5 gap-0.5 px-1.5 py-2">
+          {NAV_TABS.map((tab) => {
             const active = isTabActive(tab.segment);
             return (
               <Link
@@ -316,7 +319,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 data-testid={`mobile-nav-tab-${tab.segment}`}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'relative flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-center text-xs leading-tight transition-all duration-150 ease-out',
+                  'relative flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 text-center text-[11px] leading-tight transition-all duration-150 ease-out',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]',
                   active
                     ? 'bg-[var(--acc-soft)] font-semibold text-[var(--acc-text)]'
@@ -326,14 +329,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                 {active ? (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-[var(--acc)] shadow-[var(--acc-glow)]"
+                    className="absolute inset-x-3 top-0 h-0.5 rounded-full bg-[var(--acc)] shadow-[var(--acc-glow)]"
                   />
                 ) : null}
                 <TabIcon
                   segment={tab.segment}
                   className={active ? 'text-[var(--acc-text)]' : 'text-[var(--dim)]'}
                 />
-                <span className="max-w-full min-w-0 break-words">
+                <span className="max-w-full min-w-0 break-words leading-tight">
                   {tNav(tab.key)}
                 </span>
               </Link>

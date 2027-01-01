@@ -21,7 +21,7 @@ export const CardHeader = forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn('flex min-w-0 flex-col gap-1.5 p-5 sm:p-6', className)}
+    className={cn('flex min-w-0 flex-col gap-1 p-5', className)}
     {...props}
   />
 ));
@@ -60,7 +60,7 @@ export const CardContent = forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn('min-w-0 px-5 pb-5 sm:px-6 sm:pb-6', className)}
+    className={cn('min-w-0 px-5 pb-5', className)}
     {...props}
   />
 ));
@@ -73,7 +73,7 @@ export const CardFooter = forwardRef<
   <div
     ref={ref}
     className={cn(
-      'flex min-w-0 flex-wrap items-center gap-3 px-5 pb-5 sm:px-6 sm:pb-6',
+      'flex min-w-0 flex-wrap items-center gap-3 px-5 pb-5',
       className,
     )}
     {...props}

@@ -5,7 +5,7 @@ export const THEME_STORAGE_KEY = 'mirror-theme' as const;
 export const THEME_META_KEY = 'theme_preference' as const;
 
 export const THEME_COLORS: Readonly<Record<ResolvedTheme, string>> = {
-  dark: '#080c12',
+  dark: '#080c10',
   light: '#f8fafc',
 } as const;
 

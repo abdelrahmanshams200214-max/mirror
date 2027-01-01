@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { CalendarDays } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { CalcContext, ISODate } from '@/lib/calc';
@@ -55,7 +54,7 @@ export function PeriodHeatmap({
 }: PeriodHeatmapProps) {
   const tHeatmap = useTranslations('progress.heatmap');
   const tReasons = useTranslations('reasons');
-  const tWeekdaysShort = useTranslations('weekdaysShort');
+  const tWeekdaysLetter = useTranslations('weekdaysLetter');
 
   const [activeCell, setActiveCell] = useState<HeatmapCell | null>(null);
 
@@ -119,19 +118,11 @@ export function PeriodHeatmap({
         }
       }}
     >
-      <CardHeader className="pb-4">
-        <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
+      <CardHeader className="pb-3">
+        <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 items-center gap-2">
-              <CalendarDays
-                size={18}
-                strokeWidth={1.75}
-                aria-hidden="true"
-                className="shrink-0 text-[var(--acc-text)]"
-              />
-              <CardTitle>{tHeatmap('title')}</CardTitle>
-            </div>
-            <CardDescription className="mt-1">
+            <CardTitle>{tHeatmap('title')}</CardTitle>
+            <CardDescription className="mt-0.5 text-xs">
               {tHeatmap('subtitle')}
             </CardDescription>
           </div>
@@ -148,14 +139,14 @@ export function PeriodHeatmap({
         </div>
       </CardHeader>
 
-      <CardContent className="relative space-y-4">
+      <CardContent className="relative space-y-3">
         {/* Zero-chrome floating hover/focus preview (renders only while hovering or focusing a cell) */}
         {activeCell ? (
           <div
             role="status"
             aria-live="polite"
             data-testid="heatmap-day-preview"
-            className="pointer-events-none absolute -top-2 end-5 z-20 flex max-w-[calc(100%-2.5rem)] flex-wrap items-center gap-x-2 gap-y-0.5 rounded-xl border border-[var(--line-strong)] bg-[var(--card)]/95 px-3 py-1.5 text-xs shadow-[var(--shadow-elevated)] backdrop-blur-sm sm:end-6"
+            className="pointer-events-none absolute -top-2 end-5 z-20 flex max-w-[calc(100%-2.5rem)] flex-wrap items-center gap-x-2 gap-y-0.5 rounded-xl border border-[var(--line-strong)] bg-[var(--card)]/95 px-3 py-1.5 text-xs shadow-[var(--shadow-elevated)] backdrop-blur-sm"
           >
             <span className="font-semibold text-[var(--txt)]">
               {activeCell.fullDateLabel}
@@ -181,29 +172,29 @@ export function PeriodHeatmap({
           </div>
         ) : null}
 
-        {/* Weekday start-edge rail + horizontally scrollable CSS Grid inheriting RTL/LTR */}
-        <div className="flex min-w-0 items-start gap-2">
+        {/* Compact weekday letter rail + horizontally scrollable CSS Grid inheriting RTL/LTR */}
+        <div className="flex min-w-0 items-start gap-1.5">
           <div
             aria-hidden="true"
             className="grid shrink-0 text-[10px] font-medium leading-none text-[var(--dim)]"
             style={{
-              gridTemplateRows: '22px repeat(7, 18px)',
-              rowGap: '4px',
+              gridTemplateRows: '18px repeat(7, 16px)',
+              rowGap: '3px',
             }}
           >
             <div />
             {model.weekdayLabels.map((item) => (
               <div
                 key={item.dayIndex}
-                className="flex h-[18px] items-center justify-end whitespace-nowrap pe-0.5"
+                className="flex h-[16px] items-center justify-end whitespace-nowrap pe-0.5"
               >
-                {tWeekdaysShort(String(item.dayIndex))}
+                {tWeekdaysLetter(String(item.dayIndex))}
               </div>
             ))}
           </div>
 
           <div
-            className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain pb-2"
+            className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain pb-1.5"
             data-testid="heatmap-scroll-container"
             onMouseLeave={() => setActiveCell(null)}
           >
@@ -215,9 +206,9 @@ export function PeriodHeatmap({
               data-month-step={model.monthLabelStep}
               className="inline-grid align-top"
               style={{
-                gridTemplateColumns: `repeat(${model.weekCount}, 18px)`,
-                gridTemplateRows: '22px repeat(7, 18px)',
-                gap: '4px',
+                gridTemplateColumns: `repeat(${model.weekCount}, 16px)`,
+                gridTemplateRows: '18px repeat(7, 16px)',
+                gap: '3px',
               }}
             >
               {/* Deterministic non-overlapping month headers sharing the exact same column tracks */}
@@ -228,7 +219,7 @@ export function PeriodHeatmap({
                   data-start-col={header.startCol}
                   data-span-cols={header.spanCols}
                   title={header.label}
-                  className="min-w-0 self-end truncate pb-0.5 text-start text-[11px] font-medium leading-none text-[var(--dim)]"
+                  className="min-w-0 self-end truncate pb-0.5 text-start text-[10px] font-medium leading-none text-[var(--dim)]"
                   style={{
                     gridRow: 1,
                     gridColumn: `${header.startCol} / span ${header.spanCols}`,
@@ -258,8 +249,8 @@ export function PeriodHeatmap({
                         data-level="future"
                         style={gridStyle}
                         className={cn(
-                          'flex size-[18px] items-center justify-center rounded-[4px] border border-dashed border-[var(--line-strong)] bg-transparent opacity-55',
-                          !cell.inRange ? 'opacity-35' : '',
+                          'flex size-[16px] items-center justify-center rounded-[3px] border border-dashed border-[var(--line-strong)] bg-transparent opacity-50',
+                          !cell.inRange ? 'opacity-30' : '',
                         )}
                       />
                     );
@@ -288,16 +279,16 @@ export function PeriodHeatmap({
                         )
                       }
                       className={cn(
-                        'relative flex size-[18px] items-center justify-center rounded-[4px] transition-transform duration-100',
+                        'relative flex size-[16px] items-center justify-center rounded-[3px] transition-transform duration-100',
                         'hover:scale-110 focus-visible:z-10 focus-visible:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]',
                         LEVEL_CLASSES[cell.level],
                         cell.isJustified && cell.level === 0
-                          ? 'border-[var(--amber)]/55 bg-[var(--amber-soft)]/60'
+                          ? 'border-[var(--amber)]/50 bg-[var(--amber-soft)]/60'
                           : '',
                         cell.isToday
-                          ? 'z-10 ring-2 ring-[var(--txt)] ring-offset-1 ring-offset-[var(--card)]'
+                          ? 'z-10 ring-[1.5px] ring-[var(--txt)] ring-offset-1 ring-offset-[var(--card)]'
                           : '',
-                        !cell.inRange ? 'opacity-45' : '',
+                        !cell.inRange ? 'opacity-40' : '',
                       )}
                     >
                       {cell.isRest ? (
@@ -319,15 +310,15 @@ export function PeriodHeatmap({
           </div>
         </div>
 
-        {/* Minimal neutral legend */}
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-[var(--line)]/60 pt-3 text-[11px] text-[var(--dim)]">
+        {/* Minimal neutral density bar & legend */}
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-[var(--line)]/60 pt-2.5 text-[11px] text-[var(--dim)]">
           <div className="flex flex-wrap items-center gap-1.5">
             <span>{tHeatmap('lessLabel')}</span>
             {([0, 1, 2, 3, 4] as const).map((lvl) => (
               <span
                 key={lvl}
                 aria-hidden="true"
-                className={cn('inline-block size-3 rounded-[3px]', LEVEL_CLASSES[lvl])}
+                className={cn('inline-block size-2.5 rounded-[2px]', LEVEL_CLASSES[lvl])}
               />
             ))}
             <span>{tHeatmap('moreLabel')}</span>
@@ -336,7 +327,7 @@ export function PeriodHeatmap({
             <span className="inline-flex items-center gap-1">
               <span
                 aria-hidden="true"
-                className="inline-flex size-3 items-center justify-center rounded-[3px] border border-[var(--line)] bg-[var(--card2)]"
+                className="inline-flex size-2.5 items-center justify-center rounded-[2px] border border-[var(--line)] bg-[var(--card2)]"
               >
                 <span className="size-1 rounded-full bg-[var(--mut)]/80" />
               </span>
@@ -345,21 +336,21 @@ export function PeriodHeatmap({
             <span className="inline-flex items-center gap-1">
               <span
                 aria-hidden="true"
-                className="inline-block size-3 rounded-[3px] border border-[var(--amber)]/55 bg-[var(--amber-soft)]/60"
+                className="inline-block size-2.5 rounded-[2px] border border-[var(--amber)]/50 bg-[var(--amber-soft)]/60"
               />
               <span>{tHeatmap('legendJustified')}</span>
             </span>
             <span className="inline-flex items-center gap-1">
               <span
                 aria-hidden="true"
-                className="inline-block size-3 rounded-[3px] border border-[var(--line)] bg-[var(--card2)] ring-2 ring-[var(--txt)]"
+                className="inline-block size-2.5 rounded-[2px] border border-[var(--line)] bg-[var(--card2)] ring-[1.5px] ring-[var(--txt)]"
               />
               <span>{tHeatmap('legendToday')}</span>
             </span>
             <span className="inline-flex items-center gap-1">
               <span
                 aria-hidden="true"
-                className="inline-block size-3 rounded-[3px] border border-dashed border-[var(--line-strong)] bg-transparent"
+                className="inline-block size-2.5 rounded-[2px] border border-dashed border-[var(--line-strong)] bg-transparent"
               />
               <span>{tHeatmap('legendFuture')}</span>
             </span>

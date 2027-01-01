@@ -7,6 +7,7 @@ export type ButtonVariant =
   | 'primary'
   | 'secondary'
   | 'outline-accent'
+  | 'quiet-accent'
   | 'ghost'
   | 'subtle-amber'
   | 'amber';
@@ -16,15 +17,17 @@ export type ButtonSize = 'default' | 'sm' | 'lg' | 'icon';
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary: 'btn-primary-luminous border border-transparent font-semibold',
   secondary:
-    'border border-[var(--line)] bg-[var(--card2)] text-[var(--txt)] font-medium hover:border-[var(--mut)] hover:bg-[var(--card)]',
+    'border border-[var(--line)] bg-[var(--card2)] text-[var(--txt)] font-medium hover:border-[var(--line-strong)] hover:bg-[var(--card)]',
   'outline-accent':
-    'border border-[var(--acc)]/45 bg-[var(--acc-soft)] text-[var(--acc-text)] font-semibold hover:border-[var(--acc)]',
+    'border border-[var(--acc-border)] bg-[var(--acc-soft)] text-[var(--acc-text)] font-medium hover:border-[var(--acc)]/55',
+  'quiet-accent':
+    'border border-transparent bg-transparent text-[var(--acc-text)] font-medium hover:bg-[var(--acc-soft)]',
   ghost:
     'border border-transparent bg-transparent text-[var(--mut)] font-medium hover:bg-[var(--card2)] hover:text-[var(--txt)]',
   'subtle-amber':
-    'border border-[var(--amber)]/45 bg-[var(--amber-soft)] text-[var(--amber)] font-medium hover:border-[var(--amber)]',
+    'border border-[var(--amber)]/35 bg-[var(--amber-soft)] text-[var(--amber)] font-medium hover:border-[var(--amber)]/65',
   amber:
-    'border border-transparent bg-[var(--amber)] text-[var(--amber-fg)] font-semibold shadow-sm hover:opacity-92 active:scale-[0.985]',
+    'border border-transparent bg-[var(--amber)] text-[var(--amber-fg)] font-semibold hover:opacity-92 active:scale-[0.985]',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {

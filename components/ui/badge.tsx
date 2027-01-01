@@ -6,9 +6,9 @@ export type BadgeVariant = 'default' | 'accent' | 'amber' | 'outline';
 const BADGE_VARIANTS: Record<BadgeVariant, string> = {
   default: 'border border-transparent bg-[var(--card2)] text-[var(--mut)]',
   accent:
-    'border border-[var(--acc)]/25 bg-[var(--acc-soft)] text-[var(--acc-text)]',
+    'border border-[var(--acc-border)] bg-[var(--acc-soft)] text-[var(--acc-text)]',
   amber:
-    'border border-[var(--amber)]/35 bg-[var(--amber-soft)] text-[var(--amber)]',
+    'border border-[var(--amber)]/30 bg-[var(--amber-soft)] text-[var(--amber)]',
   outline: 'border border-[var(--line)] bg-transparent text-[var(--mut)]',
 };
 

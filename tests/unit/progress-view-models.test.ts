@@ -510,4 +510,119 @@ describe('Progress & Week Detail View Models (§5.4, §7.6–§7.8, §12.5)', ()
     expect(openDetail.days.some((d) => d.isToday)).toBe(true);
     expect(openDetail.days.some((d) => d.isFuture)).toBe(true);
   });
+
+  it('computes heroWeekDayBars (7 ordered days, 0..100 heights, today/future flags, empty week) and negativeStreaks', async () => {
+    const db = createTestDb();
+    const tz = 'Africa/Cairo';
+    const openWs = '2026-04-11'; // Saturday
+    const today = '2026-04-15'; // Wednesday (index 4 in Saturday-start week)
+    const now = new Date('2026-04-15T10:00:00.000Z');
+
+    await snapshotsRepository.ensureProfile(
+      db,
+      { locale: 'ar', timezone: tz, week_start: 6, rest_weekday: 5 },
+      { now },
+    );
+
+    // Empty week handling
+    const emptyState = await loadAppState(db, { now, todayOverride: today });
+    const emptyVm = buildProgressViewModel(emptyState.ctx, 'this_week', 'ar');
+    expect(emptyVm.heroWeekStart).toBe(openWs);
+    expect(emptyVm.heroWeekDayBars).toHaveLength(7);
+    expect(emptyVm.heroWeekDayBars.every((d) => d.barHeightPct === 0)).toBe(true);
+    expect(emptyVm.heroWeekDayBars.every((d) => !d.hasActivity)).toBe(true);
+    expect(emptyVm.heroWeekDayBars[4]?.date).toBe(today);
+    expect(emptyVm.heroWeekDayBars[4]?.isToday).toBe(true);
+    expect(emptyVm.heroWeekDayBars[5]?.isFuture).toBe(true);
+    expect(emptyVm.heroWeekDayBars[6]?.isFuture).toBe(true);
+    expect(emptyVm.negativeStreaks).toHaveLength(0);
+
+    // Populated week with duration habit (hours stored as seconds) + negative habit
+    const { action } = await actionsRepository.create(
+      db,
+      {
+        name: 'مذاكرة مركزة',
+        measure_type: 'duration',
+        unit: 'ساعة',
+        unit_key: 'u_hour',
+        recurrence: 'daily',
+        weekly_target: 7 * 3600,
+        points_weight: 2,
+        starts_on: openWs,
+      },
+      { now: new Date('2026-04-11T08:00:00.000Z'), timezone: tz },
+    );
+    // Saturday: 1 hour (2 pts), Sunday: 2 hours (4 pts -> peak 100%), Wednesday: 0.5h (1 pt -> 25%)
+    await logsRepository.addEntry(
+      db,
+      { action_id: action.id, log_date: '2026-04-11', quantity: 3600 },
+      { now: new Date('2026-04-11T10:00:00.000Z'), timezone: tz },
+    );
+    await logsRepository.addEntry(
+      db,
+      { action_id: action.id, log_date: '2026-04-12', quantity: 7200 },
+      { now: new Date('2026-04-12T10:00:00.000Z'), timezone: tz },
+    );
+    await logsRepository.addEntry(
+      db,
+      { action_id: action.id, log_date: '2026-04-15', quantity: 1800 },
+      { now: new Date('2026-04-15T09:00:00.000Z'), timezone: tz },
+    );
+
+    const neg = await negativesRepository.createHabit(
+      db,
+      { name: 'سهر', weight: 3 },
+      { now: new Date('2026-04-12T08:00:00.000Z'), timezone: tz },
+    );
+    await negativesRepository.upsertOccurrence(
+      db,
+      {
+        negative_id: neg.id,
+        log_date: '2026-04-14',
+        occurred: false,
+        weight_applied: 3,
+      },
+      { now: new Date('2026-04-14T20:00:00.000Z'), timezone: tz },
+    );
+
+    const state = await loadAppState(db, { now, todayOverride: today });
+    const vm = buildProgressViewModel(state.ctx, 'this_week', 'ar');
+
+    expect(vm.heroWeekDayBars).toHaveLength(7);
+    expect(vm.heroWeekDayBars[0]?.date).toBe('2026-04-11');
+    expect(vm.heroWeekDayBars[0]?.weekdayIndex).toBe(6);
+    expect(vm.heroWeekDayBars[0]?.earnedPoints).toBe(2);
+    expect(vm.heroWeekDayBars[0]?.barHeightPct).toBe(50);
+    expect(vm.heroWeekDayBars[0]?.hasActivity).toBe(true);
+
+    expect(vm.heroWeekDayBars[1]?.date).toBe('2026-04-12');
+    expect(vm.heroWeekDayBars[1]?.earnedPoints).toBe(4);
+    expect(vm.heroWeekDayBars[1]?.barHeightPct).toBe(100);
+
+    expect(vm.heroWeekDayBars[2]?.earnedPoints).toBe(0);
+    expect(vm.heroWeekDayBars[2]?.barHeightPct).toBe(0);
+    expect(vm.heroWeekDayBars[2]?.hasActivity).toBe(false);
+
+    expect(vm.heroWeekDayBars[4]?.date).toBe('2026-04-15');
+    expect(vm.heroWeekDayBars[4]?.earnedPoints).toBe(1);
+    expect(vm.heroWeekDayBars[4]?.barHeightPct).toBe(25);
+    expect(vm.heroWeekDayBars[4]?.isToday).toBe(true);
+
+    for (const bar of vm.heroWeekDayBars) {
+      expect(bar.barHeightPct).toBeGreaterThanOrEqual(0);
+      expect(bar.barHeightPct).toBeLessThanOrEqual(100);
+    }
+
+    // Last week has zero future days
+    const lastWeekVm = buildProgressViewModel(state.ctx, 'last_week', 'ar');
+    expect(lastWeekVm.heroWeekStart).toBe('2026-04-04');
+    expect(lastWeekVm.heroWeekDayBars.every((d) => !d.isFuture)).toBe(true);
+    expect(lastWeekVm.heroWeekDayBars.every((d) => !d.isToday)).toBe(true);
+
+    // Negative clean streaks surfaced purely via Calc.negatives.cleanStreak
+    expect(vm.negativeStreaks).toHaveLength(1);
+    expect(vm.negativeStreaks[0]?.habitId).toBe(neg.id);
+    expect(vm.negativeStreaks[0]?.name).toBe('سهر');
+    expect(vm.negativeStreaks[0]?.recordedDays).toBe(1);
+  });
 });

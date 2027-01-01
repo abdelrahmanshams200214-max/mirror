@@ -2,6 +2,7 @@ import {
   Calc,
   EPSILON,
   addDays,
+  dayOfWeek,
   isIsoDate,
   r2,
   toUserUnits,
@@ -376,14 +377,35 @@ export interface ProgressGoalDeltaVM {
   isCompleted: boolean;
 }
 
+export interface ProgressWeekDayBarVM {
+  date: ISODate;
+  weekdayIndex: number;
+  earnedPoints: number;
+  barHeightPct: number;
+  isToday: boolean;
+  isFuture: boolean;
+  hasActivity: boolean;
+}
+
+export interface ProgressNegativeStreakItemVM {
+  habitId: string;
+  name: string;
+  currentStreak: number;
+  recordedDays: number;
+  totalDays: number;
+}
+
 export interface ProgressViewModel {
   range: ResolvedProgressRange;
   rangeStartLabel: string;
   rangeEndLabel: string;
+  heroWeekStart: ISODate;
+  heroWeekDayBars: ProgressWeekDayBarVM[];
   points: ProgressPointsVM;
   eightWeeks: EightWeekRowVM[];
   consistency: ProgressConsistencyVM;
   streaks: ProgressStreaksVM;
+  negativeStreaks: ProgressNegativeStreakItemVM[];
   goals: ProgressGoalDeltaVM[];
 }
 
@@ -680,14 +702,64 @@ export function buildProgressViewModel(
     };
   });
 
+  const heroWeekStart =
+    range.effectiveKey === 'last_week' ? range.weekStarts[0]! : currentWs;
+  const heroRawDays = weekDates(heroWeekStart).map((d) => ({
+    date: d,
+    weekdayIndex: dayOfWeek(d),
+    earnedPoints: Calc.points.day(ctx, d, heroWeekStart),
+    isToday: d === ctx.today,
+    isFuture: d > ctx.today,
+  }));
+  const maxHeroDayPoints = heroRawDays.reduce(
+    (max, item) => (item.earnedPoints > max ? item.earnedPoints : max),
+    0,
+  );
+  const heroWeekDayBars: ProgressWeekDayBarVM[] = heroRawDays.map((item) => {
+    const hasActivity = item.earnedPoints > EPSILON;
+    const rawPct =
+      hasActivity && maxHeroDayPoints > EPSILON
+        ? Math.round((item.earnedPoints / maxHeroDayPoints) * 100)
+        : 0;
+    const barHeightPct = hasActivity
+      ? Math.min(100, Math.max(8, rawPct))
+      : 0;
+    return {
+      ...item,
+      barHeightPct,
+      hasActivity,
+    };
+  });
+
+  const negativeStreaks: ProgressNegativeStreakItemVM[] = ctx.negativeHabits
+    .filter((h) => h.deleted_at === null && h.status === 'active')
+    .sort(
+      (a, b) =>
+        a.sort_order - b.sort_order ||
+        a.created_at.localeCompare(b.created_at),
+    )
+    .map((habit) => {
+      const cs = Calc.negatives.cleanStreak(ctx, habit);
+      return {
+        habitId: habit.id,
+        name: habit.name,
+        currentStreak: cs.streak,
+        recordedDays: cs.recordedDays,
+        totalDays: cs.totalDays,
+      };
+    });
+
   return {
     range,
     rangeStartLabel: formatShortDate(range.from, locale),
     rangeEndLabel: formatShortDate(range.to, locale),
+    heroWeekStart,
+    heroWeekDayBars,
     points,
     eightWeeks,
     consistency,
     streaks,
+    negativeStreaks,
     goals,
   };
 }

@@ -8,20 +8,22 @@ export interface ProgressBarProps {
   isEmpty?: boolean;
   emptyLabel?: string;
   ariaLabel: string;
+  size?: 'thin' | 'default';
   className?: string;
   testId?: string;
 }
 
 /**
- * Luminous calm progress bar (ADR-19, §5.2 #4–#5, §5.3 #3):
- * - Empty state renders a solid neutral gray track with an explicit calm line, never a spinner or hidden dash.
- * - Uses emerald accent `--acc` with a subtle top specular sheen and zero warning red.
+ * Quiet minimal progress bar (ADR-20, §5.2 #4–#5, §5.3 #3):
+ * - Empty state renders a flat neutral track with an optional calm line, never a spinner or hidden dash.
+ * - Uses flat emerald accent `--acc` with zero neon glow or warning red.
  */
 export function ProgressBar({
   barWidth,
   isEmpty = false,
   emptyLabel,
   ariaLabel,
+  size = 'default',
   className,
   testId,
 }: ProgressBarProps) {
@@ -35,18 +37,16 @@ export function ProgressBar({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={isEmpty ? 0 : barWidth}
-        className="relative h-2.5 w-full overflow-hidden rounded-full border border-[var(--line)] bg-[var(--card2)] shadow-[inset_0_1px_2px_rgba(0,0,0,0.08)]"
+        className={cn(
+          'relative w-full overflow-hidden rounded-full bg-[var(--card2)]',
+          size === 'thin' ? 'h-1' : 'h-1.5',
+        )}
       >
         {showFill ? (
           <div
-            className="progress-fill-luminous relative h-full overflow-hidden rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none"
+            className="h-full rounded-full bg-[var(--acc)] transition-[width] duration-300 ease-out motion-reduce:transition-none"
             style={{ width: `${barWidth}%` }}
-          >
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-white/40"
-            />
-          </div>
+          />
         ) : null}
       </div>
       {isEmpty && emptyLabel ? (

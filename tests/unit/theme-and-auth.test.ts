@@ -296,7 +296,7 @@ describe('Theme Preferences (ADR-18) & Auth Security/Resilience (§6 Step 5, §1
     mgrOffline.destroy();
   });
 
-  it('resolves dark/light/system theme preferences and ADR-19 luminous theme-color tokens', () => {
+  it('resolves dark/light/system theme preferences and ADR-20 quiet obsidian theme-color tokens', () => {
     expect(parseThemePreference('dark')).toBe('dark');
     expect(parseThemePreference('light')).toBe('light');
     expect(parseThemePreference('system')).toBe('system');
@@ -311,7 +311,7 @@ describe('Theme Preferences (ADR-18) & Auth Security/Resilience (§6 Step 5, §1
     expect(toggleResolvedTheme('dark')).toBe('light');
     expect(toggleResolvedTheme('light')).toBe('dark');
 
-    expect(THEME_COLORS.dark).toBe('#080c12');
+    expect(THEME_COLORS.dark).toBe('#080c10');
     expect(THEME_COLORS.light).toBe('#f8fafc');
   });
 

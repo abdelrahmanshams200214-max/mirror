@@ -2,26 +2,27 @@
 
 :root,
 html[data-theme="dark"] {
-  --bg: #080c12;
-  --card: #101722;
-  --card2: #161f2e;
-  --line: rgba(148, 163, 184, 0.14);
-  --line-strong: rgba(148, 163, 184, 0.28);
+  --bg: #080c10;
+  --card: #0e141b;
+  --card2: #131b24;
+  --line: rgba(255, 255, 255, 0.07);
+  --line-strong: rgba(255, 255, 255, 0.14);
   --txt: #f1f5f9;
   --mut: #94a3b8;
-  --dim: #7c8da3;
+  --dim: #7f91a6;
   --acc: #34d399;
   --acc-hover: #10b981;
   --acc-fg: #022c22;
   --acc-text: #34d399;
-  --acc-soft: rgba(52, 211, 153, 0.14);
-  --acc-glow: 0 8px 24px -6px rgba(52, 211, 153, 0.28);
+  --acc-soft: rgba(52, 211, 153, 0.10);
+  --acc-border: rgba(52, 211, 153, 0.28);
+  --acc-glow: none;
   --amber: #fbbf24;
-  --amber-fg: #080c12;
-  --amber-soft: rgba(251, 191, 36, 0.14);
-  --glass-bg: rgba(8, 12, 18, 0.94);
-  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 24px -10px rgba(0, 0, 0, 0.45);
-  --shadow-elevated: 0 16px 40px -12px rgba(0, 0, 0, 0.6);
+  --amber-fg: #080c10;
+  --amber-soft: rgba(251, 191, 36, 0.10);
+  --glass-bg: rgba(8, 12, 16, 0.96);
+  --shadow-card: none;
+  --shadow-elevated: 0 14px 32px -12px rgba(0, 0, 0, 0.55);
   --font-ar: "IBM Plex Sans Arabic", system-ui, sans-serif;
   --font-en: "Inter Variable", "Inter", system-ui, sans-serif;
   color-scheme: dark;
@@ -31,8 +32,8 @@ html[data-theme="light"] {
   --bg: #f8fafc;
   --card: #ffffff;
   --card2: #f1f5f9;
-  --line: #e2e8f0;
-  --line-strong: #cbd5e1;
+  --line: rgba(15, 23, 42, 0.08);
+  --line-strong: rgba(15, 23, 42, 0.16);
   --txt: #0f172a;
   --mut: #475569;
   --dim: #526071;
@@ -40,14 +41,15 @@ html[data-theme="light"] {
   --acc-hover: #059669;
   --acc-fg: #022c22;
   --acc-text: #047857;
-  --acc-soft: rgba(16, 185, 129, 0.12);
-  --acc-glow: 0 8px 22px -6px rgba(16, 185, 129, 0.38);
+  --acc-soft: rgba(16, 185, 129, 0.09);
+  --acc-border: rgba(16, 185, 129, 0.28);
+  --acc-glow: none;
   --amber: #b45309;
   --amber-fg: #ffffff;
-  --amber-soft: rgba(245, 158, 11, 0.14);
-  --glass-bg: rgba(248, 250, 252, 0.96);
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05), 0 8px 24px -8px rgba(15, 23, 42, 0.08);
-  --shadow-elevated: 0 12px 32px -8px rgba(15, 23, 42, 0.14);
+  --amber-soft: rgba(245, 158, 11, 0.12);
+  --glass-bg: rgba(248, 250, 252, 0.97);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-elevated: 0 10px 28px -8px rgba(15, 23, 42, 0.12);
   color-scheme: light;
 }
 
@@ -64,6 +66,7 @@ html[data-theme="light"] {
   --color-acc-fg: var(--acc-fg);
   --color-acc-text: var(--acc-text);
   --color-acc-soft: var(--acc-soft);
+  --color-acc-border: var(--acc-border);
   --color-amber: var(--amber);
   --color-amber-fg: var(--amber-fg);
   --color-amber-soft: var(--amber-soft);
@@ -142,8 +145,8 @@ body {
 .btn-primary-luminous {
   background-color: var(--acc);
   color: var(--acc-fg);
-  box-shadow: var(--acc-glow);
-  transition: background-color 180ms ease, box-shadow 180ms ease, transform 140ms ease, opacity 180ms ease;
+  box-shadow: none;
+  transition: background-color 160ms ease, transform 140ms ease, opacity 160ms ease;
 }
 
 .btn-primary-luminous:hover:not(:disabled) {
@@ -156,18 +159,14 @@ body {
 
 .glass-bar {
   background-color: var(--glass-bg);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
 }
 
 .progress-fill-luminous {
-  background-image: linear-gradient(
-    90deg,
-    var(--acc) 0%,
-    color-mix(in srgb, var(--acc) 85%, #ffffff 15%) 50%,
-    var(--acc) 100%
-  );
-  box-shadow: 0 0 12px -2px color-mix(in srgb, var(--acc) 45%, transparent);
+  background-color: var(--acc);
+  background-image: none;
+  box-shadow: none;
 }
 
 .num-iso {

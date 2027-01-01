@@ -57,11 +57,11 @@ function TabIcon({
 }
 
 /**
- * Main responsive application shell (ADR-19):
- * - Frosted glass header & mobile bottom nav (`backdrop-blur-xl`).
+ * Main responsive application shell (ADR-20):
+ * - Quiet flat Swiss-Obsidian surfaces with hairline borders and opaque `--glass-bg` bars.
  * - Unified `lucide-react` iconography (`strokeWidth={1.75}`) and animated `ThemeToggle`.
+ * - Pure mobile bottom nav (emerald icon + label only, no heavy box fill or glow line).
  * - 5 active navigation tabs (Today / Goals / Period / Habits / Progress).
- * - Calm in-app notices with full RTL text containment (`min-w-0 break-words`).
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -93,7 +93,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Desktop side navigation — 5 active tabs */}
       <aside
         aria-label={tNav('mainNavigation')}
-        className="hidden md:sticky md:top-0 md:flex md:h-dvh md:w-60 md:shrink-0 md:flex-col md:border-e md:border-[var(--line)] md:bg-[var(--card)]/70 md:p-5 md:backdrop-blur-xl"
+        className="hidden md:sticky md:top-0 md:flex md:h-dvh md:w-60 md:shrink-0 md:flex-col md:border-e md:border-[var(--line)] md:bg-[var(--card)] md:p-5"
       >
         <Link
           href={`/${locale}/today`}
@@ -101,9 +101,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         >
           <span
             aria-hidden="true"
-            className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[var(--acc-soft)] ring-1 ring-[var(--acc)]/30"
+            className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[var(--acc-soft)] border border-[var(--acc-border)]"
           >
-            <span className="size-2.5 rounded-full bg-[var(--acc)] shadow-[var(--acc-glow)]" />
+            <span className="size-2 rounded-full bg-[var(--acc)]" />
           </span>
           <span className="min-w-0">
             <span className="block break-words text-lg font-bold leading-tight text-[var(--txt)]">
@@ -115,7 +115,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </span>
         </Link>
 
-        <nav className="flex flex-col gap-1.5" data-testid="desktop-nav">
+        <nav className="flex flex-col gap-1" data-testid="desktop-nav">
           {NAV_TABS.map((tab) => {
             const active = isTabActive(tab.segment);
             return (
@@ -125,18 +125,19 @@ export function AppShell({ children }: { children: ReactNode }) {
                 data-testid={`nav-tab-${tab.segment}`}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'group relative flex min-h-12 min-w-0 items-center gap-3 rounded-xl px-4 py-2.5 text-sm transition-all duration-150 ease-out',
+                  'group relative flex min-h-12 min-w-0 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition-colors duration-150 ease-out',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]',
                   active
-                    ? 'btn-primary-luminous font-semibold'
+                    ? 'bg-[var(--acc-soft)] font-semibold text-[var(--acc-text)]'
                     : 'font-medium text-[var(--mut)] hover:bg-[var(--card2)] hover:text-[var(--txt)]',
                 )}
               >
                 <TabIcon
                   segment={tab.segment}
                   className={cn(
-                    'transition-transform duration-150 group-hover:scale-105',
-                    active ? 'text-[var(--acc-fg)]' : 'text-[var(--dim)] group-hover:text-[var(--txt)]',
+                    active
+                      ? 'text-[var(--acc-text)]'
+                      : 'text-[var(--dim)] group-hover:text-[var(--txt)]',
                   )}
                 />
                 <span className="min-w-0 break-words">{tNav(tab.key)}</span>
@@ -156,9 +157,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <span
                 aria-hidden="true"
-                className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-[var(--acc-soft)] ring-1 ring-[var(--acc)]/30 md:hidden"
+                className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-[var(--acc-border)] bg-[var(--acc-soft)] md:hidden"
               >
-                <span className="size-2 rounded-full bg-[var(--acc)] shadow-[var(--acc-glow)]" />
+                <span className="size-2 rounded-full bg-[var(--acc)]" />
               </span>
               <span className="min-w-0 break-words text-base font-bold text-[var(--txt)]">
                 {tApp('name')}
@@ -175,7 +176,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 data-testid="header-locale-switch"
                 className={cn(
                   buttonVariants({ variant: 'secondary', size: 'sm' }),
-                  'min-h-12 bg-[var(--card)] px-3 text-xs font-semibold shadow-sm',
+                  'min-h-12 bg-[var(--card)] px-3 text-xs font-medium',
                 )}
               >
                 <Languages
@@ -194,7 +195,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 data-testid="header-settings-btn"
                 className={cn(
                   buttonVariants({ variant: 'secondary', size: 'icon' }),
-                  'bg-[var(--card)] text-[var(--txt)] shadow-sm',
+                  'bg-[var(--card)] text-[var(--txt)]',
                 )}
               >
                 <Settings size={19} strokeWidth={1.75} aria-hidden="true" />
@@ -244,7 +245,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div
               role="status"
               data-testid="first-log-notice-banner"
-              className="card-surface mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-[var(--acc)]/45 px-4 py-3 text-sm"
+              className="card-surface mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-[var(--acc-border)] px-4 py-3 text-sm"
             >
               <p className="min-w-0 flex-1 break-words text-[var(--txt)]">
                 {tNotices('firstLogBanner')}
@@ -271,16 +272,16 @@ export function AppShell({ children }: { children: ReactNode }) {
         </main>
       </div>
 
-      {/* Mobile frosted glass bottom navigation — 5 active tabs */}
+      {/* Mobile pure bottom navigation — 5 active tabs, APK safe-area ready */}
       <nav
         aria-label={tNav('mainNavigation')}
         data-testid="mobile-bottom-nav"
         style={{
           paddingBottom: 'env(safe-area-inset-bottom, 0px)',
         }}
-        className="glass-bar fixed inset-x-0 bottom-0 z-30 border-t border-[var(--line)] shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.22)] md:hidden"
+        className="glass-bar fixed inset-x-0 bottom-0 z-30 border-t border-[var(--line)] md:hidden"
       >
-        <div className="mx-auto grid max-w-xl grid-cols-5 gap-0.5 px-1.5 py-2">
+        <div className="mx-auto grid max-w-xl grid-cols-5 gap-0.5 px-1.5 py-1.5">
           {NAV_TABS.map((tab) => {
             const active = isTabActive(tab.segment);
             return (
@@ -290,22 +291,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                 data-testid={`mobile-nav-tab-${tab.segment}`}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'relative flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 text-center text-[11px] leading-tight transition-all duration-150 ease-out',
+                  'flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-0.5 py-1 text-center text-[11px] leading-tight transition-colors duration-150 ease-out',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]',
                   active
-                    ? 'bg-[var(--acc-soft)] font-semibold text-[var(--acc-text)]'
+                    ? 'font-semibold text-[var(--acc-text)]'
                     : 'font-medium text-[var(--mut)] hover:text-[var(--txt)]',
                 )}
               >
-                {active ? (
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-x-3 top-0 h-0.5 rounded-full bg-[var(--acc)] shadow-[var(--acc-glow)]"
-                  />
-                ) : null}
                 <TabIcon
                   segment={tab.segment}
-                  className={active ? 'text-[var(--acc-text)]' : 'text-[var(--dim)]'}
+                  className={active ? 'text-[var(--acc-text)]' : 'text-[var(--mut)]'}
                 />
                 <span className="max-w-full min-w-0 break-words leading-tight">
                   {tNav(tab.key)}

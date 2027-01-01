@@ -66,20 +66,20 @@ function ActiveTimerBarInner({
       role="region"
       aria-label={tTimer('activeBarLabel')}
       data-testid="active-timer-bar"
-      className="border-b border-[var(--acc)]/30 bg-[var(--acc-soft)] backdrop-blur-xl"
+      className="border-b border-[var(--line)] bg-[var(--card)]"
     >
-      <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
-        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+      <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-2.5 px-4 py-1.5 sm:px-6">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           <span
             aria-hidden="true"
-            className="size-2.5 shrink-0 rounded-full bg-[var(--acc)] shadow-[var(--acc-glow)] animate-pulse motion-reduce:animate-none"
+            className="size-2 shrink-0 rounded-full bg-[var(--acc)] animate-pulse motion-reduce:animate-none"
           />
-          <span className="min-w-0 truncate text-sm font-semibold text-[var(--txt)]">
+          <span className="min-w-0 flex-1 truncate text-xs font-medium text-[var(--txt)] sm:text-sm">
             {actionName}
           </span>
           <span
             data-testid="active-timer-clock"
-            className="num-iso shrink-0 rounded-lg border border-[var(--acc)]/30 bg-[var(--card)]/80 px-2.5 py-0.5 text-sm font-bold text-[var(--acc-text)]"
+            className="num-iso shrink-0 rounded-lg border border-[var(--acc-border)] bg-[var(--acc-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--acc-text)] sm:text-sm"
           >
             {formatClockDuration(elapsed)}
           </span>
@@ -92,9 +92,9 @@ function ActiveTimerBarInner({
           onClick={() => onStop(sessionId)}
           aria-label={tTimer('stopAria', { name: actionName })}
           data-testid="active-timer-stop"
-          className="shrink-0"
+          className="shrink-0 gap-1.5 px-3"
         >
-          <Square size={14} strokeWidth={1.75} aria-hidden="true" />
+          <Square size={13} strokeWidth={1.75} aria-hidden="true" />
           <span>{tTimer('stopShort')}</span>
         </Button>
       </div>

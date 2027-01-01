@@ -93,7 +93,7 @@ export function WeekDetailView({ weekStartParam }: { weekStartParam: string }) {
             <p className="text-xs font-medium text-[var(--dim)]">
               {tDetail('title')}
             </p>
-            <h1 className="mt-0.5 flex min-w-0 flex-wrap items-center gap-2 text-2xl font-bold tracking-tight text-[var(--txt)]">
+            <h1 className="mt-0.5 flex min-w-0 flex-wrap items-center gap-2 text-2xl font-bold text-[var(--txt)]">
               <span className="tabular-nums whitespace-nowrap">{vm.startLabel}</span>
               <span aria-hidden="true" className="text-[var(--dim)]">
                 {'–'}
@@ -151,15 +151,15 @@ export function WeekDetailView({ weekStartParam }: { weekStartParam: string }) {
 
       {/* Card 1: Full Week Score Breakdown */}
       <Card data-testid="week-detail-score-card">
-        <CardHeader className="pb-4">
+        <CardHeader className="pb-3">
           <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
             <CardTitle>{tDetail('scoreTitle')}</CardTitle>
             <div className="shrink-0 text-end">
-              <span className="num-iso block text-2xl font-bold leading-none text-[var(--txt)]">
+              <span className="num-iso block text-3xl font-bold leading-none text-[var(--txt)]">
                 {formatPercent(vm.score.pct)}
               </span>
-              <span className="mt-0.5 block text-xs text-[var(--mut)]">
-                {tProgress('pointsOfTarget', {
+              <span className="mt-1 block tabular-nums text-xs text-[var(--mut)]">
+                {tProgress('heroPointsUnit', {
                   net: formatLatinNumber(vm.score.net, 2),
                   target: formatLatinNumber(vm.score.target, 2),
                 })}
@@ -171,11 +171,40 @@ export function WeekDetailView({ weekStartParam }: { weekStartParam: string }) {
           <ProgressBar
             barWidth={vm.barWidth}
             isEmpty={scoreEmpty}
+            size="thin"
             ariaLabel={tDetail('scoreTitle')}
           />
+          <dl className="divide-y divide-[var(--line)]/60 text-sm">
+            <div className="flex items-center justify-between gap-3 py-2">
+              <dt className="text-[var(--mut)]">
+                {tProgress('scoreEarnedLabel')}
+              </dt>
+              <dd className="num-iso font-semibold text-[var(--txt)]">
+                {formatLatinNumber(vm.score.earned, 2)}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-3 py-2">
+              <dt className="text-[var(--mut)]">
+                {tProgress('scoreDeductionLabel')}
+              </dt>
+              <dd className="num-iso font-semibold text-[var(--amber)]">
+                {vm.score.deduction > 0
+                  ? `−${formatLatinNumber(vm.score.deduction, 2)}`
+                  : formatLatinNumber(0, 0)}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-3 py-2">
+              <dt className="font-medium text-[var(--txt)]">
+                {tProgress('scoreResultLabel')}
+              </dt>
+              <dd className="num-iso font-bold text-[var(--acc-text)]">
+                {`${formatLatinNumber(vm.score.net, 2)} / ${formatLatinNumber(vm.score.target, 2)}`}
+              </dd>
+            </div>
+          </dl>
           <p
             data-testid="week-detail-breakdown"
-            className="min-w-0 break-words rounded-xl border border-[var(--line)] bg-[var(--card2)]/70 px-3.5 py-2.5 text-sm font-medium text-[var(--txt)]"
+            className="min-w-0 break-words tabular-nums text-xs text-[var(--dim)]"
           >
             {tProgress('pointsBreakdownLine', {
               earned: formatLatinNumber(vm.score.earned, 2),
@@ -266,10 +295,10 @@ export function WeekDetailView({ weekStartParam }: { weekStartParam: string }) {
                   href={`/${locale}/today?date=${day.date}`}
                   data-testid={`week-day-${day.date}`}
                   className={cn(
-                    'flex min-h-24 min-w-0 flex-col justify-between gap-1 rounded-xl border bg-[var(--card2)]/60 p-2.5 transition-colors',
+                    'flex min-h-24 min-w-0 flex-col justify-between gap-1 rounded-xl border p-2.5 transition-colors',
                     day.isToday
-                      ? 'border-[var(--acc)] ring-1 ring-[var(--acc)]/40'
-                      : 'border-[var(--line)] hover:border-[var(--acc)]/45',
+                      ? 'border-[var(--acc-border)] bg-[var(--acc-soft)]'
+                      : 'border-[var(--line)] bg-[var(--bg)]/45 hover:border-[var(--line-strong)]',
                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]',
                   )}
                 >

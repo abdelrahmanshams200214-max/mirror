@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight, CalendarClock } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMirrorData } from '@/components/providers/mirror-data-provider';
@@ -81,18 +81,10 @@ export function ObstaclesView() {
           <span>{tObstacles('backToProgress')}</span>
         </Link>
 
-        <div className="flex min-w-0 flex-col gap-1">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span
-              aria-hidden="true"
-              className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-[var(--card2)] text-[var(--txt)] ring-1 ring-[var(--line)]"
-            >
-              <CalendarClock size={18} strokeWidth={1.75} />
-            </span>
-            <h1 className="min-w-0 break-words text-2xl font-bold tracking-tight text-[var(--txt)]">
-              {tObstacles('title')}
-            </h1>
-          </div>
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <h1 className="min-w-0 break-words text-2xl font-bold text-[var(--txt)]">
+            {tObstacles('title')}
+          </h1>
           <p className="min-w-0 break-words text-sm text-[var(--mut)]">
             {tObstacles('subtitle')}
           </p>
@@ -186,7 +178,7 @@ export function ObstaclesView() {
               </div>
               <div
                 aria-hidden="true"
-                className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--card2)]"
+                className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--card2)]"
               >
                 <div
                   data-testid={`obstacle-bar-fill-${row.reason}`}
@@ -194,7 +186,7 @@ export function ObstaclesView() {
                   className={cn(
                     'h-full rounded-full transition-all duration-300',
                     row.reason === 'none'
-                      ? 'bg-[var(--mut)]/60'
+                      ? 'bg-[var(--mut)]/55'
                       : 'bg-[var(--acc)]/75',
                   )}
                   style={{ width: `${row.barPct}%` }}
@@ -211,13 +203,16 @@ export function ObstaclesView() {
           <CardTitle>{tObstacles('tableTitle')}</CardTitle>
         </CardHeader>
         <CardContent>
-          {/* Mobile stacked cards */}
-          <div className="flex flex-col gap-2 sm:hidden" data-testid="obstacles-mobile-list">
+          {/* Mobile hairline list (zero nested boxes) */}
+          <div
+            className="divide-y divide-[var(--line)]/60 sm:hidden"
+            data-testid="obstacles-mobile-list"
+          >
             {vm.rows.map((row) => (
               <div
                 key={row.reason}
                 data-testid={`obstacle-card-${row.reason}`}
-                className="flex min-w-0 flex-col gap-2 rounded-xl border border-[var(--line)] bg-[var(--card2)]/60 p-3.5"
+                className="flex min-w-0 flex-col gap-1.5 py-3 first:pt-1 last:pb-0"
               >
                 <div className="flex min-w-0 items-center justify-between gap-2">
                   <span className="min-w-0 break-words text-sm font-semibold text-[var(--txt)]">

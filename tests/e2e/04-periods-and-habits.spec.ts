@@ -58,11 +58,13 @@ test.describe('Periods (§5.8) & Unified Habits (§5.9)', () => {
     await page.getByTestId('period-form-starts-on').fill('2029-01-01');
     await page.getByTestId('period-form-ends-on').fill('2029-03-31');
     await page.getByTestId('period-form-submit').click();
+    await expect(page).toHaveURL(/\/ar\/periods$/);
 
     // Create a goal inside this period
     await page.goto('/ar/goals/new');
     await page.getByTestId('goal-form-name').fill('الهدف الأهم');
     const periodSelect = page.getByTestId('goal-form-period');
+    await expect(periodSelect.locator('option')).toHaveCount(2);
     const periodOptionValue = await periodSelect
       .locator('option')
       .nth(1)
@@ -71,9 +73,11 @@ test.describe('Periods (§5.8) & Unified Habits (§5.9)', () => {
     await page.getByTestId('goal-form-unit').fill('صفحة');
     await page.getByTestId('goal-form-total-target').fill('100');
     await page.getByTestId('goal-form-submit').click();
+    await expect(page.getByTestId('goal-detail-screen')).toBeVisible();
 
     await page.goto('/ar/periods');
     const mainSelect = page.getByTestId('period-main-goal-select');
+    await expect(mainSelect.locator('option')).toHaveCount(2);
     const goalOptionValue = await mainSelect
       .locator('option')
       .nth(1)
@@ -91,19 +95,21 @@ test.describe('Periods (§5.8) & Unified Habits (§5.9)', () => {
     await page.goto('/ar/periods');
     await page.getByTestId('periods-quarters-year-input').fill('2030');
     await page.getByTestId('periods-create-quarters-btn').click();
+    await expect(page.getByTestId('periods-quarters-success')).toBeVisible();
 
     // Put a goal in Q1
     await page.goto('/ar/goals/new');
     await page.getByTestId('goal-form-name').fill('هدف متنقل');
-    const periodOpts = await page
+    const periodOptionsLocator = page
       .getByTestId('goal-form-period')
-      .locator('option')
-      .all();
-    const q1Val = await periodOpts[1]!.getAttribute('value');
+      .locator('option');
+    await expect(periodOptionsLocator).toHaveCount(5);
+    const q1Val = await periodOptionsLocator.nth(1).getAttribute('value');
     await page.getByTestId('goal-form-period').selectOption(q1Val!);
     await page.getByTestId('goal-form-unit').fill('صفحة');
     await page.getByTestId('goal-form-total-target').fill('50');
     await page.getByTestId('goal-form-submit').click();
+    await expect(page.getByTestId('goal-detail-screen')).toBeVisible();
 
     // 1) Move goal from Q1 -> Q2 and delete Q1
     await page.goto('/ar/periods');

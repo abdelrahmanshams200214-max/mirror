@@ -118,6 +118,30 @@ export interface SyncEngine {
   getStatus(): Promise<SyncStatusSummary>;
 }
 
+function getSnapshotNaturalKey(
+  table: PublicTableName,
+  row: Record<string, unknown>,
+): string | null {
+  if (table === 'week_targets') {
+    return `${String(row.action_id)}|${String(row.week_start)}`;
+  }
+  if (table === 'week_snapshots') {
+    return `${String(row.user_id)}|${String(row.week_start)}`;
+  }
+  if (table === 'goal_week_snapshots') {
+    return `${String(row.goal_id)}|${String(row.week_start)}`;
+  }
+  return null;
+}
+
+function isSnapshotTable(table: PublicTableName): boolean {
+  return (
+    table === 'week_targets' ||
+    table === 'week_snapshots' ||
+    table === 'goal_week_snapshots'
+  );
+}
+
 /**
  * Builds a bounded `sync_seq` pull request enforcing `LIMIT <= 500` and non-negative monotonic cursor (ADR-04).
  */
@@ -462,6 +486,34 @@ export class MirrorSyncEngine implements SyncEngine {
         const nowIso = this.nowIsoFn();
         await this.db.transaction('rw', [entityTable, this.db.meta], async () => {
           if (safeRows.length > 0) {
+            if (isSnapshotTable(table)) {
+              const incomingByNaturalKey = new Map<string, string>();
+              for (const row of safeRows) {
+                const rec = row as unknown as Record<string, unknown>;
+                const naturalKey = getSnapshotNaturalKey(table, rec);
+                if (naturalKey !== null) {
+                  incomingByNaturalKey.set(naturalKey, String(rec.id));
+                }
+              }
+              if (incomingByNaturalKey.size > 0) {
+                const existingLocalRows = await entityTable.toArray();
+                const staleLocalIds: string[] = [];
+                for (const localRow of existingLocalRows) {
+                  const localRec = localRow as unknown as Record<string, unknown>;
+                  if (String(localRec.user_id) !== this.userId) continue;
+                  const naturalKey = getSnapshotNaturalKey(table, localRec);
+                  if (naturalKey === null) continue;
+                  const canonicalId = incomingByNaturalKey.get(naturalKey);
+                  const localId = String(localRec.id);
+                  if (canonicalId !== undefined && localId !== canonicalId) {
+                    staleLocalIds.push(localId);
+                  }
+                }
+                if (staleLocalIds.length > 0) {
+                  await entityTable.bulkDelete(staleLocalIds);
+                }
+              }
+            }
             await entityTable.bulkPut(safeRows as never[]);
           }
           await this.db.meta.put({

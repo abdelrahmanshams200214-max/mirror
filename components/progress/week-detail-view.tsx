@@ -94,11 +94,11 @@ export function WeekDetailView({ weekStartParam }: { weekStartParam: string }) {
               {tDetail('title')}
             </p>
             <h1 className="mt-0.5 flex min-w-0 flex-wrap items-center gap-2 text-2xl font-bold tracking-tight text-[var(--txt)]">
-              <span className="num-iso whitespace-nowrap">{vm.startLabel}</span>
+              <span className="tabular-nums whitespace-nowrap">{vm.startLabel}</span>
               <span aria-hidden="true" className="text-[var(--dim)]">
                 {'–'}
               </span>
-              <span className="num-iso whitespace-nowrap">{vm.endLabel}</span>
+              <span className="tabular-nums whitespace-nowrap">{vm.endLabel}</span>
               {vm.isFrozen ? (
                 <span
                   title={frozenLabel}
@@ -213,7 +213,7 @@ export function WeekDetailView({ weekStartParam }: { weekStartParam: string }) {
                       <span className="size-1.5 shrink-0 rounded-full bg-[var(--acc)]" />
                     ) : null}
                   </div>
-                  <span className="num-iso text-[11px] text-[var(--dim)]">
+                  <span className="tabular-nums text-[11px] text-[var(--dim)]">
                     {day.shortDateLabel}
                   </span>
                   <div className="mt-1 flex min-w-0 flex-col gap-0.5 text-[11px]">
@@ -231,12 +231,12 @@ export function WeekDetailView({ weekStartParam }: { weekStartParam: string }) {
                       </span>
                     ) : (
                       <>
-                        <span className="num-iso font-semibold text-[var(--txt)]">
+                        <span className="tabular-nums font-semibold text-[var(--txt)]">
                           {tDetail('dayPointsLabel', {
                             points: formatLatinNumber(day.dayPoints, 2),
                           })}
                         </span>
-                        <span className="num-iso text-[var(--mut)]">
+                        <span className="tabular-nums text-[var(--mut)]">
                           {tDetail('dayActionsLabel', {
                             logged: formatLatinNumber(day.loggedActionsCount, 0),
                             due: formatLatinNumber(day.totalDueCount, 0),
@@ -333,7 +333,7 @@ export function WeekDetailView({ weekStartParam }: { weekStartParam: string }) {
                       </p>
                     ) : null}
                     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[var(--mut)]">
-                      <span className="num-iso">
+                      <span className="tabular-nums">
                         {tDetail('actionLoggedOfTarget', {
                           logged: formatLatinNumber(action.loggedAmount, 2),
                           target: formatLatinNumber(action.adjustedTarget, 2),
@@ -341,7 +341,7 @@ export function WeekDetailView({ weekStartParam }: { weekStartParam: string }) {
                         })}
                       </span>
                       {action.isAdjusted ? (
-                        <span className="num-iso text-[var(--dim)]">
+                        <span className="tabular-nums text-[var(--dim)]">
                           {tDetail('actionRawTargetNote', {
                             raw: formatLatinNumber(action.rawTarget, 2),
                             unit: action.unit,
@@ -351,7 +351,7 @@ export function WeekDetailView({ weekStartParam }: { weekStartParam: string }) {
                     </div>
                   </div>
                   <div className="shrink-0 text-end">
-                    <span className="num-iso text-sm font-semibold text-[var(--txt)]">
+                    <span className="tabular-nums text-sm font-semibold text-[var(--txt)]">
                       {tDetail('actionPointsLabel', {
                         points: formatLatinNumber(action.earnedPoints, 2),
                       })}
@@ -387,7 +387,7 @@ export function WeekDetailView({ weekStartParam }: { weekStartParam: string }) {
                       <span className="min-w-0 break-words text-sm font-semibold text-[var(--txt)]">
                         {occ.habitName}
                       </span>
-                      <span className="num-iso text-xs text-[var(--dim)]">
+                      <span className="tabular-nums text-xs text-[var(--dim)]">
                         {occ.dateLabel}
                       </span>
                       {occ.reason ? (

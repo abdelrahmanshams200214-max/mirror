@@ -107,10 +107,21 @@ interface PostgrestResult<T> {
   error: PostgrestErrorShape | null;
 }
 
+/**
+ * Immutable snapshot tables whose Postgres composite UNIQUE constraints
+ * must use `ON CONFLICT (...) DO NOTHING` (`ignoreDuplicates: true`) during multi-device sync
+ * (matches `0005_atomic_sync_and_import_rpcs.sql`).
+ */
+export const SNAPSHOT_CONFLICT_TARGETS: Partial<Record<PublicTableName, string>> = {
+  week_targets: 'action_id,week_start',
+  week_snapshots: 'user_id,week_start',
+  goal_week_snapshots: 'goal_id,week_start',
+};
+
 interface PostgrestQueryBuilder {
   upsert(
     values: Record<string, unknown>,
-    options?: { onConflict?: string },
+    options?: { onConflict?: string; ignoreDuplicates?: boolean },
   ): {
     select(): {
       maybeSingle(): Promise<PostgrestResult<Record<string, unknown>>>;
@@ -194,9 +205,14 @@ export function createSupabaseSyncTransport(
         clean.user_id = userId;
       }
 
+      const conflictTarget = SNAPSHOT_CONFLICT_TARGETS[table];
+      const upsertOptions = conflictTarget
+        ? { onConflict: conflictTarget, ignoreDuplicates: true }
+        : { onConflict: 'id' };
+
       const { data, error } = await client
         .from(table)
-        .upsert(clean, { onConflict: 'id' })
+        .upsert(clean, upsertOptions)
         .select()
         .maybeSingle();
 

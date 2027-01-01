@@ -179,6 +179,7 @@ export function MirrorDataProvider({
   const undoTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const autoResumeCheckedRef = useRef(false);
   const frozenWeeksCheckedForRef = useRef<string | null>(null);
+  const sessionStartRef = useRef<Promise<AuthSessionSnapshot> | null>(null);
   const syncEngineRef = useRef<MirrorSyncEngine | null>(null);
   const transportRef = useRef<SyncTransport | null>(null);
   const debounceSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
@@ -207,7 +208,34 @@ export function MirrorDataProvider({
   }, [db]);
 
   useEffect(() => {
+    const unsubscribe = sessionManager.subscribe((snap) => {
+      setAuthSnapshot(snap);
+    });
+    sessionStartRef.current = sessionManager.start();
+    return () => {
+      unsubscribe();
+      sessionManager.destroy();
+    };
+  }, [sessionManager]);
+
+  useEffect(() => {
     let active = true;
+
+    async function freezeClosedWeeksIfNeeded(target: AppLocalState) {
+      if (frozenWeeksCheckedForRef.current === target.activeUserId) {
+        return target;
+      }
+      frozenWeeksCheckedForRef.current = target.activeUserId;
+      const freezeResult = await ensureClosedWeekSnapshots(db, target.ctx, {
+        userId: target.activeUserId,
+        timezone: target.ctx.timezone,
+      });
+      if (!active) return target;
+      if (freezeResult.frozenWeeks.length > 0) {
+        return loadAppState(db);
+      }
+      return target;
+    }
 
     async function bootstrap() {
       try {
@@ -234,29 +262,37 @@ export function MirrorDataProvider({
         if (shouldReload) {
           current = await loadAppState(db);
           if (!active) return;
-          shouldReload = false;
         }
 
-        if (frozenWeeksCheckedForRef.current !== current.activeUserId) {
-          frozenWeeksCheckedForRef.current = current.activeUserId;
-          const freezeResult = await ensureClosedWeekSnapshots(
-            db,
-            current.ctx,
-            {
-              userId: current.activeUserId,
-              timezone: current.ctx.timezone,
-            },
-          );
+        // Avoid racing local snapshot freezing ahead of initial cloud sync for authenticated online users
+        const initialAuth = sessionManager.getSnapshot();
+        const isOnlineNow =
+          typeof navigator === 'undefined' ? true : navigator.onLine;
+
+        if (!initialAuth.isConfigured || !isOnlineNow) {
+          current = await freezeClosedWeeksIfNeeded(current);
           if (!active) return;
-          if (freezeResult.frozenWeeks.length > 0) {
-            current = await loadAppState(db);
-            if (!active) return;
-          }
+          setState(current);
+          setError(false);
+          setLoading(false);
+          return;
         }
 
         setState(current);
         setError(false);
         setLoading(false);
+
+        const resolvedAuth = sessionStartRef.current
+          ? await sessionStartRef.current
+          : sessionManager.getSnapshot();
+        if (!active) return;
+        if (resolvedAuth.status === 'anonymous') {
+          const updated = await freezeClosedWeeksIfNeeded(current);
+          if (!active) return;
+          if (updated !== current) {
+            setState(updated);
+          }
+        }
       } catch {
         if (!active) return;
         setError(true);
@@ -269,18 +305,7 @@ export function MirrorDataProvider({
     return () => {
       active = false;
     };
-  }, [db]);
-
-  useEffect(() => {
-    const unsubscribe = sessionManager.subscribe((snap) => {
-      setAuthSnapshot(snap);
-    });
-    void sessionManager.start();
-    return () => {
-      unsubscribe();
-      sessionManager.destroy();
-    };
-  }, [sessionManager]);
+  }, [db, sessionManager]);
 
   const authenticatedUserId =
     authSnapshot.status === 'authenticated' && authSnapshot.user
@@ -349,6 +374,22 @@ export function MirrorDataProvider({
     };
 
     // Trigger 1: initial open / initial atomic cloud upload on first sign-in
+    const runPostSyncFrozenSnapshotCheck = async () => {
+      if (!active) return;
+      if (frozenWeeksCheckedForRef.current === authenticatedUserId) return;
+      frozenWeeksCheckedForRef.current = authenticatedUserId;
+      const fresh = await loadAppState(db);
+      if (!active) return;
+      const freezeResult = await ensureClosedWeekSnapshots(db, fresh.ctx, {
+        userId: authenticatedUserId,
+        timezone: fresh.ctx.timezone,
+      });
+      if (!active) return;
+      if (freezeResult.frozenWeeks.length > 0) {
+        await refresh();
+      }
+    };
+
     const initializeCloudSession = async () => {
       try {
         const currentActive = await getActiveUserId(db);
@@ -372,9 +413,11 @@ export function MirrorDataProvider({
           } else {
             setUploadStage(null);
             await refresh();
+            await runPostSyncFrozenSnapshotCheck();
           }
         } else {
           await runSyncAndRefresh();
+          await runPostSyncFrozenSnapshotCheck();
         }
       } catch {
         if (active) {

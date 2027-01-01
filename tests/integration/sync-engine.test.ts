@@ -7,6 +7,7 @@ import {
   SYNC_PAGE_LIMIT,
   type SoftDeletableTableName,
 } from '@/lib/data/constants';
+import { ensureClosedWeekSnapshots } from '@/lib/data/frozen-snapshots';
 import {
   actionsRepository,
   dayMarksRepository,
@@ -62,11 +63,28 @@ afterEach(async () => {
  * - `upload_local_snapshot` atomic commit with optional simulated failure (ADR-06)
  * - Bounded `sync_seq > afterSyncSeq ORDER BY sync_seq ASC LIMIT limit` pagination
  */
+function getMockSnapshotNaturalKey(
+  table: PublicTableName,
+  row: Record<string, unknown>,
+): string | null {
+  if (table === 'week_targets') {
+    return `${String(row.action_id)}|${String(row.week_start)}`;
+  }
+  if (table === 'week_snapshots') {
+    return `${String(row.user_id)}|${String(row.week_start)}`;
+  }
+  if (table === 'goal_week_snapshots') {
+    return `${String(row.goal_id)}|${String(row.week_start)}`;
+  }
+  return null;
+}
+
 class InMemoryCloudServer {
   private syncSeq = 0;
   private clockMs = Date.parse('2026-06-01T10:00:00.000Z');
   public frozenTimestamp: string | null = null;
   public failNextUpload = false;
+  public ignoredSnapshotConflicts = 0;
 
   public readonly tables = new Map<
     PublicTableName,
@@ -138,6 +156,19 @@ class InMemoryCloudServer {
         } else {
           owned.user_id = userId;
         }
+
+        // Enforce Postgres composite UNIQUE constraints with `ignoreDuplicates: true` (ON CONFLICT DO NOTHING)
+        const naturalKey = getMockSnapshotNaturalKey(table, owned);
+        if (naturalKey !== null) {
+          const store = this.tables.get(table)!;
+          for (const existing of store.values()) {
+            if (getMockSnapshotNaturalKey(table, existing) === naturalKey) {
+              this.ignoredSnapshotConflicts += 1;
+              return null;
+            }
+          }
+        }
+
         const saved = this.putServerRow(table, owned);
         return saved as unknown as TableRowOf<T>;
       },
@@ -825,5 +856,166 @@ describe('MirrorSyncEngine multi-device integration (ADR-04, ADR-06, ADR-12, ADR
     expect((await db.goals.get(goal.id))?.sync_seq).toBeGreaterThan(0);
     expect((await db.logs.toArray())[0]?.user_id).toBe(authUserId);
     expect((await db.logs.toArray())[0]?.sync_seq).toBeGreaterThan(0);
+  });
+
+  it('reconciles independent closed-week snapshots from Device A and Device B without duplicates or double-counting (P1-1)', async () => {
+    const authUserId = '66666666-6666-4666-8666-666666666666';
+    const server = new InMemoryCloudServer();
+    const deviceA = createTestDb('snapA');
+    const deviceB = createTestDb('snapB');
+
+    await setActiveUserId(deviceA, authUserId);
+    await setActiveUserId(deviceB, authUserId);
+
+    const engineA = new MirrorSyncEngine({
+      db: deviceA,
+      transport: server.createTransportForUser(authUserId),
+      userId: authUserId,
+      isOnline: () => true,
+    });
+    const engineB = new MirrorSyncEngine({
+      db: deviceB,
+      transport: server.createTransportForUser(authUserId),
+      userId: authUserId,
+      isOnline: () => true,
+    });
+
+    // 2026-05-09 is Saturday; week 2026-05-09..2026-05-15 is strictly closed on 2026-05-20
+    const createdAt = new Date('2026-05-09T09:00:00.000Z');
+    const freezeTime = new Date('2026-05-20T09:00:00.000Z');
+    const closedWs = '2026-05-09';
+
+    await snapshotsRepository.ensureProfile(
+      deviceA,
+      { locale: 'ar', timezone: 'Africa/Cairo', week_start: 6 },
+      { userId: authUserId, now: createdAt },
+    );
+    const goal = await goalsRepository.create(
+      deviceA,
+      {
+        name: 'هدف مغلق الأسبوع',
+        measure_type: 'count',
+        unit: 'صفحة',
+        total_target: 140,
+      },
+      { userId: authUserId, now: createdAt },
+    );
+    const { action } = await actionsRepository.create(
+      deviceA,
+      {
+        goal_id: goal.id,
+        measure_type: 'count',
+        unit: 'صفحة',
+        name: 'قراءة يومية',
+        starts_on: closedWs,
+        weekly_target: 70,
+        points_weight: 2,
+      },
+      { userId: authUserId, now: createdAt },
+    );
+    await logsRepository.addEntry(
+      deviceA,
+      {
+        action_id: action.id,
+        log_date: '2026-05-11',
+        quantity: 35,
+        seq: 1,
+      },
+      { userId: authUserId, now: new Date('2026-05-11T10:00:00.000Z') },
+    );
+
+    // Sync underlying data so both devices independently observe the same unfrozen closed week
+    await engineA.syncAll();
+    await engineB.pullFullFromCloud();
+
+    const ctxBeforeA = await loadCalcContext(deviceA, {
+      userId: authUserId,
+      todayOverride: '2026-05-20',
+    });
+    const ctxBeforeB = await loadCalcContext(deviceB, {
+      userId: authUserId,
+      todayOverride: '2026-05-20',
+    });
+
+    const freezeA = await ensureClosedWeekSnapshots(deviceA, ctxBeforeA, {
+      userId: authUserId,
+      timezone: 'Africa/Cairo',
+      now: freezeTime,
+    });
+    const freezeB = await ensureClosedWeekSnapshots(deviceB, ctxBeforeB, {
+      userId: authUserId,
+      timezone: 'Africa/Cairo',
+      now: freezeTime,
+    });
+
+    expect(freezeA.frozenWeeks).toEqual([closedWs]);
+    expect(freezeB.frozenWeeks).toEqual([closedWs]);
+
+    const localTargetA = (await deviceA.week_targets.toArray())[0]!;
+    const localTargetB = (await deviceB.week_targets.toArray())[0]!;
+    const localSnapA = (await deviceA.week_snapshots.toArray())[0]!;
+    const localSnapB = (await deviceB.week_snapshots.toArray())[0]!;
+    const localGoalSnapA = (await deviceA.goal_week_snapshots.toArray())[0]!;
+    const localGoalSnapB = (await deviceB.goal_week_snapshots.toArray())[0]!;
+
+    // Confirm both devices genuinely minted distinct UUIDs prior to sync
+    expect(localTargetA.id).not.toBe(localTargetB.id);
+    expect(localSnapA.id).not.toBe(localSnapB.id);
+    expect(localGoalSnapA.id).not.toBe(localGoalSnapB.id);
+
+    // Device A syncs first; Device B syncs second and hits ignoreDuplicates conflicts cleanly
+    const syncedA = await engineA.syncAll();
+    expect(syncedA.state).toBe('idle');
+    expect(syncedA.failedCount).toBe(0);
+    expect(syncedA.pendingCount).toBe(0);
+
+    const syncedB = await engineB.syncAll();
+    expect(syncedB.state).toBe('idle');
+    expect(syncedB.failedCount).toBe(0);
+    expect(syncedB.pendingCount).toBe(0);
+    expect(server.ignoredSnapshotConflicts).toBe(3);
+
+    // Server retains exactly 1 canonical row per natural key
+    expect(server.tables.get('week_targets')!.size).toBe(1);
+    expect(server.tables.get('week_snapshots')!.size).toBe(1);
+    expect(server.tables.get('goal_week_snapshots')!.size).toBe(1);
+
+    // Both devices contain EXACTLY 1 row per natural key with identical canonical server IDs
+    const targetsA = await deviceA.week_targets.toArray();
+    const targetsB = await deviceB.week_targets.toArray();
+    const snapsA = await deviceA.week_snapshots.toArray();
+    const snapsB = await deviceB.week_snapshots.toArray();
+    const goalSnapsA = await deviceA.goal_week_snapshots.toArray();
+    const goalSnapsB = await deviceB.goal_week_snapshots.toArray();
+
+    expect(targetsA).toHaveLength(1);
+    expect(targetsB).toHaveLength(1);
+    expect(targetsB[0]!.id).toBe(targetsA[0]!.id);
+    expect(targetsB[0]!.id).toBe(localTargetA.id);
+
+    expect(snapsA).toHaveLength(1);
+    expect(snapsB).toHaveLength(1);
+    expect(snapsB[0]!.id).toBe(snapsA[0]!.id);
+    expect(snapsB[0]!.id).toBe(localSnapA.id);
+
+    expect(goalSnapsA).toHaveLength(1);
+    expect(goalSnapsB).toHaveLength(1);
+    expect(goalSnapsB[0]!.id).toBe(goalSnapsA[0]!.id);
+    expect(goalSnapsB[0]!.id).toBe(localGoalSnapA.id);
+
+    // Identical weekly points score with zero double-counting
+    const ctxAfterA = await loadCalcContext(deviceA, {
+      userId: authUserId,
+      todayOverride: '2026-05-20',
+    });
+    const ctxAfterB = await loadCalcContext(deviceB, {
+      userId: authUserId,
+      todayOverride: '2026-05-20',
+    });
+    expect(Calc.points.score(ctxAfterA, closedWs)).toEqual(
+      Calc.points.score(ctxAfterB, closedWs),
+    );
+    expect(Calc.points.score(ctxAfterB, closedWs).target).toBe(140);
+    expect(Calc.points.score(ctxAfterB, closedWs).earned).toBe(70);
   });
 });

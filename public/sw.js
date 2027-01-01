@@ -31,6 +31,7 @@ function isExcludedUrl(url) {
   if (
     url.pathname === '/auth' ||
     url.pathname.startsWith('/auth/') ||
+    /^\/(ar|en)\/auth(?:\/|$)/.test(url.pathname) ||
     url.pathname === '/api' ||
     url.pathname.startsWith('/api/')
   ) {

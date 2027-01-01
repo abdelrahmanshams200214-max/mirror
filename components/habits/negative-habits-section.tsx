@@ -207,7 +207,7 @@ export function NegativeHabitsSection({
                 {item.habit.name}
               </span>
               <Badge variant="amber">
-                <span className="num-iso">
+                <span className="tabular-nums">
                   {tNeg('weightCurrentBadge', {
                     weight: formatLatinNumber(item.habit.weight, 2),
                   })}

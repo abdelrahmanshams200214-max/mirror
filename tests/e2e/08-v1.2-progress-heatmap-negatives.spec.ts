@@ -856,4 +856,110 @@ test.describe('Milestone v1.2 — Custom Select, Progress, Heatmap, Obstacles & 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
   });
+
+  test('57. Direct-GET week detail routes return HTTP 200 and Arabic BiDi cells keep RTL direction', async ({
+    page,
+  }) => {
+    const { consoleErrors, pageErrors, externalRequests } =
+      attachPageAuditTrackers(page);
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await skipOnboarding(page, 'ar');
+
+    const nowIso = new Date().toISOString();
+    const today = localIsoDateOffset(0);
+    const currentWs = saturdayWeekStart(today);
+    const actionId = '97000000-0000-4000-8000-000000000001';
+
+    await seedIndexedDbRows(page, {
+      actions: [
+        {
+          id: actionId,
+          user_id: LOCAL_USER_ID,
+          goal_id: null,
+          measure_type: 'count',
+          unit: 'صفحة',
+          name: 'قراءة أسبوعية',
+          recurrence: 'daily',
+          days_of_week: null,
+          times_per_week: null,
+          interval_days: null,
+          interval_anchor: null,
+          starts_on: addIsoDays(currentWs, -14),
+          input_step: 10,
+          is_paused: false,
+          paused_until: null,
+          sort_order: 0,
+          unit_key: 'u_page',
+          is_archived: false,
+          created_at: nowIso,
+          updated_at: nowIso,
+          deleted_at: null,
+          server_updated_at: nowIso,
+          sync_seq: 0,
+        },
+      ],
+      action_targets: [
+        {
+          id: '97000000-0000-4000-8000-000000000002',
+          user_id: LOCAL_USER_ID,
+          action_id: actionId,
+          effective_from: addIsoDays(currentWs, -14),
+          weekly_target: 70,
+          points_weight: 1,
+          created_at: nowIso,
+          server_updated_at: nowIso,
+          sync_seq: 0,
+        },
+      ],
+    });
+
+    // Direct GET on both locales must return HTTP 200 (never 500) and render week-detail-view
+    const arWeekResp = await page.goto('/ar/progress/week/2026-12-26');
+    expect(arWeekResp?.status()).toBe(200);
+    await expect(page.getByTestId('week-detail-view')).toBeVisible();
+
+    const enWeekResp = await page.goto('/en/progress/week/2026-12-26');
+    expect(enWeekResp?.status()).toBe(200);
+    await expect(page.getByTestId('week-detail-view')).toBeVisible();
+
+    // Desktop 8-week table on /ar/progress must NOT apply direction:ltr over Arabic text
+    await page.goto('/ar/progress');
+    const table = page.getByTestId('eight-weeks-table');
+    await expect(table).toBeVisible();
+
+    const ltrArabicViolations = await page.evaluate(() => {
+      const arabicRe = /[\u0600-\u06FF]/;
+      const issues: string[] = [];
+      const tableEl = document.querySelector('[data-testid="eight-weeks-table"]');
+      if (!tableEl) return ['MISSING_TABLE'];
+
+      for (const row of tableEl.querySelectorAll('tbody tr')) {
+        const weekCell = row.querySelector('td:nth-child(1)');
+        const completedCell = row.querySelector('td:nth-child(5)');
+        for (const cell of [weekCell, completedCell]) {
+          if (!cell) continue;
+          const nodes = [cell, ...cell.querySelectorAll<HTMLElement>('*')];
+          for (const node of nodes) {
+            const directText = Array.from(node.childNodes)
+              .filter((n) => n.nodeType === Node.TEXT_NODE)
+              .map((n) => n.textContent ?? '')
+              .join('')
+              .trim();
+            if (!directText || !arabicRe.test(directText)) continue;
+            const cs = getComputedStyle(node);
+            if (cs.direction === 'ltr') {
+              issues.push(`${node.tagName}["${directText}"] has direction:ltr`);
+            }
+          }
+        }
+      }
+      return issues;
+    });
+
+    expect(ltrArabicViolations).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+    expect(externalRequests).toEqual([]);
+  });
 });

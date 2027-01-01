@@ -138,11 +138,11 @@ export function PeriodHeatmap({
           <div className="flex shrink-0 flex-col items-end gap-0.5 text-end text-xs text-[var(--dim)]">
             <span className="font-medium text-[var(--mut)]">{spanLabel}</span>
             <span className="inline-flex items-center gap-1">
-              <span className="num-iso whitespace-nowrap">
+              <span className="tabular-nums whitespace-nowrap">
                 {model.fromLabel}
               </span>
               <span aria-hidden="true">{'–'}</span>
-              <span className="num-iso whitespace-nowrap">{model.toLabel}</span>
+              <span className="tabular-nums whitespace-nowrap">{model.toLabel}</span>
             </span>
           </div>
         </div>

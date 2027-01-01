@@ -187,11 +187,11 @@ export function ProgressView() {
                 {' · '}
               </span>
             ) : null}
-            <span className="num-iso whitespace-nowrap">
+            <span className="tabular-nums whitespace-nowrap">
               {vm.rangeStartLabel}
             </span>
             <span aria-hidden="true">{'–'}</span>
-            <span className="num-iso whitespace-nowrap">
+            <span className="tabular-nums whitespace-nowrap">
               {vm.rangeEndLabel}
             </span>
           </div>
@@ -306,13 +306,13 @@ export function ProgressView() {
                 >
                   <div className="flex min-w-0 items-center justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-[var(--txt)]">
-                      <span className="num-iso whitespace-nowrap">
+                      <span className="tabular-nums whitespace-nowrap">
                         {row.startLabel}
                       </span>
                       <span aria-hidden="true" className="text-[var(--dim)]">
                         {'–'}
                       </span>
-                      <span className="num-iso whitespace-nowrap">
+                      <span className="tabular-nums whitespace-nowrap">
                         {row.endLabel}
                       </span>
                       {row.isFrozen ? (
@@ -402,13 +402,13 @@ export function ProgressView() {
                           })}
                           className="inline-flex min-h-11 items-center gap-1.5 rounded-lg text-[var(--txt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]"
                         >
-                          <span className="num-iso whitespace-nowrap font-medium">
+                          <span className="tabular-nums whitespace-nowrap font-medium">
                             {row.startLabel}
                           </span>
                           <span aria-hidden="true" className="text-[var(--dim)]">
                             {'–'}
                           </span>
-                          <span className="num-iso whitespace-nowrap font-medium">
+                          <span className="tabular-nums whitespace-nowrap font-medium">
                             {row.endLabel}
                           </span>
                           {row.isFrozen ? (
@@ -442,7 +442,7 @@ export function ProgressView() {
                       </td>
                       <td className="px-3 py-2 text-end text-xs text-[var(--mut)]">
                         <span className="inline-flex items-center justify-end gap-1.5">
-                          <span className="num-iso">
+                          <span className="tabular-nums">
                             {tProgress('completedRatio', {
                               done: formatLatinNumber(row.completedActionsCount, 0),
                               total: formatLatinNumber(row.totalActionsCount, 0),
@@ -475,11 +475,11 @@ export function ProgressView() {
                 {tProgress('consistencyRule')}
               </CardDescription>
               <p className="mt-1 text-xs text-[var(--dim)]">
-                <span className="num-iso whitespace-nowrap">
+                <span className="tabular-nums whitespace-nowrap">
                   {vm.consistency.fromLabel}
                 </span>
                 {' – '}
-                <span className="num-iso whitespace-nowrap">
+                <span className="tabular-nums whitespace-nowrap">
                   {vm.consistency.toLabel}
                 </span>
               </p>
@@ -539,15 +539,15 @@ export function ProgressView() {
                       </Badge>
                     </div>
                     <div className="flex shrink-0 items-center gap-3 text-xs">
-                      <span className="num-iso text-[var(--mut)]">
+                      <span className="tabular-nums text-[var(--mut)]">
                         {row.kind === 'weeks'
                           ? tProgress('consistencyActionWeeks', {
-                              achieved: formatLatinNumber(row.achieved, 0),
-                              expected: formatLatinNumber(row.expected, 0),
+                              achieved: row.achieved,
+                              expected: row.expected,
                             })
                           : tProgress('consistencyActionDays', {
                               achieved: formatLatinNumber(row.achieved, 0),
-                              expected: formatLatinNumber(row.expected, 0),
+                              expected: row.expected,
                             })}
                       </span>
                       <span className="num-iso font-semibold text-[var(--txt)]">
@@ -602,7 +602,7 @@ export function ProgressView() {
                       <span>
                         {tProgress('streakBestCurrentLabel')}
                         {': '}
-                        <span className="num-iso font-semibold text-[var(--txt)]">
+                        <span className="tabular-nums font-semibold text-[var(--txt)]">
                           {tProgress('streakDaysCount', {
                             count: vm.streaks.days.currentBest,
                           })}
@@ -611,7 +611,7 @@ export function ProgressView() {
                       <span>
                         {tProgress('streakBestLongestLabel')}
                         {': '}
-                        <span className="num-iso font-semibold text-[var(--txt)]">
+                        <span className="tabular-nums font-semibold text-[var(--txt)]">
                           {tProgress('streakDaysCount', {
                             count: vm.streaks.days.longestBest,
                           })}
@@ -632,7 +632,7 @@ export function ProgressView() {
                           <span>
                             {tProgress('streakCurrentLabel')}
                             {': '}
-                            <span className="num-iso font-semibold text-[var(--txt)]">
+                            <span className="tabular-nums font-semibold text-[var(--txt)]">
                               {tProgress('streakDaysCount', {
                                 count: item.current,
                               })}
@@ -641,7 +641,7 @@ export function ProgressView() {
                           <span>
                             {tProgress('streakLongestLabel')}
                             {': '}
-                            <span className="num-iso font-medium text-[var(--txt)]">
+                            <span className="tabular-nums font-medium text-[var(--txt)]">
                               {tProgress('streakDaysCount', {
                                 count: item.longest,
                               })}
@@ -675,7 +675,7 @@ export function ProgressView() {
                       <span>
                         {tProgress('streakBestCurrentLabel')}
                         {': '}
-                        <span className="num-iso font-semibold text-[var(--txt)]">
+                        <span className="tabular-nums font-semibold text-[var(--txt)]">
                           {tProgress('streakWeeksCount', {
                             count: vm.streaks.weeks.currentBest,
                           })}
@@ -684,7 +684,7 @@ export function ProgressView() {
                       <span>
                         {tProgress('streakBestLongestLabel')}
                         {': '}
-                        <span className="num-iso font-semibold text-[var(--txt)]">
+                        <span className="tabular-nums font-semibold text-[var(--txt)]">
                           {tProgress('streakWeeksCount', {
                             count: vm.streaks.weeks.longestBest,
                           })}
@@ -705,7 +705,7 @@ export function ProgressView() {
                           <span>
                             {tProgress('streakCurrentLabel')}
                             {': '}
-                            <span className="num-iso font-semibold text-[var(--txt)]">
+                            <span className="tabular-nums font-semibold text-[var(--txt)]">
                               {tProgress('streakWeeksCount', {
                                 count: item.current,
                               })}
@@ -714,7 +714,7 @@ export function ProgressView() {
                           <span>
                             {tProgress('streakLongestLabel')}
                             {': '}
-                            <span className="num-iso font-medium text-[var(--txt)]">
+                            <span className="tabular-nums font-medium text-[var(--txt)]">
                               {tProgress('streakWeeksCount', {
                                 count: item.longest,
                               })}
@@ -766,10 +766,10 @@ export function ProgressView() {
                         <div className="flex shrink-0 items-center gap-3 text-xs text-[var(--mut)]">
                           {item.elapsed > 0 ? (
                             <>
-                              <span className="num-iso">
+                              <span className="tabular-nums">
                                 {tProgress('streakCycleRatio', {
                                   achieved: formatLatinNumber(item.achieved, 0),
-                                  elapsed: formatLatinNumber(item.elapsed, 0),
+                                  elapsed: item.elapsed,
                                 })}
                               </span>
                               <span className="num-iso font-semibold text-[var(--txt)]">
@@ -879,7 +879,7 @@ export function ProgressView() {
                               aria-hidden="true"
                               className="shrink-0 text-[var(--dim)] rtl:rotate-180"
                             />
-                            <span className="num-iso font-medium text-[var(--txt)]">
+                            <span className="tabular-nums font-medium text-[var(--txt)]">
                               {formatQuantityWithUnit(
                                 goal.currentValue,
                                 goal.unit,
@@ -887,7 +887,7 @@ export function ProgressView() {
                               )}
                             </span>
                             <span className="text-[var(--dim)]">{'/'}</span>
-                            <span className="num-iso">
+                            <span className="tabular-nums">
                               {formatQuantityWithUnit(
                                 goal.totalTarget,
                                 goal.unit,

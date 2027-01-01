@@ -38,13 +38,14 @@ export interface SelectProps {
 
 interface PopoverCoords {
   top: number;
+  bottom: number;
   left: number;
   width: number;
   maxHeight: number;
   openUpward: boolean;
 }
 
-const POPOVER_MAX_HEIGHT = 260;
+const POPOVER_MAX_HEIGHT = 296;
 const POPOVER_GAP = 6;
 const VIEWPORT_MARGIN = 8;
 const FLIP_THRESHOLD = 180;
@@ -74,9 +75,12 @@ function computePopoverCoords(triggerRect: DOMRect): PopoverCoords {
   const top = openUpward
     ? triggerRect.top - POPOVER_GAP - clampedMax
     : triggerRect.bottom + POPOVER_GAP;
+  const rawBottom = vh - triggerRect.top + POPOVER_GAP;
+  const bottom = rawBottom < VIEWPORT_MARGIN ? VIEWPORT_MARGIN : rawBottom;
 
   return {
     top: top < VIEWPORT_MARGIN ? VIEWPORT_MARGIN : top,
+    bottom,
     left,
     width,
     maxHeight: clampedMax,
@@ -404,7 +408,9 @@ export function Select({
               aria-labelledby={ariaLabelledBy}
               data-testid={testId ? `${testId}-listbox` : undefined}
               style={{
-                top: coords.top,
+                ...(coords.openUpward
+                  ? { bottom: coords.bottom }
+                  : { top: coords.top }),
                 left: coords.left,
                 width: coords.width,
                 maxHeight: coords.maxHeight,

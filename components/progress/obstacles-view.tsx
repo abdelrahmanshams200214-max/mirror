@@ -116,9 +116,9 @@ export function ObstaclesView() {
                 {' · '}
               </span>
             ) : null}
-            <span className="num-iso whitespace-nowrap">{vm.fromLabel}</span>
+            <span className="tabular-nums whitespace-nowrap">{vm.fromLabel}</span>
             <span aria-hidden="true">{'–'}</span>
-            <span className="num-iso whitespace-nowrap">{vm.toLabel}</span>
+            <span className="tabular-nums whitespace-nowrap">{vm.toLabel}</span>
           </div>
         </div>
 
@@ -256,7 +256,7 @@ export function ObstaclesView() {
                   <span>
                     {tObstacles('colLastDate')}
                     {': '}
-                    <span className="num-iso text-[var(--txt)]">
+                    <span className="tabular-nums text-[var(--txt)]">
                       {row.lastDateLabel ?? '—'}
                     </span>
                   </span>
@@ -327,7 +327,7 @@ export function ObstaclesView() {
                       </span>
                     </td>
                     <td className="px-3 py-3 text-end">
-                      <span className="num-iso text-[var(--dim)]">
+                      <span className="tabular-nums text-[var(--dim)]">
                         {row.lastDateLabel ?? '—'}
                       </span>
                     </td>

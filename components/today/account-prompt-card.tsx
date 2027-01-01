@@ -37,6 +37,7 @@ export function AccountPromptCard({
           <div className="flex flex-wrap items-center gap-2.5 sm:shrink-0 sm:flex-nowrap">
             <Link
               href={`/${locale}/auth`}
+              prefetch={false}
               data-testid="account-prompt-create"
               className={buttonVariants({
                 variant: 'primary',

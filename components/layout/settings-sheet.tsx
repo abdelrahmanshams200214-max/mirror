@@ -640,6 +640,7 @@ export function SettingsSheet() {
                 </p>
                 <Link
                   href={`/${locale}/auth`}
+                  prefetch={false}
                   onClick={closeSettings}
                   data-testid="settings-open-auth"
                   className={cn(

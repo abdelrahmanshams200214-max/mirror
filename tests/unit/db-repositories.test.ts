@@ -434,7 +434,23 @@ describe('Dexie v1 schema, Outbox causal ++seq, Repositories & Dev Seed (Task 1.
     // Soft-delete templates, stages, day marks, periods -> deleted_at set, row preserved
     const tmpl = await templatesRepository.create(
       db,
-      { name: 'قالب شخصي', kind: 'action', payload: { unit: 'صفحة' } },
+      {
+        name: 'قالب شخصي',
+        kind: 'action',
+        payload: {
+          name: 'قراءة يومية',
+          measure_type: 'count',
+          unit: 'صفحة',
+          unit_key: 'u_page',
+          weekly_target: 70,
+          points_weight: 1,
+          recurrence: 'daily',
+          days_of_week: null,
+          times_per_week: null,
+          interval_days: null,
+          input_step: 5,
+        },
+      },
       { now },
     );
     const deletedTmpl = await templatesRepository.softDelete(db, tmpl.id, {

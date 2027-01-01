@@ -5,11 +5,13 @@ import { useRouter } from 'next/navigation';
 import {
   AlertTriangle,
   ArrowUpRight,
+  Bookmark,
   Calendar,
   Check,
   CheckCircle2,
   Database,
   Download,
+  FileSpreadsheet,
   Globe,
   Info,
   Languages,
@@ -18,7 +20,9 @@ import {
   Palette,
   RefreshCw,
   RotateCcw,
+  ShieldCheck,
   SlidersHorizontal,
+  Trash2,
   Upload,
   UserRound,
   WifiOff,
@@ -34,6 +38,7 @@ import { Card } from '@/components/ui/card';
 import { Select } from '@/components/ui/select';
 import { authEmailSchema } from '@/lib/auth/redirect';
 import { CURRENT_SCHEMA_VERSION, MAX_IMPORT_BYTES } from '@/lib/data/constants';
+import { exportLocalCsv } from '@/lib/data/csv-export';
 import {
   APP_VERSION,
   exportLocalBackup,
@@ -42,7 +47,14 @@ import {
   validateImportBackup,
   type ImportValidationResult,
 } from '@/lib/data/export-import';
-import { snapshotsRepository } from '@/lib/data/repositories';
+import {
+  runLocalRestoreDrill,
+  type RestoreDrillResult,
+} from '@/lib/data/restore-drill';
+import {
+  snapshotsRepository,
+  templatesRepository,
+} from '@/lib/data/repositories';
 import { getAllIanaTimezones, searchTimezones } from '@/lib/data/timezones';
 import {
   DISMISSED_CONFLICTS_META_KEY,
@@ -113,6 +125,14 @@ export function SettingsSheet() {
     boolean | null
   >(null);
   const [exportMessage, setExportMessage] = useState<string | null>(null);
+  const [csvMessage, setCsvMessage] = useState<string | null>(null);
+  const [busyDrill, setBusyDrill] = useState(false);
+  const [drillResult, setDrillResult] = useState<RestoreDrillResult | null>(
+    null,
+  );
+  const [busyDeleteTemplateId, setBusyDeleteTemplateId] = useState<
+    string | null
+  >(null);
   const [importError, setImportError] = useState<string | null>(null);
   const [importSuccess, setImportSuccess] = useState<string | null>(null);
   const [importRawText, setImportRawText] = useState<string | null>(null);
@@ -175,6 +195,7 @@ export function SettingsSheet() {
   const exportReminder =
     exportReminderOptimistic ?? profile?.export_reminder ?? true;
   const snapshots = state?.exportSnapshots ?? [];
+  const personalTemplates = state?.templates ?? [];
   const pendingOutboxCount = state?.pendingOutboxCount ?? 0;
 
   const dismissedConflictIds = parseDismissedConflictIds(
@@ -327,6 +348,54 @@ export function SettingsSheet() {
       setResetExportSnapshotId(result.snapshot.id);
     }
     await refresh();
+  }
+
+  async function handleExportCsv() {
+    setCsvMessage(null);
+    const result = await exportLocalCsv(db, { timezone: currentTimezone });
+    const blob = new Blob([result.csvText], {
+      type: 'text/csv;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = result.filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+
+    setCsvMessage(
+      tSettings('exportCsvSuccess', {
+        rows: formatLatinNumber(result.rowCount, 0),
+      }),
+    );
+  }
+
+  async function handleRunRestoreDrill() {
+    setBusyDrill(true);
+    setDrillResult(null);
+    try {
+      const result = await runLocalRestoreDrill(db, {
+        timezone: currentTimezone,
+      });
+      setDrillResult(result);
+      await refresh();
+    } finally {
+      setBusyDrill(false);
+    }
+  }
+
+  async function handleDeleteTemplate(templateId: string) {
+    setBusyDeleteTemplateId(templateId);
+    try {
+      await templatesRepository.softDelete(db, templateId, {
+        timezone: currentTimezone,
+      });
+      await refresh();
+    } finally {
+      setBusyDeleteTemplateId(null);
+    }
   }
 
   function mapValidationError(res: ImportValidationResult): string {
@@ -1203,23 +1272,107 @@ export function SettingsSheet() {
             </label>
           </Card>
 
-          {/* 5. Data & JSON Backup / Import / Reset (§8.1, ADR-16) */}
+          {/* 4.5. Personal Templates (§5.10 — strictly personal, zero public library) */}
+          <Card
+            data-testid="settings-templates-section"
+            className="space-y-3.5 p-5"
+          >
+            <SectionHeading
+              icon={Bookmark}
+              title={tSettings('templatesSection')}
+            />
+            {personalTemplates.length === 0 ? (
+              <p
+                data-testid="settings-templates-empty"
+                className="min-w-0 break-words rounded-xl bg-[var(--card2)] px-4 py-3 text-xs text-[var(--dim)]"
+              >
+                {tSettings('templatesEmpty')}
+              </p>
+            ) : (
+              <ul className="space-y-2" data-testid="settings-templates-list">
+                {personalTemplates.map((tmpl) => (
+                  <li
+                    key={tmpl.id}
+                    data-testid={`settings-template-item-${tmpl.id}`}
+                    className="flex min-w-0 items-center justify-between gap-2 rounded-xl bg-[var(--card2)] px-3.5 py-2.5"
+                  >
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                      <span className="min-w-0 break-words text-sm font-medium text-[var(--txt)]">
+                        {tmpl.name}
+                      </span>
+                      <Badge
+                        variant={tmpl.kind === 'goal' ? 'accent' : 'default'}
+                      >
+                        {tmpl.kind === 'goal'
+                          ? tSettings('templateKindGoal')
+                          : tSettings('templateKindAction')}
+                      </Badge>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={busyDeleteTemplateId === tmpl.id}
+                      onClick={() => void handleDeleteTemplate(tmpl.id)}
+                      aria-label={tSettings('templateDeleteAria', {
+                        name: tmpl.name,
+                      })}
+                      data-testid={`settings-template-delete-${tmpl.id}`}
+                      className="shrink-0 text-[var(--mut)] hover:text-[var(--amber)]"
+                    >
+                      <Trash2
+                        size={15}
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                        className="shrink-0"
+                      />
+                      <span>{tSettings('templateDeleteBtn')}</span>
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+
+          {/* 5. Data & JSON Backup / CSV / Restore Drill / Import / Reset (§8.1, ADR-16) */}
           <Card className="space-y-5 p-5">
             <SectionHeading icon={Database} title={tSettings('dataSection')} />
 
             <div className="space-y-3">
-              <Button
-                variant="primary"
-                onClick={() => void handleExportJson(false)}
-                data-testid="settings-export-btn"
-                className="w-full"
-              >
-                <Download size={17} strokeWidth={1.75} aria-hidden="true" />
-                <span>{tSettings('exportNowBtn')}</span>
-              </Button>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <Button
+                  variant="primary"
+                  onClick={() => void handleExportJson(false)}
+                  data-testid="settings-export-btn"
+                  className="w-full"
+                >
+                  <Download
+                    size={17}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                    className="shrink-0"
+                  />
+                  <span>{tSettings('exportNowBtn')}</span>
+                </Button>
+
+                <Button
+                  variant="secondary"
+                  onClick={() => void handleExportCsv()}
+                  data-testid="settings-export-csv-btn"
+                  className="w-full"
+                >
+                  <FileSpreadsheet
+                    size={17}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                    className="shrink-0"
+                  />
+                  <span>{tSettings('exportCsvBtn')}</span>
+                </Button>
+              </div>
 
               {exportMessage ? (
                 <p
+                  role="status"
                   data-testid="settings-export-status"
                   className="flex min-w-0 items-start gap-2 rounded-xl bg-[var(--acc-soft)] p-3 text-xs font-medium text-[var(--acc-text)]"
                 >
@@ -1230,6 +1383,86 @@ export function SettingsSheet() {
                     className="mt-0.5 shrink-0"
                   />
                   <span className="min-w-0 break-words">{exportMessage}</span>
+                </p>
+              ) : null}
+
+              {csvMessage ? (
+                <p
+                  role="status"
+                  data-testid="settings-export-csv-status"
+                  className="flex min-w-0 items-start gap-2 rounded-xl bg-[var(--acc-soft)] p-3 text-xs font-medium text-[var(--acc-text)]"
+                >
+                  <CheckCircle2
+                    size={15}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                    className="mt-0.5 shrink-0"
+                  />
+                  <span className="min-w-0 break-words">{csvMessage}</span>
+                </p>
+              ) : null}
+
+              <Button
+                variant="outline-accent"
+                disabled={busyDrill}
+                onClick={() => void handleRunRestoreDrill()}
+                data-testid="settings-restore-drill-btn"
+                className="w-full"
+              >
+                <ShieldCheck
+                  size={17}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                  className="shrink-0"
+                />
+                <span>
+                  {busyDrill
+                    ? tSettings('restoreDrillRunning')
+                    : tSettings('restoreDrillBtn')}
+                </span>
+              </Button>
+
+              {drillResult ? (
+                <p
+                  role="status"
+                  data-testid="settings-restore-drill-result"
+                  className={cn(
+                    'flex min-w-0 items-start gap-2 rounded-xl p-3 text-xs font-medium',
+                    drillResult.ok
+                      ? 'bg-[var(--acc-soft)] text-[var(--acc-text)]'
+                      : 'bg-[var(--amber-soft)] text-[var(--amber)]',
+                  )}
+                >
+                  {drillResult.ok ? (
+                    <CheckCircle2
+                      size={15}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                      className="mt-0.5 shrink-0"
+                    />
+                  ) : (
+                    <AlertTriangle
+                      size={15}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                      className="mt-0.5 shrink-0"
+                    />
+                  )}
+                  <span className="min-w-0 break-words tabular-nums">
+                    {drillResult.ok
+                      ? tSettings('restoreDrillPassed', {
+                          rows: formatLatinNumber(
+                            drillResult.totalRowsChecked,
+                            0,
+                          ),
+                        })
+                      : tSettings('restoreDrillMismatch', {
+                          diffs: formatLatinNumber(
+                            drillResult.tableDiffs.length,
+                            0,
+                          ),
+                        })}
+                  </span>
                 </p>
               ) : null}
 
@@ -1251,24 +1484,64 @@ export function SettingsSheet() {
                   <p className="text-xs font-medium text-[var(--mut)]">
                     {tSettings('snapshotsHistoryTitle')}
                   </p>
-                  <ul className="mt-2.5 space-y-2 text-xs text-[var(--dim)]">
+                  <ul className="mt-2.5 space-y-2.5 text-xs text-[var(--dim)]">
                     {snapshots.slice(0, 5).map((snap) => (
                       <li
                         key={snap.id}
-                        className="flex flex-wrap items-center justify-between gap-2"
+                        className="flex flex-col gap-1.5"
                       >
-                        <span className="tabular-nums text-[var(--txt)]">
-                          {formatLocalDateTime(
-                            snap.created_at,
-                            locale,
-                            currentTimezone,
-                          )}
-                        </span>
-                        <span className="num-iso">
-                          {snap.byte_size !== null
-                            ? formatByteSize(snap.byte_size)
-                            : ''}
-                        </span>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="tabular-nums text-[var(--txt)]">
+                            {formatLocalDateTime(
+                              snap.created_at,
+                              locale,
+                              currentTimezone,
+                            )}
+                          </span>
+                          <span className="num-iso">
+                            {snap.byte_size !== null
+                              ? formatByteSize(snap.byte_size)
+                              : ''}
+                          </span>
+                        </div>
+                        {snap.restore_tested_at !== null &&
+                        snap.restore_ok !== null ? (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge
+                              variant={snap.restore_ok ? 'accent' : 'amber'}
+                            >
+                              {snap.restore_ok ? (
+                                <Check
+                                  size={12}
+                                  strokeWidth={2}
+                                  aria-hidden="true"
+                                  className="shrink-0"
+                                />
+                              ) : (
+                                <AlertTriangle
+                                  size={12}
+                                  strokeWidth={1.75}
+                                  aria-hidden="true"
+                                  className="shrink-0"
+                                />
+                              )}
+                              <span>
+                                {snap.restore_ok
+                                  ? tSettings('restoreBadgeOk')
+                                  : tSettings('restoreBadgeMismatch')}
+                              </span>
+                            </Badge>
+                            <span className="tabular-nums text-[var(--dim)]">
+                              {tSettings('restoreTestedAt', {
+                                date: formatLocalDateTime(
+                                  snap.restore_tested_at,
+                                  locale,
+                                  currentTimezone,
+                                ),
+                              })}
+                            </span>
+                          </div>
+                        ) : null}
                       </li>
                     ))}
                   </ul>

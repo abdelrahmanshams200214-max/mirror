@@ -126,7 +126,9 @@
   "notices": {
     "firstLogBanner": "First entry recorded. Your data copy is stored here, and you can export it anytime from Settings.",
     "autoResumedTitle": "Paused goals whose pause window ended are active again:",
-    "exportReminderBanner": "A week has passed without exporting a backup. You can download one from Settings."
+    "exportReminderBanner": "A week has passed without exporting a backup. You can download one from Settings.",
+    "exportNowBtn": "Export now",
+    "snoozeWeekBtn": "Snooze 1 week"
   },
   "onboarding": {
     "stepLabel": "Step {current} of {total}",
@@ -415,6 +417,10 @@
       "lockedOptionArchiveCopy": "Archive this goal and create a new goal copying its actions without logs",
       "lockedOptionCreateAlongside": "Create a new goal alongside it",
       "lockedOptionStay": "Cancel and keep current measure",
+      "fromTemplateLabel": "From template",
+      "fromTemplatePlaceholder": "Choose a personal template",
+      "saveAsTemplateBtn": "Save as template",
+      "templateSavedNotice": "Saved \"{name}\" to your personal templates.",
       "submitCreate": "Create goal",
       "submitSave": "Save changes"
     }
@@ -513,6 +519,10 @@
       "weightLabel": "Points weight (0 to 100 allowed)",
       "weightZeroHint": "Weight 0 counts toward the goal ratio only and adds 0 weekly points.",
       "inputStepLabel": "Quick increment step",
+      "fromTemplateLabel": "From template",
+      "fromTemplatePlaceholder": "Choose a personal template",
+      "saveAsTemplateBtn": "Save as template",
+      "templateSavedNotice": "Saved \"{name}\" to your personal templates.",
       "submitCreate": "Create action",
       "submitSave": "Save changes"
     }
@@ -542,10 +552,25 @@
     "exportReminderLabel": "Weekly in-app backup reminder",
     "dataSection": "Data & backup",
     "exportNowBtn": "Export JSON backup now",
+    "exportCsvBtn": "Export CSV",
+    "exportCsvSuccess": "CSV exported successfully ({rows} rows).",
     "exportSuccess": "Backup exported · SHA-256: {hash}",
+    "restoreDrillBtn": "Test restore now",
+    "restoreDrillRunning": "Running restore drill...",
+    "restoreDrillPassed": "Restore drill matched · SHA-256 verified · {rows} rows checked.",
+    "restoreDrillMismatch": "Restore drill found differences in {diffs} table(s). Your local records were not touched.",
+    "restoreBadgeOk": "Restore verified",
+    "restoreBadgeMismatch": "Restore mismatch",
+    "restoreTestedAt": "Tested: {date}",
     "lastExportLabel": "Last backup:",
     "noExportYet": "No backup created yet.",
     "snapshotsHistoryTitle": "Backup history",
+    "templatesSection": "Personal templates",
+    "templatesEmpty": "No personal templates saved yet. You can save one from a goal or action form.",
+    "templateKindGoal": "Goal",
+    "templateKindAction": "Action",
+    "templateDeleteBtn": "Delete",
+    "templateDeleteAria": "Delete template {name}",
     "importTitle": "Import from JSON file",
     "importChooseFile": "Choose JSON backup file",
     "importPreviewTitle": "Backup preview before import",

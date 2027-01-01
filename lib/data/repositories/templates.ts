@@ -1,3 +1,7 @@
+import {
+  actionTemplatePayloadSchema,
+  goalTemplatePayloadSchema,
+} from '@/lib/data/template-helpers';
 import type { CreateTemplateInput, RepoWriteOptions } from '@/lib/data/types';
 import { createTemplateSchema } from '@/lib/data/validators';
 import type { MirrorDatabase } from '@/lib/db/schema';
@@ -18,6 +22,10 @@ export const templatesRepository = {
     opts?: RepoWriteOptions,
   ): Promise<TemplateRow> {
     const parsed = createTemplateSchema.parse(input);
+    const validatedPayload =
+      parsed.kind === 'goal'
+        ? goalTemplatePayloadSchema.parse(parsed.payload)
+        : actionTemplatePayloadSchema.parse(parsed.payload);
     const nowIso = resolveNowIso(opts);
     const userId = await resolveActiveUserId(db, opts);
 
@@ -26,7 +34,7 @@ export const templatesRepository = {
       user_id: userId,
       name: parsed.name,
       kind: parsed.kind,
-      payload: parsed.payload as Json,
+      payload: validatedPayload as unknown as Json,
       created_at: nowIso,
       updated_at: nowIso,
       deleted_at: null,
@@ -43,7 +51,13 @@ export const templatesRepository = {
   ): Promise<TemplateRow[]> {
     const uid = userId ?? (await getActiveUserId(db));
     const rows = await db.templates.where('user_id').equals(uid).toArray();
-    return rows.filter((t) => t.deleted_at === null);
+    return rows
+      .filter((t) => t.deleted_at === null)
+      .sort((a, b) =>
+        b.created_at !== a.created_at
+          ? b.created_at.localeCompare(a.created_at)
+          : b.id.localeCompare(a.id),
+      );
   },
 
   async softDelete(

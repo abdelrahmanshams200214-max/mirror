@@ -13,13 +13,12 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMirrorData } from '@/components/providers/mirror-data-provider';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
-import { shouldShowWeeklyExportReminder } from '@/lib/data/view-models';
 import { cn } from '@/lib/utils';
 import { ActiveTimerBar } from '@/components/today/active-timer-bar';
 import { TimerReviewDialog } from '@/components/today/timer-review-dialog';
@@ -73,7 +72,6 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const {
     locale,
-    state,
     isOffline,
     openSettings,
     autoResumedGoalNames,
@@ -82,13 +80,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     dismissFirstLogNotice,
     switchLocale,
   } = useMirrorData();
-
-  const [dismissedExportReminder, setDismissedExportReminder] = useState(false);
-
-  const showExportReminder =
-    !dismissedExportReminder &&
-    Boolean(state) &&
-    shouldShowWeeklyExportReminder(state?.profile ?? null, state!.ctx);
 
   const nextLocale = locale === 'ar' ? 'en' : 'ar';
 
@@ -269,30 +260,6 @@ export function AppShell({ children }: { children: ReactNode }) {
                   onClick={() => void dismissFirstLogNotice()}
                 >
                   <X size={18} strokeWidth={1.75} aria-hidden="true" />
-                </Button>
-              </div>
-            </div>
-          ) : null}
-
-          {showExportReminder ? (
-            <div
-              role="status"
-              data-testid="export-reminder-banner"
-              className="card-surface mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm"
-            >
-              <p className="min-w-0 flex-1 break-words text-[var(--mut)]">
-                {tNotices('exportReminderBanner')}
-              </p>
-              <div className="flex flex-wrap items-center gap-2">
-                <Button variant="outline-accent" size="sm" onClick={openSettings}>
-                  {tCommon('openSettings')}
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setDismissedExportReminder(true)}
-                >
-                  {tCommon('dismiss')}
                 </Button>
               </div>
             </div>

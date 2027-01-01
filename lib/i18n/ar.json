@@ -126,7 +126,9 @@
   "notices": {
     "firstLogBanner": "أول تسجيل تم. نسخة بياناتك محفوظة هنا، ويمكنك تنزيلها من الإعدادات.",
     "autoResumedTitle": "عادت أهداف انتهت مدة إيقافها إلى النشطة:",
-    "exportReminderBanner": "مضى أسبوع دون تنزيل نسخة احتياطية من بياناتك. يمكنك تنزيلها من الإعدادات."
+    "exportReminderBanner": "مضى أسبوع دون تنزيل نسخة احتياطية من بياناتك. يمكنك تنزيلها من الإعدادات.",
+    "exportNowBtn": "تصدير الآن",
+    "snoozeWeekBtn": "تأجيل أسبوعًا"
   },
   "onboarding": {
     "stepLabel": "الخطوة {current} من {total}",
@@ -415,6 +417,10 @@
       "lockedOptionArchiveCopy": "أرشفة هذا الهدف وإنشاء هدف جديد مع نسخ أفعاله بلا سجلات",
       "lockedOptionCreateAlongside": "إنشاء هدف جديد بجانبه",
       "lockedOptionStay": "إلغاء والبقاء على القياس الحالي",
+      "fromTemplateLabel": "من قالب",
+      "fromTemplatePlaceholder": "اختر قالبًا شخصيًا",
+      "saveAsTemplateBtn": "احفظ كقالب",
+      "templateSavedNotice": "تم حفظ القالب «{name}» في قوالبك الشخصية.",
       "submitCreate": "إنشاء الهدف",
       "submitSave": "حفظ التعديلات"
     }
@@ -513,6 +519,10 @@
       "weightLabel": "وزن النقاط (0 مسموح حتى 100)",
       "weightZeroHint": "الوزن 0 يحتسب نسبة الهدف فقط ولا يدخل نقاط الأسبوع.",
       "inputStepLabel": "خطوة الزيادة السريعة",
+      "fromTemplateLabel": "من قالب",
+      "fromTemplatePlaceholder": "اختر قالبًا شخصيًا",
+      "saveAsTemplateBtn": "احفظ كقالب",
+      "templateSavedNotice": "تم حفظ القالب «{name}» في قوالبك الشخصية.",
       "submitCreate": "إنشاء الفعل",
       "submitSave": "حفظ التعديلات"
     }
@@ -542,10 +552,25 @@
     "exportReminderLabel": "تذكير التصدير الأسبوعي داخل الشاشة فقط",
     "dataSection": "البيانات والنسخ الاحتياطي",
     "exportNowBtn": "تصدير نسخة JSON الآن",
+    "exportCsvBtn": "تصدير CSV",
+    "exportCsvSuccess": "تم تنزيل ملف CSV بنجاح ({rows} صفًا).",
     "exportSuccess": "تم تنزيل النسخة الاحتياطية بنجاح · SHA-256: {hash}",
+    "restoreDrillBtn": "اختبر الاستعادة الآن",
+    "restoreDrillRunning": "جارٍ اختبار الاستعادة...",
+    "restoreDrillPassed": "تطابق كامل في الاستعادة التجريبية · SHA-256 متطابق · تم فحص {rows} صفًا.",
+    "restoreDrillMismatch": "تم رصد اختلاف في الاستعادة التجريبية ({diffs} جداول مختلفة). لم تُمس بياناتك المحلية.",
+    "restoreBadgeOk": "استعادة متطابقة",
+    "restoreBadgeMismatch": "اختلاف استعادة",
+    "restoreTestedAt": "اختُبرت: {date}",
     "lastExportLabel": "آخر نسخة احتياطية:",
     "noExportYet": "لم تُنشأ نسخة احتياطية بعد.",
     "snapshotsHistoryTitle": "سجل النسخ الاحتياطية",
+    "templatesSection": "القوالب الشخصية",
+    "templatesEmpty": "لا توجد قوالب شخصية محفوظة بعد. يمكنك حفظ قالب من نموذج الهدف أو الفعل.",
+    "templateKindGoal": "هدف",
+    "templateKindAction": "فعل",
+    "templateDeleteBtn": "حذف",
+    "templateDeleteAria": "حذف القالب {name}",
     "importTitle": "استيراد من ملف JSON",
     "importChooseFile": "اختيار ملف نسخة JSON",
     "importPreviewTitle": "معاينة ملف النسخة قبل الاستيراد",

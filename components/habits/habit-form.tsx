@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ExternalLink, Link2 } from 'lucide-react';
+import { BookmarkPlus, CheckCircle2, ExternalLink, Link2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMirrorData } from '@/components/providers/mirror-data-provider';
@@ -15,8 +15,15 @@ import { deriveUnitKey } from '@/lib/calc/units';
 import { DEFAULT_UNIT } from '@/lib/data/constants';
 import {
   actionsRepository,
+  templatesRepository,
   type AppLocalState,
 } from '@/lib/data/repositories';
+import {
+  applyActionTemplatePayload,
+  buildActionTemplatePayload,
+  parseActionTemplatePayloadSafe,
+  type ActionTemplatePayload,
+} from '@/lib/data/template-helpers';
 import { parseLocalizedNumber } from '@/lib/data/validators';
 import {
   convertCanonicalToUserDisplay,
@@ -26,6 +33,7 @@ import {
 import { formatLatinNumber } from '@/lib/i18n/format';
 import type {
   ActionRow,
+  Json,
   MeasureType,
   RecurrenceType,
 } from '@/lib/supabase/types';
@@ -182,8 +190,166 @@ function HabitFormInner({
         )
       : '1',
   );
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>('');
+  const [templateSavedName, setTemplateSavedName] = useState<string | null>(
+    null,
+  );
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const actionTemplates = useMemo(() => {
+    const out: Array<{
+      id: string;
+      name: string;
+      payload: ActionTemplatePayload;
+    }> = [];
+    for (const tmpl of state.templates) {
+      if (tmpl.kind !== 'action') continue;
+      const parsed = parseActionTemplatePayloadSafe(tmpl.payload);
+      if (parsed) {
+        out.push({ id: tmpl.id, name: tmpl.name, payload: parsed });
+      }
+    }
+    return out;
+  }, [state.templates]);
+
+  function handleSelectTemplate(templateId: string) {
+    setSelectedTemplateId(templateId);
+    setTemplateSavedName(null);
+    setFormError(null);
+    if (!templateId) return;
+    const found = actionTemplates.find((t) => t.id === templateId);
+    if (!found) return;
+    const applied = applyActionTemplatePayload(found.payload, state.ctx.today);
+    setName(applied.name);
+    setGoalId('');
+    setMeasureType(applied.measure_type);
+    setUnit(applied.unit);
+    setRecurrence(applied.recurrence);
+    setDaysOfWeek(applied.days_of_week);
+    if (applied.times_per_week !== null) {
+      setTimesPerWeek(String(applied.times_per_week));
+    }
+    if (applied.interval_days !== null) {
+      setIntervalDays(String(applied.interval_days));
+    }
+    setIntervalAnchor(applied.interval_anchor || state.ctx.today);
+    setWeeklyTarget(formatLatinNumber(applied.weekly_target, 4));
+    setPointsWeight(formatLatinNumber(applied.points_weight, 2));
+    setInputStep(formatLatinNumber(applied.input_step, 4));
+  }
+
+  async function handleSaveAsTemplate() {
+    setFormError(null);
+    setTemplateSavedName(null);
+
+    const trimmedName = name.trim();
+    if (!trimmedName) {
+      setFormError(tVal('required'));
+      return;
+    }
+
+    const effectiveMeasureType: MeasureType =
+      isMeasureLocked && existingAction
+        ? existingAction.measure_type
+        : measureType;
+    const effectiveUnit =
+      isMeasureLocked && existingAction
+        ? existingAction.unit
+        : unit.trim() || (locale === 'ar' ? DEFAULT_UNIT : 'time');
+    if (effectiveUnit.length > 24) {
+      setFormError(tVal('unitLength'));
+      return;
+    }
+
+    const unitKey = deriveUnitKey(effectiveUnit);
+
+    const weeklyCanon = parseUserQuantityToCanonical(
+      weeklyTarget,
+      effectiveMeasureType,
+      unitKey,
+      effectiveUnit,
+    );
+    if (weeklyCanon === null || weeklyCanon <= 0) {
+      setFormError(tVal('positiveNumber'));
+      return;
+    }
+
+    const weightNum = parseLocalizedNumber(pointsWeight);
+    if (Number.isNaN(weightNum) || weightNum < 0 || weightNum > 100) {
+      setFormError(tVal('weightRange'));
+      return;
+    }
+
+    const stepCanon = parseUserQuantityToCanonical(
+      inputStep,
+      effectiveMeasureType,
+      unitKey,
+      effectiveUnit,
+    );
+    if (stepCanon === null || stepCanon <= 0) {
+      setFormError(tVal('positiveNumber'));
+      return;
+    }
+
+    if (recurrence === 'specific_days' && daysOfWeek.length === 0) {
+      setFormError(tVal('selectAtLeastOneDay'));
+      return;
+    }
+
+    const parsedTimes = parseLocalizedInteger(timesPerWeek);
+    if (
+      recurrence === 'weekly_count' &&
+      (parsedTimes === null || parsedTimes < 1 || parsedTimes > 7)
+    ) {
+      setFormError(tVal('timesPerWeekRange'));
+      return;
+    }
+
+    const parsedInterval = parseLocalizedInteger(intervalDays);
+    if (
+      recurrence === 'interval_days' &&
+      (parsedInterval === null ||
+        parsedInterval < 2 ||
+        parsedInterval > 365)
+    ) {
+      setFormError(tVal('intervalDaysRange'));
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const payload = buildActionTemplatePayload({
+        name: trimmedName,
+        measure_type: effectiveMeasureType,
+        unit: effectiveUnit,
+        unit_key: unitKey,
+        weekly_target: weeklyCanon,
+        points_weight: weightNum,
+        recurrence,
+        days_of_week: recurrence === 'specific_days' ? daysOfWeek : null,
+        times_per_week: recurrence === 'weekly_count' ? parsedTimes : null,
+        interval_days: recurrence === 'interval_days' ? parsedInterval : null,
+        input_step: stepCanon,
+      });
+      const savedName = trimmedName.slice(0, 80);
+      await templatesRepository.create(
+        db,
+        {
+          name: savedName,
+          kind: 'action',
+          payload: payload as unknown as Json,
+        },
+        { timezone: state.ctx.timezone },
+      );
+      await refresh();
+      setTemplateSavedName(savedName);
+    } catch {
+      setFormError(tVal('genericError'));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   const selectedGoal =
     activeGoals.find((g) => g.id === goalId) ??
@@ -377,6 +543,28 @@ function HabitFormInner({
       >
         {/* Basic Info & Optional Goal Link */}
         <Card className="space-y-4 p-5 sm:p-6">
+          {mode === 'create' && actionTemplates.length > 0 ? (
+            <div className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
+              <label htmlFor="habit-form-template">
+                {tForm('fromTemplateLabel')}
+              </label>
+              <Select
+                id="habit-form-template"
+                value={selectedTemplateId}
+                onValueChange={handleSelectTemplate}
+                testId="habit-form-template"
+                ariaLabel={tForm('fromTemplateLabel')}
+                options={[
+                  { value: '', label: tForm('fromTemplatePlaceholder') },
+                  ...actionTemplates.map((tmpl) => ({
+                    value: tmpl.id,
+                    label: tmpl.name,
+                  })),
+                ]}
+              />
+            </div>
+          ) : null}
+
           <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
             <span>{tForm('nameLabel')}</span>
             <input
@@ -621,6 +809,24 @@ function HabitFormInner({
           </p>
         </Card>
 
+        {templateSavedName ? (
+          <p
+            role="status"
+            data-testid="habit-template-saved-notice"
+            className="flex min-w-0 items-center gap-2 rounded-xl border border-[var(--acc)]/30 bg-[var(--acc-soft)] p-3.5 text-xs font-medium text-[var(--acc-text)]"
+          >
+            <CheckCircle2
+              size={16}
+              strokeWidth={1.75}
+              aria-hidden="true"
+              className="shrink-0"
+            />
+            <span className="min-w-0 break-words">
+              {tForm('templateSavedNotice', { name: templateSavedName })}
+            </span>
+          </p>
+        ) : null}
+
         {formError ? (
           <p
             role="alert"
@@ -631,7 +837,22 @@ function HabitFormInner({
           </p>
         ) : null}
 
-        <div className="flex flex-wrap justify-end gap-3">
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          <Button
+            variant="secondary"
+            size="lg"
+            disabled={busy}
+            onClick={() => void handleSaveAsTemplate()}
+            data-testid="habit-save-template-btn"
+          >
+            <BookmarkPlus
+              size={17}
+              strokeWidth={1.75}
+              aria-hidden="true"
+              className="shrink-0"
+            />
+            <span>{tForm('saveAsTemplateBtn')}</span>
+          </Button>
           <Button
             type="submit"
             variant="primary"

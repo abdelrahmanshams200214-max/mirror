@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Download,
   Moon,
   RotateCcw,
 } from 'lucide-react';
@@ -25,7 +26,11 @@ import {
   subscribeAccountPromptSession,
   writeAccountPromptSessionDismissed,
 } from '@/lib/auth/account-prompt';
-import { isIsoDate, type ISODate } from '@/lib/calc/date';
+import { addDays, isIsoDate, type ISODate } from '@/lib/calc/date';
+import {
+  EXPORT_REMINDER_SNOOZE_META_KEY,
+  shouldShowExportReminder,
+} from '@/lib/data/export-reminder';
 import {
   actionAdjustmentsRepository,
   dayMarksRepository,
@@ -60,6 +65,7 @@ export function TodayView() {
   const tToday = useTranslations('today');
   const tReasons = useTranslations('reasons');
   const tUndo = useTranslations('undo');
+  const tNotices = useTranslations('notices');
 
   const {
     db,
@@ -68,6 +74,7 @@ export function TodayView() {
     loading,
     error,
     auth,
+    openSettings,
     refresh,
     showUndo,
     notifyFirstLogRecorded,
@@ -597,6 +604,22 @@ export function TodayView() {
     await refresh();
   }
 
+  const exportReminderSnoozeUntil =
+    state.meta[EXPORT_REMINDER_SNOOZE_META_KEY] ?? null;
+  const showExportReminder = shouldShowExportReminder(
+    state,
+    exportReminderSnoozeUntil,
+  );
+
+  async function handleSnoozeExportReminder() {
+    await snapshotsRepository.setMeta(
+      db,
+      EXPORT_REMINDER_SNOOZE_META_KEY,
+      addDays(state!.ctx.today, 7),
+    );
+    await refresh();
+  }
+
   const summarySlots = [
     vm.streaks.days !== null,
     vm.streaks.weeks !== null,
@@ -974,6 +997,44 @@ export function TodayView() {
         onClear={handleClearNegativeOccurrence}
         onSaveContext={handleSaveNegativeContext}
       />
+
+      {showExportReminder ? (
+        <div
+          role="status"
+          data-testid="today-export-reminder-banner"
+          className="card-surface flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--line-strong)] px-4 py-3 text-sm"
+        >
+          <div className="flex min-w-0 flex-1 items-start gap-2.5">
+            <Download
+              size={17}
+              strokeWidth={1.75}
+              aria-hidden="true"
+              className="mt-0.5 shrink-0 text-[var(--acc-text)]"
+            />
+            <p className="min-w-0 break-words text-[var(--mut)]">
+              {tNotices('exportReminderBanner')}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline-accent"
+              size="sm"
+              onClick={openSettings}
+              data-testid="today-export-reminder-export-btn"
+            >
+              {tNotices('exportNowBtn')}
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void handleSnoozeExportReminder()}
+              data-testid="today-export-reminder-snooze-btn"
+            >
+              {tNotices('snoozeWeekBtn')}
+            </Button>
+          </div>
+        </div>
+      ) : null}
 
       {showAccountCard ? (
         <AccountPromptCard

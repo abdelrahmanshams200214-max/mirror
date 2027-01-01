@@ -9,6 +9,7 @@ import type {
   GoalLinkRow,
   ProfileRow,
   SyncConflictRow,
+  TemplateRow,
   TimerSessionRow,
 } from '@/lib/supabase/types';
 import { getActiveUserId } from './base';
@@ -35,6 +36,7 @@ export interface AppLocalState {
   actionAdjustments: readonly ActionAdjustmentRow[];
   goalLinks: readonly GoalLinkRow[];
   goalCompletions: readonly GoalCompletionRow[];
+  templates: readonly TemplateRow[];
   timerSessions: readonly TimerSessionRow[];
   exportSnapshots: readonly ExportSnapshotRow[];
   syncConflicts: readonly SyncConflictRow[];
@@ -69,6 +71,7 @@ export async function loadAppState(
     actionAdjustments,
     goalLinks,
     goalCompletions,
+    templates,
     timerSessions,
     exportSnapshots,
     syncConflicts,
@@ -94,6 +97,7 @@ export async function loadAppState(
     db.action_adjustments.where('user_id').equals(userId).toArray(),
     db.goal_links.where('user_id').equals(userId).toArray(),
     db.goal_completions.where('user_id').equals(userId).toArray(),
+    db.templates.where('user_id').equals(userId).toArray(),
     db.timer_sessions.where('user_id').equals(userId).toArray(),
     db.export_snapshots.where('user_id').equals(userId).toArray(),
     db.sync_conflicts.where('user_id').equals(userId).toArray(),
@@ -143,6 +147,13 @@ export async function loadAppState(
       .filter((l) => l.deleted_at === null)
       .sort((a, b) => a.position - b.position),
     goalCompletions: goalCompletions.filter((c) => c.deleted_at === null),
+    templates: templates
+      .filter((t) => t.deleted_at === null)
+      .sort((a, b) =>
+        b.created_at !== a.created_at
+          ? b.created_at.localeCompare(a.created_at)
+          : b.id.localeCompare(a.id),
+      ),
     timerSessions: timerSessions.sort((a, b) =>
       a.started_at !== b.started_at
         ? a.started_at.localeCompare(b.started_at)

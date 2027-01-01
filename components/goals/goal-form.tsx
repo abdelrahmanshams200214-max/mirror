@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Lock, Plus, Star, X } from 'lucide-react';
+import { BookmarkPlus, CheckCircle2, Lock, Plus, Star, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMirrorData } from '@/components/providers/mirror-data-provider';
@@ -15,14 +15,21 @@ import { DEFAULT_UNIT } from '@/lib/data/constants';
 import {
   goalsRepository,
   stageItemsRepository,
+  templatesRepository,
   type AppLocalState,
 } from '@/lib/data/repositories';
+import {
+  applyGoalTemplatePayload,
+  buildGoalTemplatePayload,
+  parseGoalTemplatePayloadSafe,
+  type GoalTemplatePayload,
+} from '@/lib/data/template-helpers';
 import {
   convertCanonicalToUserDisplay,
   parseUserQuantityToCanonical,
 } from '@/lib/data/view-models';
 import { formatLatinNumber } from '@/lib/i18n/format';
-import type { GoalRow, MeasureType } from '@/lib/supabase/types';
+import type { GoalRow, Json, MeasureType } from '@/lib/supabase/types';
 import { cn } from '@/lib/utils';
 
 const INPUT_CLS =
@@ -164,13 +171,131 @@ function GoalFormInner({
   const [isFavorite, setIsFavorite] = useState<boolean>(
     () => existingGoal?.is_favorite ?? false,
   );
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>('');
+  const [templateSavedName, setTemplateSavedName] = useState<string | null>(
+    null,
+  );
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const goalTemplates = useMemo(() => {
+    const out: Array<{ id: string; name: string; payload: GoalTemplatePayload }> =
+      [];
+    for (const tmpl of state.templates) {
+      if (tmpl.kind !== 'goal') continue;
+      const parsed = parseGoalTemplatePayloadSafe(tmpl.payload);
+      if (parsed) {
+        out.push({ id: tmpl.id, name: tmpl.name, payload: parsed });
+      }
+    }
+    return out;
+  }, [state.templates]);
 
   const periods = state.ctx.periods
     .filter((p) => p.deleted_at === null && !p.is_archived)
     .sort((a, b) => a.starts_on.localeCompare(b.starts_on));
   const timezone = state.ctx.timezone;
+
+  function handleSelectTemplate(templateId: string) {
+    setSelectedTemplateId(templateId);
+    setTemplateSavedName(null);
+    setFormError(null);
+    if (!templateId) return;
+    const found = goalTemplates.find((t) => t.id === templateId);
+    if (!found) return;
+    const applied = applyGoalTemplatePayload(found.payload, state.ctx.today);
+    setName(applied.name);
+    setMeasureType(applied.measure_type);
+    setUnit(applied.unit);
+    setTotalTarget(
+      applied.measure_type === 'stages'
+        ? ''
+        : formatLatinNumber(applied.total_target, 4),
+    );
+    setDeadline(applied.deadline);
+  }
+
+  async function handleSaveAsTemplate() {
+    setFormError(null);
+    setTemplateSavedName(null);
+
+    const trimmedName = name.trim();
+    if (!trimmedName) {
+      setFormError(tVal('required'));
+      return;
+    }
+
+    const effectiveMeasureType: MeasureType =
+      isMeasureLocked && existingGoal ? existingGoal.measure_type : measureType;
+    const effectiveUnit =
+      isMeasureLocked && existingGoal
+        ? existingGoal.unit
+        : unit.trim() ||
+          (effectiveMeasureType === 'stages'
+            ? tMeasure('unitSuggestions.stage')
+            : locale === 'ar'
+              ? DEFAULT_UNIT
+              : 'time');
+
+    if (effectiveUnit.length > 24) {
+      setFormError(tVal('unitLength'));
+      return;
+    }
+
+    const unitKey = deriveUnitKey(effectiveUnit);
+    const cleanStages = initialStages.map((s) => s.trim()).filter(Boolean);
+
+    let canonicalTarget = 0;
+    if (effectiveMeasureType === 'stages') {
+      canonicalTarget =
+        mode === 'create'
+          ? cleanStages.length
+          : (existingGoal?.total_target ?? 0);
+    } else {
+      const parsedCanon = parseUserQuantityToCanonical(
+        totalTarget,
+        effectiveMeasureType,
+        unitKey,
+        effectiveUnit,
+      );
+      if (parsedCanon === null || parsedCanon <= 0) {
+        setFormError(tVal('positiveNumber'));
+        return;
+      }
+      canonicalTarget = parsedCanon;
+    }
+
+    setBusy(true);
+    try {
+      const payload = buildGoalTemplatePayload(
+        {
+          name: trimmedName,
+          measure_type: effectiveMeasureType,
+          unit: effectiveUnit,
+          unit_key: unitKey,
+          total_target: canonicalTarget,
+          deadline: deadline || null,
+        },
+        state.ctx.today,
+      );
+      const savedName = trimmedName.slice(0, 80);
+      await templatesRepository.create(
+        db,
+        {
+          name: savedName,
+          kind: 'goal',
+          payload: payload as unknown as Json,
+        },
+        { timezone },
+      );
+      await refresh();
+      setTemplateSavedName(savedName);
+    } catch {
+      setFormError(tVal('genericError'));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function handleArchiveAndCopyNew() {
     if (!existingGoal) return;
@@ -358,6 +483,28 @@ function GoalFormInner({
           <h2 className="text-sm font-semibold text-[var(--txt)]">
             {tForm('part1Title')}
           </h2>
+
+          {mode === 'create' && goalTemplates.length > 0 ? (
+            <div className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
+              <label htmlFor="goal-form-template">
+                {tForm('fromTemplateLabel')}
+              </label>
+              <Select
+                id="goal-form-template"
+                value={selectedTemplateId}
+                onValueChange={handleSelectTemplate}
+                testId="goal-form-template"
+                ariaLabel={tForm('fromTemplateLabel')}
+                options={[
+                  { value: '', label: tForm('fromTemplatePlaceholder') },
+                  ...goalTemplates.map((tmpl) => ({
+                    value: tmpl.id,
+                    label: tmpl.name,
+                  })),
+                ]}
+              />
+            </div>
+          ) : null}
 
           <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
             <span>{tForm('nameLabel')}</span>
@@ -702,6 +849,24 @@ function GoalFormInner({
           </label>
         </Card>
 
+        {templateSavedName ? (
+          <p
+            role="status"
+            data-testid="goal-template-saved-notice"
+            className="flex min-w-0 items-center gap-2 rounded-xl border border-[var(--acc)]/30 bg-[var(--acc-soft)] p-3.5 text-xs font-medium text-[var(--acc-text)]"
+          >
+            <CheckCircle2
+              size={16}
+              strokeWidth={1.75}
+              aria-hidden="true"
+              className="shrink-0"
+            />
+            <span className="min-w-0 break-words">
+              {tForm('templateSavedNotice', { name: templateSavedName })}
+            </span>
+          </p>
+        ) : null}
+
         {formError ? (
           <p
             role="alert"
@@ -712,7 +877,22 @@ function GoalFormInner({
           </p>
         ) : null}
 
-        <div className="flex flex-wrap justify-end gap-3">
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          <Button
+            variant="secondary"
+            size="lg"
+            disabled={busy}
+            onClick={() => void handleSaveAsTemplate()}
+            data-testid="goal-save-template-btn"
+          >
+            <BookmarkPlus
+              size={17}
+              strokeWidth={1.75}
+              aria-hidden="true"
+              className="shrink-0"
+            />
+            <span>{tForm('saveAsTemplateBtn')}</span>
+          </Button>
           <Button
             type="submit"
             variant="primary"

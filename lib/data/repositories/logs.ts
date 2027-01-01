@@ -168,6 +168,45 @@ export const logsRepository = {
     return updated;
   },
 
+  /**
+   * Restores a voided log entry (used by the 10-second Undo bar when undoing a void action).
+   */
+  async restoreVoidedLog(
+    db: MirrorDatabase,
+    logId: string,
+    opts?: RepoWriteOptions,
+  ): Promise<LogRow | null> {
+    const nowIso = resolveNowIso(opts);
+    const clientMutationId = opts?.clientMutationId ?? generateUuid();
+    let updated: LogRow | null = null;
+
+    await db.transaction('rw', [db.logs, db.outbox], async () => {
+      const existing = await db.logs.get(logId);
+      if (!existing) return;
+
+      updated = {
+        ...existing,
+        voided: false,
+        voided_at: null,
+        updated_at: nowIso,
+      };
+      await db.logs.put(updated);
+
+      if (!opts?.skipOutbox) {
+        await enqueueOutboxMutation(db, {
+          clientMutationId,
+          table: 'logs',
+          rowId: logId,
+          op: 'upsert',
+          payload: updated as unknown as Record<string, unknown>,
+          nowIso,
+        });
+      }
+    });
+
+    return updated;
+  },
+
   async softDelete(
     db: MirrorDatabase,
     logId: string,

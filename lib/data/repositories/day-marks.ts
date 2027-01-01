@@ -1,3 +1,4 @@
+import type { ISODate } from '@/lib/calc/date';
 import type {
   CreateActionExceptionInput,
   RepoWriteOptions,
@@ -18,6 +19,19 @@ import {
 } from './base';
 
 export const dayMarksRepository = {
+  async getMarkByDate(
+    db: MirrorDatabase,
+    dayDate: ISODate,
+    userId?: string,
+  ): Promise<DayMarkRow | null> {
+    const uid = userId ?? resolveUserId();
+    const existing = await db.day_marks
+      .where('[user_id+day_date]')
+      .equals([uid, dayDate])
+      .toArray();
+    return existing.find((m) => m.deleted_at === null) ?? null;
+  },
+
   async upsertMark(
     db: MirrorDatabase,
     input: UpsertDayMarkInput,
@@ -67,6 +81,17 @@ export const dayMarksRepository = {
     return softDeleteRow(db, 'day_marks', markId, opts);
   },
 
+  async deleteMarkByDate(
+    db: MirrorDatabase,
+    dayDate: ISODate,
+    opts?: RepoWriteOptions,
+  ): Promise<DayMarkRow | null> {
+    const userId = resolveUserId(opts);
+    const live = await this.getMarkByDate(db, dayDate, userId);
+    if (!live) return null;
+    return this.softDeleteMark(db, live.id, opts);
+  },
+
   async createException(
     db: MirrorDatabase,
     input: CreateActionExceptionInput,
@@ -92,6 +117,19 @@ export const dayMarksRepository = {
     };
 
     return upsertRowWithOutbox(db, 'action_exceptions', row, opts);
+  },
+
+  async listExceptionsByAction(
+    db: MirrorDatabase,
+    actionId: string,
+  ): Promise<ActionExceptionRow[]> {
+    const rows = await db.action_exceptions
+      .where('action_id')
+      .equals(actionId)
+      .toArray();
+    return rows
+      .filter((e) => e.deleted_at === null)
+      .sort((a, b) => b.from_date.localeCompare(a.from_date));
   },
 
   async softDeleteException(

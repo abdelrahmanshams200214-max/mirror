@@ -190,4 +190,86 @@ export interface ProfileSettingsInput {
   rest_weekday?: number | null;
   show_rate?: boolean;
   export_reminder?: boolean;
+  onboarded_at?: string | null;
+  last_export_at?: string | null;
+}
+
+export interface UpdatePeriodInput {
+  name?: string;
+  starts_on?: ISODate;
+  ends_on?: ISODate;
+  sort_order?: number;
+  note?: string | null;
+  main_goal_id?: string | null;
+  is_archived?: boolean;
+}
+
+export type PeriodDeleteStrategy =
+  | { kind: 'move'; targetPeriodId: string }
+  | { kind: 'detach' }
+  | { kind: 'archive' };
+
+export interface UpdateGoalInput {
+  period_id?: string | null;
+  parent_goal_id?: string | null;
+  name?: string;
+  note?: string | null;
+  measure_type?: MeasureType;
+  unit?: string;
+  unit_key?: string | null;
+  total_target?: number | string;
+  deadline?: ISODate | null;
+  is_favorite?: boolean;
+  sort_order?: number;
+}
+
+export interface PauseGoalInput {
+  paused_from: ISODate;
+  paused_until?: ISODate | null;
+  shift_deadline?: boolean;
+}
+
+export interface UpdateActionDetailsInput {
+  name?: string;
+  measure_type?: MeasureType;
+  unit?: string;
+  unit_key?: string | null;
+  recurrence?: RecurrenceType;
+  days_of_week?: number[] | null;
+  times_per_week?: number | null;
+  interval_days?: number | null;
+  interval_anchor?: ISODate | null;
+  input_step?: number | string;
+  weekly_target?: number | string;
+  points_weight?: number | string;
+  is_paused?: boolean;
+  paused_until?: ISODate | null;
+  is_archived?: boolean;
+  sort_order?: number;
+}
+
+export interface LinkActionToGoalInput {
+  actionId: string;
+  goalId: string;
+  fromDate: ISODate;
+}
+
+export interface UnlinkActionFromGoalInput {
+  actionId: string;
+  toDate: ISODate;
+}
+
+export interface UpdateStageItemInput {
+  name?: string;
+  due_on?: ISODate | null;
+}
+
+export interface RecordExportSnapshotInput {
+  id?: string;
+  schema_version?: number;
+  record_counts: Record<string, number>;
+  byte_size: number;
+  note?: string | null;
+  restore_tested_at?: string | null;
+  restore_ok?: boolean | null;
 }

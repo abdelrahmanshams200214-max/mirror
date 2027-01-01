@@ -30,6 +30,7 @@ function collectFiles() {
     'app',
     'components',
     'lib',
+    'public',
     'supabase',
     'scripts',
     'tests',
@@ -286,6 +287,7 @@ for (const rel of files) {
     rel.startsWith('app/') ||
     rel.startsWith('components/') ||
     rel.startsWith('lib/') ||
+    rel.startsWith('public/') ||
     rel === 'proxy.ts'
   ) {
     for (const rule of APP_CODE_RULES) {

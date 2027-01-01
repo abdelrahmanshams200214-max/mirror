@@ -21,6 +21,8 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { shouldShowWeeklyExportReminder } from '@/lib/data/view-models';
 import { cn } from '@/lib/utils';
+import { ActiveTimerBar } from '@/components/today/active-timer-bar';
+import { TimerReviewDialog } from '@/components/today/timer-review-dialog';
 import { SettingsSheet } from './settings-sheet';
 import { UndoToast } from './undo-toast';
 
@@ -210,6 +212,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
+        <ActiveTimerBar />
+
         {/* Calm in-app banners (zero external notifications per §9) */}
         <div className="mx-auto w-full max-w-4xl space-y-3 px-4 sm:px-6">
           {isOffline ? (
@@ -346,6 +350,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </nav>
 
       <UndoToast />
+      <TimerReviewDialog />
       <SettingsSheet />
     </div>
   );

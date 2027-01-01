@@ -70,6 +70,11 @@ export function TodayView() {
     showUndo,
     notifyFirstLogRecorded,
     checkGoalCompletions,
+    activeTimer,
+    startTimer,
+    stopTimer,
+    editTimerSession,
+    deleteTimerSession,
   } = useMirrorData();
 
   const searchParams = useSearchParams();
@@ -876,6 +881,14 @@ export function TodayView() {
               onVoidRow={handleVoidRow}
               onCreateException={handleCreateException}
               onRemoveException={handleRemoveException}
+              timerSessions={state.timerSessions}
+              allLogs={state.ctx.logs}
+              timezone={timezone}
+              activeTimer={activeTimer}
+              onStartTimer={startTimer}
+              onStopTimer={stopTimer}
+              onEditSession={editTimerSession}
+              onDeleteSession={deleteTimerSession}
             />
           ))}
         </section>
@@ -925,6 +938,14 @@ export function TodayView() {
                   onVoidRow={handleVoidRow}
                   onCreateException={handleCreateException}
                   onRemoveException={handleRemoveException}
+                  timerSessions={state.timerSessions}
+                  allLogs={state.ctx.logs}
+                  timezone={timezone}
+                  activeTimer={activeTimer}
+                  onStartTimer={startTimer}
+                  onStopTimer={stopTimer}
+                  onEditSession={editTimerSession}
+                  onDeleteSession={deleteTimerSession}
                 />
               ))}
             </div>

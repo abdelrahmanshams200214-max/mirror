@@ -1,6 +1,7 @@
 'use client';
 
 import { usePathname, useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import {
   createContext,
   useCallback,
@@ -25,8 +26,19 @@ import {
   goalsRepository,
   loadAppState,
   snapshotsRepository,
+  timerSessionsRepository,
   type AppLocalState,
 } from '@/lib/data/repositories';
+import {
+  classifyTimerDuration,
+  computeElapsedSeconds,
+  formatClockDuration,
+  isTimerEligibleAction,
+  type TimerDurationClass,
+} from '@/lib/data/timer-helpers';
+import { convertCanonicalToUserDisplay } from '@/lib/data/view-models';
+import { formatQuantityWithUnit } from '@/lib/i18n/format';
+import type { ActionRow, TimerSessionRow } from '@/lib/supabase/types';
 import { detectDeviceTimezone } from '@/lib/data/timezones';
 import {
   uploadLocalDataToCloud,
@@ -68,6 +80,21 @@ export interface UndoState {
   secondsLeft: number;
   onUndo: () => Promise<void>;
 }
+
+export type TimerDialogState =
+  | {
+      kind: 'switch_confirm';
+      currentSession: TimerSessionRow;
+      nextAction: ActionRow;
+    }
+  | {
+      kind: 'stop_review';
+      session: TimerSessionRow;
+      classification: Exclude<TimerDurationClass, 'normal'>;
+      elapsedSeconds: number;
+      trigger: 'recovery' | 'stop';
+      pendingNextAction?: ActionRow;
+    };
 
 export interface MirrorAuthActions extends AuthSessionSnapshot {
   sendMagicLink: (
@@ -122,6 +149,25 @@ export interface MirrorDataContextValue {
   dismissFirstLogNotice: () => Promise<void>;
   switchLocale: (nextLocale: AppLocale) => Promise<void>;
   checkGoalCompletions: () => Promise<void>;
+  activeTimer: TimerSessionRow | null;
+  activeTimerAction: ActionRow | null;
+  timerDialogState: TimerDialogState | null;
+  startTimer: (action: ActionRow) => Promise<void>;
+  stopTimer: (sessionId?: string) => Promise<void>;
+  confirmStopTimer: (
+    sessionId: string,
+    seconds: number,
+    note?: string | null,
+  ) => Promise<void>;
+  confirmSwitchTimer: () => Promise<void>;
+  discardTimer: (sessionId: string) => Promise<void>;
+  dismissTimerDialog: () => void;
+  editTimerSession: (
+    sessionId: string,
+    newSeconds: number,
+    action: ActionRow,
+  ) => Promise<void>;
+  deleteTimerSession: (sessionId: string) => Promise<void>;
 }
 
 const MirrorDataContext = createContext<MirrorDataContextValue | null>(null);
@@ -153,6 +199,7 @@ export function MirrorDataProvider({
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  const tUndo = useTranslations('undo');
   const db = useMemo(() => getMirrorDb(), []);
   const sessionManager = useMemo(() => {
     const supabase = getSupabaseBrowserClient();
@@ -182,10 +229,13 @@ export function MirrorDataProvider({
     [],
   );
   const [showFirstLogNotice, setShowFirstLogNotice] = useState(false);
+  const [timerDialogState, setTimerDialogState] =
+    useState<TimerDialogState | null>(null);
 
   const undoCounterRef = useRef(0);
   const undoTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const autoResumeCheckedRef = useRef(false);
+  const checkedRecoveryIdsRef = useRef<Set<string>>(new Set());
   const frozenWeeksCheckedForRef = useRef<string | null>(null);
   const sessionStartRef = useRef<Promise<AuthSessionSnapshot> | null>(null);
   const syncEngineRef = useRef<MirrorSyncEngine | null>(null);
@@ -199,6 +249,25 @@ export function MirrorDataProvider({
       clearInterval(undoTimerRef.current);
       undoTimerRef.current = null;
     }
+  }, []);
+
+  const maybeOpenRecoveryDialog = useCallback((loaded: AppLocalState) => {
+    const running = [...loaded.timerSessions]
+      .filter((s) => s.status === 'running')
+      .sort((a, b) => b.started_at.localeCompare(a.started_at))[0];
+    if (!running) return;
+    if (checkedRecoveryIdsRef.current.has(running.id)) return;
+    const elapsed = computeElapsedSeconds(running.started_at, Date.now());
+    const classification = classifyTimerDuration(elapsed);
+    if (classification === 'normal') return;
+    checkedRecoveryIdsRef.current.add(running.id);
+    setTimerDialogState({
+      kind: 'stop_review',
+      session: running,
+      classification,
+      elapsedSeconds: elapsed,
+      trigger: 'recovery',
+    });
   }, []);
 
   const refresh = useCallback(async (): Promise<AppLocalState | null> => {
@@ -291,12 +360,14 @@ export function MirrorDataProvider({
           current = await freezeClosedWeeksIfNeeded(current);
           if (!active) return;
           setState(current);
+          maybeOpenRecoveryDialog(current);
           setError(false);
           setLoading(false);
           return;
         }
 
         setState(current);
+        maybeOpenRecoveryDialog(current);
         setError(false);
         setLoading(false);
 
@@ -323,7 +394,7 @@ export function MirrorDataProvider({
     return () => {
       active = false;
     };
-  }, [db, sessionManager]);
+  }, [db, maybeOpenRecoveryDialog, sessionManager]);
 
   const authenticatedUserId =
     authSnapshot.status === 'authenticated' && authSnapshot.user
@@ -359,7 +430,8 @@ export function MirrorDataProvider({
       if (!active) return;
       await engine.syncAll();
       if (active) {
-        await refresh();
+        const refreshed = await refresh();
+        if (refreshed) maybeOpenRecoveryDialog(refreshed);
       }
     };
 
@@ -475,7 +547,7 @@ export function MirrorDataProvider({
       syncEngineRef.current = null;
       transportRef.current = null;
     };
-  }, [authenticatedUserId, db, refresh, sessionManager]);
+  }, [authenticatedUserId, db, maybeOpenRecoveryDialog, refresh, sessionManager]);
 
   useEffect(() => {
     return () => {
@@ -674,6 +746,261 @@ export function MirrorDataProvider({
     [authSnapshot, sessionManager],
   );
 
+  const activeTimer = useMemo<TimerSessionRow | null>(() => {
+    const sessions = state?.timerSessions;
+    if (!sessions || sessions.length === 0) return null;
+    const running = sessions
+      .filter((s) => s.status === 'running')
+      .sort((a, b) => b.started_at.localeCompare(a.started_at));
+    return running[0] ?? null;
+  }, [state?.timerSessions]);
+
+  const activeTimerAction = useMemo<ActionRow | null>(() => {
+    if (!activeTimer || !state) return null;
+    return (
+      state.ctx.actions.find((a) => a.id === activeTimer.action_id) ?? null
+    );
+  }, [activeTimer, state]);
+
+  const startTimer = useCallback(
+    async (action: ActionRow) => {
+      if (!state || !isTimerEligibleAction(action)) return;
+      if (activeTimer) {
+        if (activeTimer.action_id === action.id) return;
+        setTimerDialogState({
+          kind: 'switch_confirm',
+          currentSession: activeTimer,
+          nextAction: action,
+        });
+        return;
+      }
+      await timerSessionsRepository.start(
+        db,
+        { action_id: action.id, log_date: state.ctx.today },
+        { timezone: state.ctx.timezone },
+      );
+      await refresh();
+    },
+    [activeTimer, db, refresh, state],
+  );
+
+  const finalizeTimerStop = useCallback(
+    async (
+      session: TimerSessionRow,
+      seconds: number,
+      note?: string | null,
+      nextAction?: ActionRow,
+    ) => {
+      const tz = state?.ctx.timezone ?? detectDeviceTimezone();
+      const completed = await timerSessionsRepository.completeWithLog(
+        db,
+        session.id,
+        { seconds, note },
+        { timezone: tz },
+      );
+      setTimerDialogState(null);
+
+      if (completed) {
+        await notifyFirstLogRecorded();
+        await checkGoalCompletions();
+      }
+
+      if (nextAction && state && isTimerEligibleAction(nextAction)) {
+        await timerSessionsRepository.start(
+          db,
+          { action_id: nextAction.id, log_date: state.ctx.today },
+          { timezone: tz },
+        );
+      }
+
+      await refresh();
+
+      if (completed) {
+        showUndo(
+          tUndo('sessionSaved', { duration: formatClockDuration(seconds) }),
+          async () => {
+            await timerSessionsRepository.discardWithVoid(
+              db,
+              completed.session.id,
+              { timezone: tz },
+            );
+          },
+        );
+      }
+    },
+    [
+      checkGoalCompletions,
+      db,
+      notifyFirstLogRecorded,
+      refresh,
+      showUndo,
+      state,
+      tUndo,
+    ],
+  );
+
+  const stopTimer = useCallback(
+    async (sessionId?: string) => {
+      const target = sessionId
+        ? (state?.timerSessions.find((s) => s.id === sessionId) ?? null)
+        : activeTimer;
+      if (!target || target.status !== 'running') return;
+      const elapsed = computeElapsedSeconds(target.started_at, Date.now());
+      const classification = classifyTimerDuration(elapsed);
+      if (classification !== 'normal') {
+        setTimerDialogState({
+          kind: 'stop_review',
+          session: target,
+          classification,
+          elapsedSeconds: elapsed,
+          trigger: 'stop',
+        });
+        return;
+      }
+      await finalizeTimerStop(target, elapsed);
+    },
+    [activeTimer, finalizeTimerStop, state?.timerSessions],
+  );
+
+  const confirmStopTimer = useCallback(
+    async (sessionId: string, seconds: number, note?: string | null) => {
+      const currentDialog = timerDialogState;
+      const session =
+        (currentDialog?.kind === 'stop_review' &&
+        currentDialog.session.id === sessionId
+          ? currentDialog.session
+          : state?.timerSessions.find((s) => s.id === sessionId)) ?? null;
+      if (!session) {
+        setTimerDialogState(null);
+        return;
+      }
+      const nextAction =
+        currentDialog?.kind === 'stop_review'
+          ? currentDialog.pendingNextAction
+          : undefined;
+      await finalizeTimerStop(session, seconds, note, nextAction);
+    },
+    [finalizeTimerStop, state?.timerSessions, timerDialogState],
+  );
+
+  const confirmSwitchTimer = useCallback(async () => {
+    if (!timerDialogState || timerDialogState.kind !== 'switch_confirm') return;
+    const { currentSession, nextAction } = timerDialogState;
+    const elapsed = computeElapsedSeconds(currentSession.started_at, Date.now());
+    const classification = classifyTimerDuration(elapsed);
+    if (classification !== 'normal') {
+      setTimerDialogState({
+        kind: 'stop_review',
+        session: currentSession,
+        classification,
+        elapsedSeconds: elapsed,
+        trigger: 'stop',
+        pendingNextAction: nextAction,
+      });
+      return;
+    }
+    await finalizeTimerStop(currentSession, elapsed, null, nextAction);
+  }, [finalizeTimerStop, timerDialogState]);
+
+  const discardTimer = useCallback(
+    async (sessionId: string) => {
+      const tz = state?.ctx.timezone ?? detectDeviceTimezone();
+      const pendingNext =
+        timerDialogState?.kind === 'stop_review' &&
+        timerDialogState.session.id === sessionId
+          ? timerDialogState.pendingNextAction
+          : undefined;
+
+      const discarded = await timerSessionsRepository.discardWithVoid(
+        db,
+        sessionId,
+        { timezone: tz },
+      );
+      setTimerDialogState(null);
+
+      if (pendingNext && state && isTimerEligibleAction(pendingNext)) {
+        await timerSessionsRepository.start(
+          db,
+          { action_id: pendingNext.id, log_date: state.ctx.today },
+          { timezone: tz },
+        );
+      }
+
+      await refresh();
+
+      if (discarded) {
+        showUndo(tUndo('sessionDiscarded'), async () => {
+          await timerSessionsRepository.restoreDiscardedSession(db, sessionId, {
+            timezone: tz,
+            voidedCorrectionIds: discarded.voidedCorrectionIds,
+          });
+        });
+      }
+    },
+    [db, refresh, showUndo, state, tUndo, timerDialogState],
+  );
+
+  const dismissTimerDialog = useCallback(() => {
+    setTimerDialogState(null);
+  }, []);
+
+  const editTimerSession = useCallback(
+    async (sessionId: string, newSeconds: number, action: ActionRow) => {
+      const tz = state?.ctx.timezone ?? detectDeviceTimezone();
+      const edited = await timerSessionsRepository.editSessionQuantity(
+        db,
+        sessionId,
+        newSeconds,
+        { timezone: tz },
+      );
+      if (!edited) return;
+      await checkGoalCompletions();
+      await refresh();
+
+      const displayAmount = convertCanonicalToUserDisplay(
+        newSeconds,
+        action.measure_type,
+        action.unit_key,
+        action.unit,
+      );
+      showUndo(
+        tUndo('sessionEdited', {
+          amount: formatQuantityWithUnit(displayAmount, action.unit, 2),
+        }),
+        async () => {
+          await timerSessionsRepository.revertSessionEdit(
+            db,
+            sessionId,
+            edited.correction.id,
+            edited.previousSeconds,
+            { timezone: tz },
+          );
+        },
+      );
+    },
+    [checkGoalCompletions, db, refresh, showUndo, state?.ctx.timezone, tUndo],
+  );
+
+  const deleteTimerSession = useCallback(
+    async (sessionId: string) => {
+      const tz = state?.ctx.timezone ?? detectDeviceTimezone();
+      const discarded = await timerSessionsRepository.discardWithVoid(
+        db,
+        sessionId,
+        { timezone: tz },
+      );
+      if (!discarded) return;
+      await refresh();
+      showUndo(tUndo('sessionDiscarded'), async () => {
+        await timerSessionsRepository.restoreDiscardedSession(db, sessionId, {
+          timezone: tz,
+          voidedCorrectionIds: discarded.voidedCorrectionIds,
+        });
+      });
+    },
+    [db, refresh, showUndo, state?.ctx.timezone, tUndo],
+  );
+
   const value = useMemo<MirrorDataContextValue>(
     () => ({
       db,
@@ -699,6 +1026,17 @@ export function MirrorDataProvider({
       dismissFirstLogNotice,
       switchLocale,
       checkGoalCompletions,
+      activeTimer,
+      activeTimerAction,
+      timerDialogState,
+      startTimer,
+      stopTimer,
+      confirmStopTimer,
+      confirmSwitchTimer,
+      discardTimer,
+      dismissTimerDialog,
+      editTimerSession,
+      deleteTimerSession,
     }),
     [
       db,
@@ -721,6 +1059,17 @@ export function MirrorDataProvider({
       dismissFirstLogNotice,
       switchLocale,
       checkGoalCompletions,
+      activeTimer,
+      activeTimerAction,
+      timerDialogState,
+      startTimer,
+      stopTimer,
+      confirmStopTimer,
+      confirmSwitchTimer,
+      discardTimer,
+      dismissTimerDialog,
+      editTimerSession,
+      deleteTimerSession,
     ],
   );
 

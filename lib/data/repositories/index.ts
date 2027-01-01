@@ -8,6 +8,7 @@ import type {
   GoalLinkRow,
   ProfileRow,
   SyncConflictRow,
+  TimerSessionRow,
 } from '@/lib/supabase/types';
 import { getActiveUserId } from './base';
 
@@ -31,6 +32,7 @@ export interface AppLocalState {
   goalChanges: readonly GoalChangeRow[];
   goalLinks: readonly GoalLinkRow[];
   goalCompletions: readonly GoalCompletionRow[];
+  timerSessions: readonly TimerSessionRow[];
   exportSnapshots: readonly ExportSnapshotRow[];
   syncConflicts: readonly SyncConflictRow[];
   pendingOutboxCount: number;
@@ -63,6 +65,7 @@ export async function loadAppState(
     goalChanges,
     goalLinks,
     goalCompletions,
+    timerSessions,
     exportSnapshots,
     syncConflicts,
     pendingOutboxCount,
@@ -86,6 +89,7 @@ export async function loadAppState(
     db.goal_changes.where('user_id').equals(userId).toArray(),
     db.goal_links.where('user_id').equals(userId).toArray(),
     db.goal_completions.where('user_id').equals(userId).toArray(),
+    db.timer_sessions.where('user_id').equals(userId).toArray(),
     db.export_snapshots.where('user_id').equals(userId).toArray(),
     db.sync_conflicts.where('user_id').equals(userId).toArray(),
     db.outbox.count(),
@@ -129,6 +133,11 @@ export async function loadAppState(
       .filter((l) => l.deleted_at === null)
       .sort((a, b) => a.position - b.position),
     goalCompletions: goalCompletions.filter((c) => c.deleted_at === null),
+    timerSessions: timerSessions.sort((a, b) =>
+      a.started_at !== b.started_at
+        ? a.started_at.localeCompare(b.started_at)
+        : a.id.localeCompare(b.id),
+    ),
     exportSnapshots: exportSnapshots.sort((a, b) =>
       b.created_at.localeCompare(a.created_at),
     ),

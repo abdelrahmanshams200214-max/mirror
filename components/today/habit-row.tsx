@@ -9,20 +9,27 @@ import {
   Link2,
   Minus,
   Pencil,
+  Play,
   Plus,
   RotateCcw,
   ShieldAlert,
   SlidersHorizontal,
+  Square,
+  Timer,
   Trash2,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { Select } from '@/components/ui/select';
 import type { ISODate } from '@/lib/calc/date';
+import {
+  buildActionDaySessionsVM,
+  isTimerEligibleAction,
+} from '@/lib/data/timer-helpers';
 import {
   computeSteppedUserValue,
   parseUserQuantityToCanonical,
@@ -34,8 +41,15 @@ import {
   formatQuantityWithUnit,
 } from '@/lib/i18n/format';
 import type { AppLocale } from '@/lib/i18n/routing';
-import type { ExceptionReason } from '@/lib/supabase/types';
+import type {
+  ActionRow,
+  ExceptionReason,
+  LogRow,
+  TimerSessionRow,
+} from '@/lib/supabase/types';
 import { cn } from '@/lib/utils';
+import { LiveTimerClock } from './active-timer-bar';
+import { TimerSessionsPanel } from './timer-sessions-panel';
 
 const EXCEPTION_REASONS: readonly ExceptionReason[] = [
   'travel',
@@ -75,6 +89,18 @@ export interface HabitRowProps {
     },
   ) => Promise<void>;
   onRemoveException: (exceptionId: string) => Promise<void>;
+  timerSessions: readonly TimerSessionRow[];
+  allLogs: readonly LogRow[];
+  timezone: string;
+  activeTimer: TimerSessionRow | null;
+  onStartTimer: (action: ActionRow) => Promise<void>;
+  onStopTimer: (sessionId?: string) => Promise<void>;
+  onEditSession: (
+    sessionId: string,
+    newSeconds: number,
+    action: ActionRow,
+  ) => Promise<void>;
+  onDeleteSession: (sessionId: string) => Promise<void>;
 }
 
 export function HabitRow({
@@ -88,13 +114,26 @@ export function HabitRow({
   onVoidRow,
   onCreateException,
   onRemoveException,
+  timerSessions,
+  allLogs,
+  timezone,
+  activeTimer,
+  onStartTimer,
+  onStopTimer,
+  onEditSession,
+  onDeleteSession,
 }: HabitRowProps) {
   const tToday = useTranslations('today');
+  const tTimer = useTranslations('timer');
   const tReasons = useTranslations('reasons');
   const tCommon = useTranslations('common');
   const tVal = useTranslations('validation');
 
   const [expanded, setExpanded] = useState(false);
+  const [sessionsOpen, setSessionsOpen] = useState(false);
+  const [lastEditKind, setLastEditKind] = useState<
+    'session_edited' | 'day_corrected' | null
+  >(null);
   const [directInput, setDirectInput] = useState<string>(
     formatLatinNumber(item.dayTotalUser, 4),
   );
@@ -110,6 +149,24 @@ export function HabitRow({
 
   const unit = item.action.unit;
   const stepStr = formatLatinNumber(item.inputStepUser, 2);
+  const timerEligible = isTimerEligibleAction(item.action);
+  const isRunningForThis = Boolean(
+    activeTimer &&
+      activeTimer.status === 'running' &&
+      activeTimer.action_id === item.action.id,
+  );
+  const sessionsVm = useMemo(
+    () =>
+      buildActionDaySessionsVM(
+        item.action,
+        timerSessions,
+        allLogs,
+        selectedDate,
+      ),
+    [allLogs, item.action, selectedDate, timerSessions],
+  );
+  const showSessionsToggle =
+    timerEligible || sessionsVm.sessions.length > 0;
 
   function handleToggleExpand() {
     setExpanded((prev) => {
@@ -142,6 +199,7 @@ export function HabitRow({
     try {
       await onDayCorrection(item, canonical, nextUser);
       setDirectInput(formatLatinNumber(nextUser, 4));
+      setLastEditKind('day_corrected');
     } finally {
       setBusy(false);
     }
@@ -169,6 +227,7 @@ export function HabitRow({
         unit,
       );
       await onDayCorrection(item, canonical, normalizedDisplay ?? 0);
+      setLastEditKind('day_corrected');
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
       if (msg.includes('log_before_goal_created')) {
@@ -189,6 +248,7 @@ export function HabitRow({
     try {
       await onDayCorrection(item, 0, 0);
       setDirectInput('0');
+      setLastEditKind('day_corrected');
     } finally {
       setBusy(false);
     }
@@ -274,8 +334,13 @@ export function HabitRow({
           data-testid={`habit-row-toggle-${item.action.id}`}
           className="block w-full min-w-0 rounded-xl text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card)]"
         >
-          {/* Top row reserves inline-end space for the +step button so badges never crowd long titles */}
-          <div className="flex min-h-12 min-w-0 flex-col justify-center gap-1.5 pe-20">
+          {/* Top row reserves inline-end space for +step (and Play/Stop when timer-eligible) */}
+          <div
+            className={cn(
+              'flex min-h-12 min-w-0 flex-col justify-center gap-1.5',
+              timerEligible ? 'pe-32' : 'pe-20',
+            )}
+          >
             <h3 className="min-w-0 break-words text-base font-semibold leading-snug text-[var(--txt)]">
               {item.action.name}
             </h3>
@@ -299,6 +364,23 @@ export function HabitRow({
                 ) : null}
                 <span>{statusText}</span>
               </Badge>
+
+              {isRunningForThis && activeTimer ? (
+                <Badge
+                  variant="accent"
+                  data-testid={`habit-timer-clock-${item.action.id}`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="size-1.5 shrink-0 rounded-full bg-[var(--acc)] animate-pulse motion-reduce:animate-none"
+                  />
+                  <LiveTimerClock
+                    key={activeTimer.id}
+                    startedAtIso={activeTimer.started_at}
+                    className="num-iso font-bold"
+                  />
+                </Badge>
+              ) : null}
 
               <Badge variant="outline" className="num-iso">
                 {tToday('weightBadge', {
@@ -376,28 +458,84 @@ export function HabitRow({
           </div>
         </button>
 
-        {/* One-tap +step quick log button (>=48x48px) */}
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void onQuickAdd(item)}
-          aria-label={tToday('quickAddLabel', {
-            step: stepStr,
-            unit,
-            name: item.action.name,
-          })}
-          data-testid={`habit-quick-add-${item.action.id}`}
-          className="btn-primary-luminous absolute end-0 top-0 z-10 inline-flex min-h-12 min-w-14 shrink-0 items-center justify-center whitespace-nowrap rounded-xl px-3 text-sm font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card)] disabled:pointer-events-none disabled:opacity-45"
-        >
-          <span className="num-iso">
-            {tToday('quickAddShort', { step: stepStr })}
-          </span>
-        </button>
+        {/* Inline-end action controls: optional Play/Stop timer + +step quick log (>=48x48px, 8px gap) */}
+        <div className="absolute end-0 top-0 z-10 flex items-center gap-2">
+          {timerEligible ? (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                isRunningForThis && activeTimer
+                  ? void onStopTimer(activeTimer.id)
+                  : void onStartTimer(item.action)
+              }
+              aria-label={
+                isRunningForThis
+                  ? tTimer('stopAria', { name: item.action.name })
+                  : tTimer('startAria', { name: item.action.name })
+              }
+              data-testid={`habit-timer-btn-${item.action.id}`}
+              className={cn(
+                'inline-flex size-12 shrink-0 items-center justify-center rounded-xl border transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card)] disabled:pointer-events-none disabled:opacity-45',
+                isRunningForThis
+                  ? 'border-[var(--amber)]/50 bg-[var(--amber-soft)] text-[var(--amber)] hover:border-[var(--amber)]'
+                  : 'border-[var(--acc)]/40 bg-[var(--acc-soft)] text-[var(--acc-text)] hover:border-[var(--acc)]',
+              )}
+            >
+              {isRunningForThis ? (
+                <Square size={15} strokeWidth={1.75} aria-hidden="true" />
+              ) : (
+                <Play size={17} strokeWidth={1.75} aria-hidden="true" />
+              )}
+            </button>
+          ) : null}
+
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void onQuickAdd(item)}
+            aria-label={tToday('quickAddLabel', {
+              step: stepStr,
+              unit,
+              name: item.action.name,
+            })}
+            data-testid={`habit-quick-add-${item.action.id}`}
+            className="btn-primary-luminous inline-flex min-h-12 min-w-14 shrink-0 items-center justify-center whitespace-nowrap rounded-xl px-3 text-sm font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card)] disabled:pointer-events-none disabled:opacity-45"
+          >
+            <span className="num-iso">
+              {tToday('quickAddShort', { step: stepStr })}
+            </span>
+          </button>
+        </div>
       </div>
 
-      {/* Linked goal badge & active exceptions badges (outside toggle button to avoid nested interactive elements) */}
-      {item.linkedGoal || item.activeExceptions.length > 0 ? (
+      {/* Linked goal badge, Sessions toggle, active exceptions & manual diff notice */}
+      {item.linkedGoal || item.activeExceptions.length > 0 || showSessionsToggle ? (
         <div className="mt-3 flex min-w-0 flex-wrap items-center gap-2">
+          {showSessionsToggle ? (
+            <button
+              type="button"
+              onClick={() => setSessionsOpen((v) => !v)}
+              aria-expanded={sessionsOpen}
+              data-testid={`habit-sessions-toggle-${item.action.id}`}
+              className="inline-flex min-h-10 max-w-full min-w-0 items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--card2)] px-3 py-1 text-xs font-medium text-[var(--txt)] transition-colors hover:border-[var(--acc)]/50 hover:text-[var(--acc-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]"
+            >
+              <Timer
+                size={13}
+                strokeWidth={1.75}
+                aria-hidden="true"
+                className="shrink-0 text-[var(--acc-text)]"
+              />
+              <span className="tabular-nums min-w-0 break-words">
+                {sessionsVm.sessions.length > 0
+                  ? tTimer('sessionsCount', {
+                      count: formatLatinNumber(sessionsVm.sessions.length, 0),
+                    })
+                  : tTimer('sessionsButton')}
+              </span>
+            </button>
+          ) : null}
+
           {item.linkedGoal ? (
             <Link
               href={`/${locale}/goals/${item.linkedGoal.id}`}
@@ -439,6 +577,40 @@ export function HabitRow({
             </span>
           ))}
         </div>
+      ) : null}
+
+      {sessionsVm.hasManualDiff &&
+      sessionsVm.doneSessionsCount > 0 &&
+      !sessionsOpen ? (
+        <p
+          data-testid={`habit-sessions-diff-${item.action.id}`}
+          className="tabular-nums mt-2 min-w-0 break-words rounded-xl border border-[var(--line)] bg-[var(--card2)]/70 px-3 py-1.5 text-xs text-[var(--mut)]"
+        >
+          {tTimer('manualDiffNotice', {
+            sessions: formatQuantityWithUnit(
+              sessionsVm.sessionsTotalUser,
+              unit,
+              2,
+            ),
+            day: formatQuantityWithUnit(sessionsVm.dayTotalUser, unit, 2),
+            diff: formatQuantityWithUnit(sessionsVm.manualDiffUser, unit, 2),
+          })}
+        </p>
+      ) : null}
+
+      {sessionsOpen ? (
+        <TimerSessionsPanel
+          action={item.action}
+          sessionsVm={sessionsVm}
+          locale={locale}
+          timezone={timezone}
+          lastEditKind={lastEditKind}
+          onEditSession={async (sessionId, newSeconds) => {
+            await onEditSession(sessionId, newSeconds, item.action);
+            setLastEditKind('session_edited');
+          }}
+          onDeleteSession={onDeleteSession}
+        />
       ) : null}
 
       {/* Inline expanded logging, correction, ledger & exception drawer */}

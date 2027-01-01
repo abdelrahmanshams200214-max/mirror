@@ -358,7 +358,11 @@ export function buildTodayViewModel(
 
   const nonArchivedActions = ctx.actions
     .filter((a) => a.deleted_at === null && !a.is_archived)
-    .sort((a, b) => a.sort_order - b.sort_order);
+    .sort(
+      (a, b) =>
+        a.sort_order - b.sort_order ||
+        a.created_at.localeCompare(b.created_at),
+    );
 
   const dueActions: TodayActionVM[] = [];
   const unavailableActions: TodayUnavailableActionVM[] = [];
@@ -1425,7 +1429,11 @@ export function buildHabitsListViewModel(
   const currentWs = weekStartOf(ctx.today, ctx.weekStart);
   const allNonDeleted = ctx.actions
     .filter((a) => a.deleted_at === null)
-    .sort((a, b) => a.sort_order - b.sort_order);
+    .sort(
+      (a, b) =>
+        a.sort_order - b.sort_order ||
+        a.created_at.localeCompare(b.created_at),
+    );
 
   const activeGoals = ctx.goals.filter(
     (g) => g.deleted_at === null && g.status === 'active',

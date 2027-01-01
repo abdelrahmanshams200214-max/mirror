@@ -205,16 +205,21 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       (async () => {
         const cache = await caches.open(CACHE_NAME);
+        const rscKey = `${url.pathname}?__rsc`;
         try {
           const networkResponse = await fetch(request);
           if (networkResponse && networkResponse.ok) {
             await cache.put(request, networkResponse.clone());
+            await cache.put(rscKey, networkResponse.clone());
           }
           return networkResponse;
         } catch {
-          const cached = await cache.match(request);
+          const cached =
+            (await cache.match(request)) || (await cache.match(rscKey));
           if (cached) return cached;
-          return new Response('', { status: 503 });
+          const cachedDoc = await cache.match(url.pathname);
+          if (cachedDoc) return cachedDoc;
+          return new Response(null, { status: 204 });
         }
       })(),
     );

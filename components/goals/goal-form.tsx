@@ -243,6 +243,8 @@ function GoalFormInner({
             deadline: deadline || null,
             note: note.trim() || null,
             is_favorite: isFavorite,
+            sort_order: state.ctx.goals.filter((g) => g.deleted_at === null)
+              .length,
           },
           { timezone },
         );
@@ -293,6 +295,8 @@ function GoalFormInner({
             deadline: deadline || null,
             note: note.trim() || null,
             is_favorite: isFavorite,
+            sort_order: state.ctx.goals.filter((g) => g.deleted_at === null)
+              .length,
           },
           { timezone },
         );

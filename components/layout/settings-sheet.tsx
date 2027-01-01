@@ -44,6 +44,12 @@ export function SettingsSheet() {
 
   const [tzQuery, setTzQuery] = useState('');
   const [pendingTimezone, setPendingTimezone] = useState<string | null>(null);
+  const [showRateOptimistic, setShowRateOptimistic] = useState<boolean | null>(
+    null,
+  );
+  const [exportReminderOptimistic, setExportReminderOptimistic] = useState<
+    boolean | null
+  >(null);
   const [exportMessage, setExportMessage] = useState<string | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
   const [importSuccess, setImportSuccess] = useState<string | null>(null);
@@ -86,8 +92,9 @@ export function SettingsSheet() {
   const currentTimezone = profile?.timezone ?? state?.ctx.timezone ?? 'Africa/Cairo';
   const weekStart = profile?.week_start ?? 6;
   const restWeekday = profile?.rest_weekday ?? null;
-  const showRate = profile?.show_rate ?? true;
-  const exportReminder = profile?.export_reminder ?? true;
+  const showRate = showRateOptimistic ?? profile?.show_rate ?? true;
+  const exportReminder =
+    exportReminderOptimistic ?? profile?.export_reminder ?? true;
   const snapshots = state?.exportSnapshots ?? [];
 
   async function handleProfileChange(
@@ -443,9 +450,13 @@ export function SettingsSheet() {
               <input
                 type="checkbox"
                 checked={showRate}
-                onChange={(e) =>
-                  void handleProfileChange({ show_rate: e.target.checked })
-                }
+                onChange={(e) => {
+                  const next = e.target.checked;
+                  setShowRateOptimistic(next);
+                  void handleProfileChange({ show_rate: next }).finally(() =>
+                    setShowRateOptimistic(null),
+                  );
+                }}
                 data-testid="settings-toggle-show-rate"
                 className="h-5 w-5 accent-[var(--acc)]"
               />
@@ -458,11 +469,13 @@ export function SettingsSheet() {
               <input
                 type="checkbox"
                 checked={exportReminder}
-                onChange={(e) =>
-                  void handleProfileChange({
-                    export_reminder: e.target.checked,
-                  })
-                }
+                onChange={(e) => {
+                  const next = e.target.checked;
+                  setExportReminderOptimistic(next);
+                  void handleProfileChange({ export_reminder: next }).finally(
+                    () => setExportReminderOptimistic(null),
+                  );
+                }}
                 data-testid="settings-toggle-export-reminder"
                 className="h-5 w-5 accent-[var(--acc)]"
               />

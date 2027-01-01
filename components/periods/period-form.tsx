@@ -96,6 +96,8 @@ function PeriodFormInner({
             starts_on: startsOn,
             ends_on: endsOn,
             note: note.trim() || null,
+            sort_order: state.ctx.periods.filter((p) => p.deleted_at === null)
+              .length,
           },
           { timezone },
         );
@@ -108,6 +110,8 @@ function PeriodFormInner({
             starts_on: startsOn,
             ends_on: endsOn,
             note: note.trim() || null,
+            sort_order: state.ctx.periods.filter((p) => p.deleted_at === null)
+              .length,
           },
           { timezone },
         );

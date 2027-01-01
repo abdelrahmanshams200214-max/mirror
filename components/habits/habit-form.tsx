@@ -300,6 +300,8 @@ function HabitFormInner({
             input_step: stepCanon,
             weekly_target: weeklyCanon,
             points_weight: weightNum,
+            sort_order: state.ctx.actions.filter((a) => a.deleted_at === null)
+              .length,
           },
           { timezone },
         );

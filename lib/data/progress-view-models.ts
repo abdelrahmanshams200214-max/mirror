@@ -22,6 +22,7 @@ import {
 import type { AppLocale } from '@/lib/i18n/routing';
 import type {
   ActionRow,
+  DayMarkReason,
   DayMarkRow,
   GoalRow,
   MeasureType,
@@ -981,5 +982,198 @@ export function buildWeekDetailViewModel(
     actions,
     negativeOccurrences,
     days,
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Obstacles View Model (§5.4 #8, §8.4, ADR-07 #2)                           */
+/* -------------------------------------------------------------------------- */
+
+export type ObstaclesRangeKey =
+  | 'last_4_weeks'
+  | 'last_12_weeks'
+  | 'current_period'
+  | 'all_recorded';
+
+export interface ResolvedObstaclesRange {
+  rangeKey: ObstaclesRangeKey;
+  effectiveKey: ObstaclesRangeKey;
+  from: ISODate;
+  to: ISODate;
+  periodName: string | null;
+  fellBackToFourWeeks: boolean;
+}
+
+export interface ObstacleRowVM {
+  reason: DayMarkReason;
+  days: number;
+  sharePct: number;
+  weeksAppeared: number;
+  avgEveryWeeks: number | null;
+  lastDate: ISODate | null;
+  lastDateLabel: string | null;
+  barPct: number;
+}
+
+export interface ObstaclesViewModel {
+  rangeKey: ObstaclesRangeKey;
+  effectiveKey: ObstaclesRangeKey;
+  from: ISODate;
+  to: ISODate;
+  fromLabel: string;
+  toLabel: string;
+  periodName: string | null;
+  fellBackToFourWeeks: boolean;
+  totalWeeksInRange: number;
+  totalJustifiedDays: number;
+  rows: ObstacleRowVM[];
+  topRecordedReasons: ObstacleRowVM[];
+  noReasonRow: ObstacleRowVM;
+}
+
+function findEarliestRecordedDate(ctx: CalcContext): ISODate {
+  let earliest: ISODate = ctx.today;
+  const consider = (date: ISODate | null | undefined) => {
+    if (!date || date > ctx.today) return;
+    if (date < earliest) earliest = date;
+  };
+
+  for (const mark of ctx.dayMarks) {
+    if (mark.deleted_at === null && mark.kind === 'justified') {
+      consider(mark.day_date);
+    }
+  }
+  for (const log of ctx.logs) {
+    if (!log.voided && log.deleted_at === null) {
+      consider(log.log_date);
+    }
+  }
+  for (const action of ctx.actions) {
+    if (action.deleted_at === null) {
+      consider(action.starts_on);
+    }
+  }
+  for (const period of ctx.periods) {
+    if (period.deleted_at === null) {
+      consider(period.starts_on);
+    }
+  }
+
+  return earliest;
+}
+
+/**
+ * Resolves an obstacles range key into concrete ISO dates ending at or before `ctx.today` (§8.4).
+ * Falls back cleanly to `last_4_weeks` when `current_period` is selected with no active period covering today.
+ */
+export function resolveObstaclesRange(
+  ctx: CalcContext,
+  rangeKey: ObstaclesRangeKey,
+): ResolvedObstaclesRange {
+  const currentWs = weekStartOf(ctx.today, ctx.weekStart);
+  const activePeriod = findActivePeriodForToday(ctx);
+
+  if (rangeKey === 'last_12_weeks') {
+    return {
+      rangeKey,
+      effectiveKey: 'last_12_weeks',
+      from: addDays(currentWs, -11 * 7),
+      to: ctx.today,
+      periodName: activePeriod?.name ?? null,
+      fellBackToFourWeeks: false,
+    };
+  }
+
+  if (rangeKey === 'current_period') {
+    if (activePeriod) {
+      const upper =
+        activePeriod.ends_on < ctx.today ? activePeriod.ends_on : ctx.today;
+      return {
+        rangeKey,
+        effectiveKey: 'current_period',
+        from: activePeriod.starts_on,
+        to: upper >= activePeriod.starts_on ? upper : activePeriod.starts_on,
+        periodName: activePeriod.name,
+        fellBackToFourWeeks: false,
+      };
+    }
+
+    return {
+      rangeKey,
+      effectiveKey: 'last_4_weeks',
+      from: addDays(currentWs, -21),
+      to: ctx.today,
+      periodName: null,
+      fellBackToFourWeeks: true,
+    };
+  }
+
+  if (rangeKey === 'all_recorded') {
+    return {
+      rangeKey,
+      effectiveKey: 'all_recorded',
+      from: findEarliestRecordedDate(ctx),
+      to: ctx.today,
+      periodName: activePeriod?.name ?? null,
+      fellBackToFourWeeks: false,
+    };
+  }
+
+  return {
+    rangeKey: 'last_4_weeks',
+    effectiveKey: 'last_4_weeks',
+    from: addDays(currentWs, -21),
+    to: ctx.today,
+    periodName: activePeriod?.name ?? null,
+    fellBackToFourWeeks: false,
+  };
+}
+
+/**
+ * Builds the pure view model for `/progress/obstacles` and the collapsible Obstacles card (§5.4 #8, §8.4, ADR-07 #2).
+ * Delegates strictly to `Calc.obstacles` and pre-computes integer `barPct` (0..100) so JSX performs zero math.
+ */
+export function buildObstaclesViewModel(
+  ctx: CalcContext,
+  rangeKey: ObstaclesRangeKey,
+  locale: AppLocale,
+): ObstaclesViewModel {
+  const range = resolveObstaclesRange(ctx, rangeKey);
+  const stats = Calc.obstacles(ctx, range.from, range.to);
+  const maxDays = stats.rows.reduce(
+    (max, r) => (r.days > max ? r.days : max),
+    0,
+  );
+
+  const enrich = (row: (typeof stats.rows)[number]): ObstacleRowVM => ({
+    reason: row.reason,
+    days: row.days,
+    sharePct: row.sharePct,
+    weeksAppeared: row.weeksAppeared,
+    avgEveryWeeks: row.avgEveryWeeks,
+    lastDate: row.lastDate,
+    lastDateLabel: row.lastDate ? formatShortDate(row.lastDate, locale) : null,
+    barPct: maxDays > 0 ? Math.round((row.days / maxDays) * 100) : 0,
+  });
+
+  const rows = stats.rows.map(enrich);
+  const topRecordedReasons = rows.filter((r) => r.days > 0).slice(0, 3);
+  const noReasonRow =
+    rows.find((r) => r.reason === 'none') ?? enrich(stats.noReasonRow);
+
+  return {
+    rangeKey: range.rangeKey,
+    effectiveKey: range.effectiveKey,
+    from: range.from,
+    to: range.to,
+    fromLabel: formatShortDate(range.from, locale),
+    toLabel: formatShortDate(range.to, locale),
+    periodName: range.periodName,
+    fellBackToFourWeeks: range.fellBackToFourWeeks,
+    totalWeeksInRange: stats.totalWeeksInRange,
+    totalJustifiedDays: stats.totalJustifiedDays,
+    rows,
+    topRecordedReasons,
+    noReasonRow,
   };
 }

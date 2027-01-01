@@ -8,6 +8,7 @@ import {
   Moon,
   RotateCcw,
 } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
 import { useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMirrorData } from '@/components/providers/mirror-data-provider';
@@ -24,7 +25,7 @@ import {
   subscribeAccountPromptSession,
   writeAccountPromptSessionDismissed,
 } from '@/lib/auth/account-prompt';
-import type { ISODate } from '@/lib/calc/date';
+import { isIsoDate, type ISODate } from '@/lib/calc/date';
 import {
   dayMarksRepository,
   logsRepository,
@@ -65,8 +66,13 @@ export function TodayView() {
     checkGoalCompletions,
   } = useMirrorData();
 
-  const [selectedDateOverride, setSelectedDateOverride] =
-    useState<ISODate | null>(null);
+  const searchParams = useSearchParams();
+  const rawDateParam = searchParams.get('date');
+
+  const [selectedDateState, setSelectedDateState] = useState<{
+    forParam: string | null;
+    date: ISODate | null;
+  } | null>(null);
   const [dayMarkSheetOpen, setDayMarkSheetOpen] = useState(false);
   const [unavailableOpen, setUnavailableOpen] = useState(false);
   const [busyDayMark, setBusyDayMark] = useState(false);
@@ -76,8 +82,26 @@ export function TodayView() {
     getServerPromptDismissed,
   );
 
-  const selectedDate =
-    selectedDateOverride ?? state?.ctx.today ?? '2026-01-01';
+  const validQueryDate: ISODate | null =
+    state && rawDateParam && isIsoDate(rawDateParam)
+      ? rawDateParam <= state.ctx.today
+        ? rawDateParam
+        : state.ctx.today
+      : null;
+
+  const activeOverride =
+    selectedDateState && selectedDateState.forParam === rawDateParam
+      ? selectedDateState.date
+      : undefined;
+
+  const selectedDate: ISODate =
+    activeOverride === undefined
+      ? validQueryDate ?? state?.ctx.today ?? '2026-01-01'
+      : activeOverride ?? state?.ctx.today ?? '2026-01-01';
+
+  const setSelectedDateOverride = (nextDate: ISODate | null) => {
+    setSelectedDateState({ forParam: rawDateParam, date: nextDate });
+  };
 
   const vm = useMemo(() => {
     if (!state) return null;

@@ -808,6 +808,55 @@
         "none": "No reason",
         "other": "Other reason"
       }
+    },
+    "heatmap": {
+      "title": "Day heatmap",
+      "subtitle": "Neutral intensity per day by full daily quotas completed. Select any day to open it.",
+      "fallbackTrailing12Weeks": "Last 12 weeks",
+      "latestPeriodLabel": "Latest period: {name}",
+      "lessLabel": "Less",
+      "moreLabel": "More",
+      "legendRest": "Rest",
+      "legendJustified": "Justified",
+      "legendToday": "Today",
+      "legendFuture": "Upcoming",
+      "previewMetRatio": "{met} of {due} met",
+      "previewNoDue": "No actions due",
+      "previewPoints": "{points} pts",
+      "previewRest": "Rest day",
+      "previewJustified": "Justified: {reason}",
+      "cellAriaLabel": "{date} — {status}",
+      "cellFutureAriaLabel": "{date} — upcoming day"
+    },
+    "obstacles": {
+      "title": "Obstacles",
+      "subtitle": "Recorded justified interruption days sorted by count, with numbers only.",
+      "collapsedSummaryCount": "{count, plural, =0 {0 justified days} =1 {1 justified day} other {# justified days}}",
+      "collapsedEmpty": "No justified days recorded in this range.",
+      "openFullScreen": "Open full obstacles view",
+      "backToProgress": "Back to Progress",
+      "rangeLabel": "Date range",
+      "ranges": {
+        "last_4_weeks": "Last 4 weeks",
+        "last_12_weeks": "Last 12 weeks",
+        "current_period": "Current period",
+        "all_recorded": "All recorded"
+      },
+      "noActivePeriodFallback": "No active period covers today; showing the last 4 weeks instead.",
+      "totalJustifiedLabel": "Justified days",
+      "totalWeeksLabel": "Weeks in range",
+      "chartTitle": "Days by reason",
+      "tableTitle": "All 5 reasons breakdown",
+      "colReason": "Reason",
+      "colDays": "Days",
+      "colShare": "Share",
+      "colWeeks": "Weeks",
+      "colAvgFrequency": "Avg frequency",
+      "colLastDate": "Last date",
+      "everyWeeksValue": "Every {weeks} wks",
+      "noDaysInRange": "No justified days recorded in this date range.",
+      "noReasonRowLabel": "Days with no reason",
+      "daysUnit": "{count, plural, =0 {0 days} =1 {1 day} other {# days}}"
     }
   }
 }

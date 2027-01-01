@@ -1,7 +1,9 @@
+import { Suspense } from 'react';
 import { hasLocale } from 'next-intl';
 import { setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { TodayView } from '@/components/today/today-view';
+import { PageSkeleton } from '@/components/ui/skeleton-blocks';
 import { routing } from '@/lib/i18n/routing';
 
 export default async function TodayPage({
@@ -14,5 +16,9 @@ export default async function TodayPage({
     notFound();
   }
   setRequestLocale(locale);
-  return <TodayView />;
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <TodayView />
+    </Suspense>
+  );
 }

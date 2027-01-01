@@ -808,6 +808,55 @@
         "none": "بلا سبب",
         "other": "سبب آخر"
       }
+    },
+    "heatmap": {
+      "title": "خريطة الأيام",
+      "subtitle": "كثافة محايدة لكل يوم بحسب الأفعال المحققة حصتها كاملة. اضغط على أي يوم لفتحه.",
+      "fallbackTrailing12Weeks": "آخر 12 أسبوعًا",
+      "latestPeriodLabel": "آخر فترة: {name}",
+      "lessLabel": "أقل",
+      "moreLabel": "أكثر",
+      "legendRest": "راحة",
+      "legendJustified": "مبرّر",
+      "legendToday": "اليوم",
+      "legendFuture": "قادم",
+      "previewMetRatio": "{met} من {due} محقق",
+      "previewNoDue": "لا أفعال مطلوبة",
+      "previewPoints": "{points} نقطة",
+      "previewRest": "يوم راحة",
+      "previewJustified": "مبرّر: {reason}",
+      "cellAriaLabel": "{date} — {status}",
+      "cellFutureAriaLabel": "{date} — يوم قادم"
+    },
+    "obstacles": {
+      "title": "العوائق",
+      "subtitle": "أيام التعطّل المبرَّرة مرتّبة بعدد أيامها، بالأرقام فقط.",
+      "collapsedSummaryCount": "{count, plural, =0 {0 أيام مبرَّرة} =1 {يوم واحد مبرَّر} =2 {يومان مبرَّران} few {# أيام مبرَّرة} other {# يومًا مبرَّرًا}}",
+      "collapsedEmpty": "لا أيام مبرَّرة مسجّلة في هذا المدى.",
+      "openFullScreen": "فتح شاشة العوائق الكاملة",
+      "backToProgress": "العودة إلى التقدّم",
+      "rangeLabel": "المدى الزمني",
+      "ranges": {
+        "last_4_weeks": "آخر 4 أسابيع",
+        "last_12_weeks": "آخر 12 أسبوعًا",
+        "current_period": "الفترة الحالية",
+        "all_recorded": "كل المسجّل"
+      },
+      "noActivePeriodFallback": "لا توجد فترة نشطة تغطي اليوم؛ يُعرض نطاق آخر 4 أسابيع.",
+      "totalJustifiedLabel": "الأيام المبرَّرة",
+      "totalWeeksLabel": "أسابيع المدى",
+      "chartTitle": "توزيع الأيام حسب السبب",
+      "tableTitle": "تفصيل الأسباب الخمسة",
+      "colReason": "السبب",
+      "colDays": "الأيام",
+      "colShare": "النسبة",
+      "colWeeks": "الأسابيع",
+      "colAvgFrequency": "متوسط التكرار",
+      "colLastDate": "آخر تاريخ",
+      "everyWeeksValue": "كل {weeks} أسبوع",
+      "noDaysInRange": "لا أيام مبرَّرة مسجّلة خلال هذا المدى الزمني.",
+      "noReasonRowLabel": "أيام بلا سبب",
+      "daysUnit": "{count, plural, =0 {0 يوم} =1 {1 يوم} =2 {يومان} few {# أيام} other {# يومًا}}"
     }
   }
 }

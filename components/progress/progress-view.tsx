@@ -6,6 +6,8 @@ import {
   ArrowRight,
   BarChart3,
   CalendarCheck,
+  CalendarClock,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Flame,
@@ -17,14 +19,18 @@ import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMirrorData } from '@/components/providers/mirror-data-provider';
 import { Badge } from '@/components/ui/badge';
+import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { Select } from '@/components/ui/select';
 import { ErrorRetryCard, PageSkeleton } from '@/components/ui/skeleton-blocks';
 import {
+  buildObstaclesViewModel,
   buildProgressViewModel,
+  type ObstaclesRangeKey,
   type ProgressRangeKey,
 } from '@/lib/data/progress-view-models';
+import { PeriodHeatmap } from './period-heatmap';
 import {
   formatLatinNumber,
   formatPercent,
@@ -72,14 +78,25 @@ function FrozenWeekLock({
 export function ProgressView() {
   const router = useRouter();
   const tProgress = useTranslations('progress');
+  const tObstacles = useTranslations('progress.obstacles');
+  const tReasons = useTranslations('reasons');
   const { locale, state, loading, error, refresh } = useMirrorData();
 
   const [rangeKey, setRangeKey] = useState<ProgressRangeKey>('this_week');
+  const [obstaclesOpen, setObstaclesOpen] = useState(false);
 
   const vm = useMemo(() => {
     if (!state) return null;
     return buildProgressViewModel(state.ctx, rangeKey, locale);
   }, [state, rangeKey, locale]);
+
+  const obstaclesRangeKey: ObstaclesRangeKey =
+    rangeKey === 'current_period' ? 'current_period' : 'last_4_weeks';
+
+  const obstaclesVm = useMemo(() => {
+    if (!state) return null;
+    return buildObstaclesViewModel(state.ctx, obstaclesRangeKey, locale);
+  }, [state, obstaclesRangeKey, locale]);
 
   const rangeOptions = useMemo(
     () =>
@@ -895,7 +912,95 @@ export function ProgressView() {
         </CardContent>
       </Card>
 
-      {/* Chunk 3 slot: Period Heatmap (§5.4 #7) & collapsible Obstacles (§5.4 #8) */}
+      {/* Period Heatmap (§5.4 #7, ADR-09) */}
+      <PeriodHeatmap ctx={state.ctx} locale={locale} />
+
+      {/* Collapsible Obstacles Section (§5.4 #8, §8.4) — collapsed by default */}
+      {obstaclesVm ? (
+        <section
+          data-testid="progress-obstacles-section"
+          className="card-surface min-w-0 overflow-hidden rounded-2xl"
+        >
+          <button
+            type="button"
+            onClick={() => setObstaclesOpen((open) => !open)}
+            aria-expanded={obstaclesOpen}
+            data-testid="progress-obstacles-toggle"
+            className="flex min-h-12 w-full min-w-0 items-center justify-between gap-3 px-5 py-4 text-start transition-colors hover:bg-[var(--card2)]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--acc)] sm:px-6"
+          >
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
+              <CalendarClock
+                size={18}
+                strokeWidth={1.75}
+                aria-hidden="true"
+                className="shrink-0 text-[var(--mut)]"
+              />
+              <span className="min-w-0 break-words text-base font-semibold text-[var(--txt)]">
+                {tObstacles('title')}
+              </span>
+              <Badge variant="outline" className="shrink-0 px-2 py-0.5 text-[11px]">
+                <span className="tabular-nums">
+                  {tObstacles('collapsedSummaryCount', {
+                    count: obstaclesVm.totalJustifiedDays,
+                  })}
+                </span>
+              </Badge>
+            </div>
+            <ChevronDown
+              size={18}
+              strokeWidth={1.75}
+              aria-hidden="true"
+              className={cn(
+                'shrink-0 text-[var(--dim)] transition-transform duration-200',
+                obstaclesOpen ? 'rotate-180' : '',
+              )}
+            />
+          </button>
+
+          {obstaclesOpen ? (
+            <div
+              data-testid="progress-obstacles-panel"
+              className="space-y-4 border-t border-[var(--line)]/60 px-5 py-4 sm:px-6 sm:pb-5"
+            >
+              {obstaclesVm.topRecordedReasons.length === 0 ? (
+                <p className="min-w-0 break-words text-sm text-[var(--mut)]">
+                  {tObstacles('collapsedEmpty')}
+                </p>
+              ) : (
+                <ul className="divide-y divide-[var(--line)]/50">
+                  {obstaclesVm.topRecordedReasons.map((row) => (
+                    <li
+                      key={row.reason}
+                      className="flex min-w-0 items-center justify-between gap-2 py-2 text-sm first:pt-0 last:pb-0"
+                    >
+                      <span className="min-w-0 break-words text-[var(--txt)]">
+                        {row.reason === 'none'
+                          ? tObstacles('noReasonRowLabel')
+                          : tReasons(row.reason)}
+                      </span>
+                      <span className="tabular-nums shrink-0 text-xs font-semibold text-[var(--mut)]">
+                        {tObstacles('daysUnit', { count: row.days })}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              <Link
+                href={`/${locale}/progress/obstacles`}
+                data-testid="open-obstacles-screen"
+                className={cn(
+                  buttonVariants({ variant: 'secondary', size: 'sm' }),
+                  'min-h-12 w-full justify-between sm:w-auto',
+                )}
+              >
+                <span>{tObstacles('openFullScreen')}</span>
+                <RowChevron size={16} strokeWidth={1.75} aria-hidden="true" />
+              </Link>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
     </div>
   );
 }

@@ -1,0 +1,562 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useMemo, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { GoalCard } from '@/components/goals/goal-card';
+import { useMirrorData } from '@/components/providers/mirror-data-provider';
+import { EmptyState } from '@/components/ui/empty-state';
+import { ProgressBar } from '@/components/ui/progress-bar';
+import { ErrorRetryCard, PageSkeleton } from '@/components/ui/skeleton-blocks';
+import {
+  goalsRepository,
+  periodsRepository,
+} from '@/lib/data/repositories';
+import {
+  buildPeriodsViewModel,
+  parseLocalizedInteger,
+} from '@/lib/data/view-models';
+import {
+  formatLatinNumber,
+  formatLocalDate,
+  formatPercent,
+  formatQuantityWithUnit,
+} from '@/lib/i18n/format';
+
+export function PeriodsView() {
+  const tPeriods = useTranslations('periods');
+  const tDel = useTranslations('periods.deleteSheet');
+  const tGoals = useTranslations('goals');
+  const tCommon = useTranslations('common');
+  const tVal = useTranslations('validation');
+
+  const { db, locale, state, loading, error, refresh } = useMirrorData();
+
+  const [selectedPeriodId, setSelectedPeriodId] = useState<string | null>(null);
+  const [quarterYearInput, setQuarterYearInput] = useState<string>('');
+  const [quarterMsg, setQuarterMsg] = useState<string | null>(null);
+  const [quarterError, setQuarterError] = useState<string | null>(null);
+  const [deleteSheetOpen, setDeleteSheetOpen] = useState(false);
+  const [moveTargetId, setMoveTargetId] = useState<string>('');
+  const [busy, setBusy] = useState(false);
+
+  const vm = useMemo(() => {
+    if (!state) return null;
+    return buildPeriodsViewModel(state.ctx, selectedPeriodId);
+  }, [state, selectedPeriodId]);
+
+  useEffect(() => {
+    if (!deleteSheetOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setDeleteSheetOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [deleteSheetOpen]);
+
+  if (loading) return <PageSkeleton />;
+  if (error || !state || !vm) {
+    return <ErrorRetryCard onRetry={() => void refresh()} />;
+  }
+
+  const timezone = state.ctx.timezone;
+  const effectiveYear = quarterYearInput || String(vm.currentYear);
+  const selected = vm.selectedPeriod;
+
+  async function handleCreateQuarters(e: React.FormEvent) {
+    e.preventDefault();
+    setQuarterMsg(null);
+    setQuarterError(null);
+    const parsedYear = parseLocalizedInteger(effectiveYear);
+    if (parsedYear === null || parsedYear < 2000 || parsedYear > 2100) {
+      setQuarterError(tVal('invalidNumber'));
+      return;
+    }
+    setBusy(true);
+    try {
+      const created = await periodsRepository.createYearQuarters(
+        db,
+        parsedYear,
+        locale,
+        { timezone },
+      );
+      if (created[0]) {
+        setSelectedPeriodId(created[0].id);
+      }
+      setQuarterMsg(tPeriods('quartersCreated'));
+      await refresh();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg.includes('period_dates_overlap')) {
+        setQuarterError(tVal('periodOverlap'));
+      } else {
+        setQuarterError(tVal('genericError'));
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleMainGoalChange(nextGoalId: string) {
+    if (!selected) return;
+    await periodsRepository.setMainGoal(
+      db,
+      selected.period.id,
+      nextGoalId || null,
+      { timezone },
+    );
+    await refresh();
+  }
+
+  async function handleUnarchive() {
+    if (!selected) return;
+    await periodsRepository.update(
+      db,
+      selected.period.id,
+      { is_archived: false },
+      { timezone },
+    );
+    await refresh();
+  }
+
+  async function handleDeleteStrategy(
+    kind: 'move' | 'detach' | 'archive',
+  ) {
+    if (!selected) return;
+    setBusy(true);
+    try {
+      if (kind === 'move') {
+        const target =
+          moveTargetId || selected.otherPeriodsForMove[0]?.id || '';
+        if (!target) return;
+        await periodsRepository.deleteWithStrategy(
+          db,
+          selected.period.id,
+          { kind: 'move', targetPeriodId: target },
+          { timezone },
+        );
+      } else if (kind === 'detach') {
+        await periodsRepository.deleteWithStrategy(
+          db,
+          selected.period.id,
+          { kind: 'detach' },
+          { timezone },
+        );
+      } else {
+        await periodsRepository.deleteWithStrategy(
+          db,
+          selected.period.id,
+          { kind: 'archive' },
+          { timezone },
+        );
+      }
+      setDeleteSheetOpen(false);
+      setSelectedPeriodId(null);
+      await refresh();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-5" data-testid="periods-screen">
+      {/* Header + New period button */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-xl font-semibold text-[var(--txt)]">
+          {tPeriods('title')}
+        </h1>
+        <Link
+          href={`/${locale}/periods/new`}
+          data-testid="periods-new-btn"
+          className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--acc)] px-5 text-sm font-semibold text-[var(--acc-fg)] hover:opacity-90"
+        >
+          {tPeriods('newPeriod')}
+        </Link>
+      </div>
+
+      {/* Optional 4-quarters generator (§3.1) */}
+      <form
+        onSubmit={(e) => void handleCreateQuarters(e)}
+        data-testid="periods-quarters-form"
+        className="flex flex-wrap items-end gap-2 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-3.5"
+      >
+        <label className="flex flex-col gap-1 text-xs text-[var(--mut)]">
+          <span>{tPeriods('quartersYearLabel')}</span>
+          <input
+            type="text"
+            inputMode="numeric"
+            value={effectiveYear}
+            onChange={(e) => setQuarterYearInput(e.target.value)}
+            data-testid="periods-quarters-year-input"
+            className="num-iso min-h-12 w-28 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 text-sm text-[var(--txt)]"
+          />
+        </label>
+
+        <button
+          type="submit"
+          disabled={busy}
+          data-testid="periods-create-quarters-btn"
+          className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 text-xs font-medium text-[var(--txt)] hover:border-[var(--acc)]"
+        >
+          {tPeriods('createQuartersBtn')}
+        </button>
+
+        {quarterMsg ? (
+          <p
+            data-testid="periods-quarters-success"
+            className="w-full text-xs text-[var(--acc)]"
+          >
+            {quarterMsg}
+          </p>
+        ) : null}
+
+        {quarterError ? (
+          <p
+            role="alert"
+            data-testid="periods-quarters-error"
+            className="w-full text-xs text-[var(--amber)]"
+          >
+            {quarterError}
+          </p>
+        ) : null}
+      </form>
+
+      {/* Period switcher timeline bar */}
+      {vm.activePeriods.length === 0 && vm.archivedPeriods.length === 0 ? (
+        <EmptyState
+          testId="periods-empty-state"
+          message={tPeriods('emptyTitle')}
+          primaryAction={{
+            label: tPeriods('emptyCreatePeriod'),
+            href: `/${locale}/periods/new`,
+          }}
+        />
+      ) : (
+        <>
+          {vm.activePeriods.length > 0 ? (
+            <section className="space-y-2">
+              <h2 className="text-xs font-semibold text-[var(--mut)]">
+                {tPeriods('activePeriodsTitle')}
+              </h2>
+              <div
+                data-testid="periods-active-strip"
+                className="flex flex-wrap gap-2"
+              >
+                {vm.activePeriods.map((item) => {
+                  const isSel = selected?.period.id === item.period.id;
+                  return (
+                    <button
+                      key={item.period.id}
+                      type="button"
+                      onClick={() => setSelectedPeriodId(item.period.id)}
+                      data-testid={`period-pill-${item.period.id}`}
+                      className={
+                        isSel
+                          ? 'min-h-12 rounded-xl bg-[var(--acc)] px-4 text-xs font-semibold text-[var(--acc-fg)]'
+                          : 'min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card)] px-4 text-xs font-medium text-[var(--txt)] hover:border-[var(--mut)]'
+                      }
+                    >
+                      {item.period.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          ) : null}
+
+          {vm.archivedPeriods.length > 0 ? (
+            <section className="space-y-2">
+              <h2 className="text-xs font-semibold text-[var(--dim)]">
+                {tPeriods('archivedPeriodsTitle')}
+              </h2>
+              <div
+                data-testid="periods-archived-strip"
+                className="flex flex-wrap gap-2"
+              >
+                {vm.archivedPeriods.map((item) => {
+                  const isSel = selected?.period.id === item.period.id;
+                  return (
+                    <button
+                      key={item.period.id}
+                      type="button"
+                      onClick={() => setSelectedPeriodId(item.period.id)}
+                      data-testid={`period-pill-${item.period.id}`}
+                      className={
+                        isSel
+                          ? 'min-h-12 rounded-xl bg-[var(--amber)] px-4 text-xs font-semibold text-[var(--amber-fg)]'
+                          : 'min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 text-xs text-[var(--mut)]'
+                      }
+                    >
+                      {item.period.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          ) : null}
+
+          {/* Selected period detail */}
+          {selected ? (
+            <section
+              data-testid="period-detail-card"
+              className="space-y-4 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2
+                      data-testid="period-detail-name"
+                      className="text-lg font-semibold text-[var(--txt)]"
+                    >
+                      {selected.period.name}
+                    </h2>
+                    {selected.isEnded ? (
+                      <span className="rounded-lg border border-[var(--line)] bg-[var(--card2)] px-2 py-0.5 text-xs text-[var(--dim)]">
+                        {tGoals('periodEndedBadge')}
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="num-iso mt-0.5 text-xs text-[var(--dim)]">
+                    {formatLocalDate(selected.period.starts_on, locale)}
+                    {' — '}
+                    {formatLocalDate(selected.period.ends_on, locale)}
+                  </p>
+                  {selected.period.note ? (
+                    <p className="mt-2 text-xs text-[var(--mut)]">
+                      {selected.period.note}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href={`/${locale}/periods/${selected.period.id}/edit`}
+                    data-testid="period-edit-btn"
+                    className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 text-xs font-medium text-[var(--txt)]"
+                  >
+                    {tPeriods('editPeriod')}
+                  </Link>
+
+                  {selected.period.is_archived ? (
+                    <button
+                      type="button"
+                      onClick={() => void handleUnarchive()}
+                      data-testid="period-unarchive-btn"
+                      className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--acc)] px-4 text-xs font-semibold text-[var(--acc-fg)]"
+                    >
+                      {tPeriods('unarchivePeriod')}
+                    </button>
+                  ) : null}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMoveTargetId(
+                        selected.otherPeriodsForMove[0]?.id ?? '',
+                      );
+                      setDeleteSheetOpen(true);
+                    }}
+                    data-testid="period-delete-btn"
+                    className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 text-xs font-medium text-[var(--amber)]"
+                  >
+                    {tPeriods('deletePeriod')}
+                  </button>
+                </div>
+              </div>
+
+              {/* Unified progress bar (same-unit active goals only) */}
+              {selected.progress.showUnifiedBar &&
+              selected.progress.pct !== null ? (
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="text-[var(--mut)]">
+                      {tPeriods('totalAchievedLabel')}{' '}
+                      <strong className="num-iso text-[var(--txt)]">
+                        {formatQuantityWithUnit(
+                          selected.progress.achievedUser,
+                          selected.progress.unit ?? '',
+                          2,
+                        )}
+                      </strong>
+                    </span>
+                    <span className="num-iso text-sm font-semibold text-[var(--txt)]">
+                      {formatPercent(selected.progress.pct)}
+                    </span>
+                  </div>
+                  <ProgressBar
+                    barWidth={selected.progress.barWidth}
+                    isEmpty={selected.progress.isEmptyProgress}
+                    emptyLabel={tGoals('periodEmptyBar')}
+                    ariaLabel={selected.period.name}
+                  />
+                </div>
+              ) : selected.progress.mixedUnits ? (
+                <p className="text-xs text-[var(--dim)]">
+                  {tGoals('periodMixedUnitsHint')}
+                </p>
+              ) : null}
+
+              {/* Main goal (display only — zero calculation effect per §3.1) */}
+              <div className="rounded-xl border border-[var(--line)] bg-[var(--card2)] p-3">
+                <label className="flex flex-col gap-1.5 text-xs text-[var(--mut)]">
+                  <span>{tPeriods('mainGoalLabel')}</span>
+                  <select
+                    value={selected.period.main_goal_id ?? ''}
+                    onChange={(e) => void handleMainGoalChange(e.target.value)}
+                    data-testid="period-main-goal-select"
+                    className="min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card)] px-3 text-sm text-[var(--txt)]"
+                  >
+                    <option value="">{tPeriods('noMainGoal')}</option>
+                    {selected.goals.map((card) => (
+                      <option key={card.goal.id} value={card.goal.id}>
+                        {card.goal.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {selected.mainGoal ? (
+                  <p
+                    data-testid="period-main-goal-badge"
+                    className="mt-2 text-xs font-semibold text-[var(--acc)]"
+                  >
+                    {selected.mainGoal.name}
+                  </p>
+                ) : null}
+              </div>
+
+              {/* Goals belonging to selected period */}
+              <div className="space-y-3 pt-1">
+                <h3 className="text-sm font-semibold text-[var(--txt)]">
+                  {tPeriods('goalsInPeriodTitle')}
+                </h3>
+                {selected.goals.length === 0 ? (
+                  <p className="text-sm text-[var(--mut)]">
+                    {tPeriods('noGoalsInPeriod')}
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {selected.goals.map((card) => (
+                      <GoalCard
+                        key={card.goal.id}
+                        card={card}
+                        locale={locale}
+                        onToggleFavorite={async (goalId) => {
+                          await goalsRepository.toggleFavorite(db, goalId, {
+                            timezone,
+                          });
+                          await refresh();
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            </section>
+          ) : null}
+        </>
+      )}
+
+      {/* 3-Option Period Deletion Sheet (§5.8) */}
+      {deleteSheetOpen && selected ? (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 sm:items-center"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="period-delete-sheet-title"
+          data-testid="period-delete-sheet"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setDeleteSheetOpen(false);
+          }}
+        >
+          <div className="w-full max-w-md space-y-4 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-2xl">
+            <div className="flex items-center justify-between gap-2">
+              <h2
+                id="period-delete-sheet-title"
+                className="text-base font-semibold text-[var(--txt)]"
+              >
+                {tDel('title')}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setDeleteSheetOpen(false)}
+                className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 text-xs text-[var(--mut)]"
+              >
+                {tCommon('close')}
+              </button>
+            </div>
+
+            <p className="text-xs text-[var(--mut)]">
+              {selected.allGoalsCount > 0
+                ? tDel('hasGoalsMessage', {
+                    count: formatLatinNumber(selected.allGoalsCount, 0),
+                  })
+                : tDel('noGoalsMessage')}
+            </p>
+
+            <div className="space-y-3">
+              {/* Option 1: Move goals to another period */}
+              {selected.allGoalsCount > 0 &&
+              selected.otherPeriodsForMove.length > 0 ? (
+                <div className="space-y-2 rounded-xl border border-[var(--line)] bg-[var(--card2)] p-3">
+                  <label className="flex flex-col gap-1.5 text-xs text-[var(--mut)]">
+                    <span>{tDel('selectTargetPeriod')}</span>
+                    <select
+                      value={moveTargetId}
+                      onChange={(e) => setMoveTargetId(e.target.value)}
+                      data-testid="period-delete-move-target"
+                      className="min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card)] px-3 text-sm text-[var(--txt)]"
+                    >
+                      {selected.otherPeriodsForMove.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handleDeleteStrategy('move')}
+                    data-testid="period-delete-opt-move"
+                    className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-[var(--acc)] px-4 text-xs font-semibold text-[var(--acc-fg)]"
+                  >
+                    {tDel('optionMove')}
+                  </button>
+                </div>
+              ) : null}
+
+              {/* Option 2: Detach goals (or remove empty period) */}
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handleDeleteStrategy('detach')}
+                data-testid="period-delete-opt-detach"
+                className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-[var(--amber)] bg-[var(--card2)] px-4 text-xs font-semibold text-[var(--amber)]"
+              >
+                {selected.allGoalsCount > 0
+                  ? tDel('optionDetach')
+                  : tDel('confirmDeleteEmpty')}
+              </button>
+
+              {/* Option 3: Archive period instead */}
+              {!selected.period.is_archived ? (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void handleDeleteStrategy('archive')}
+                  data-testid="period-delete-opt-archive"
+                  className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 text-xs font-medium text-[var(--txt)]"
+                >
+                  {tDel('optionArchive')}
+                </button>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

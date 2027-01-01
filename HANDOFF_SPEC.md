@@ -14,11 +14,12 @@
 **الوثائق المرجعية الملزمة داخل `i:\Mirror` (مرتّبة بالأسبقية — ADR-17):**
 1. سجل القرارات المعمارية (`docs/decisions.md` — `ADR-01` إلى `ADR-19`): له الأسبقية الحاسمة في **البنود المحسومة فيه صراحةً** كتصحيح معتمد للتعارضات والثغرات.
 2. المواصفة المرجعية (`docs/spec-ar-v1.15.md`): المرجع الأعلى في كل قاعدة سلوكية وحسابية عدا ما صحّحته `decisions.md`.
-3. البرومبت التقني التنفيذي المقفل للمرحلة الحالية: **`docs/prompts/phase-4-v1.2-progress-negatives.md`** (Milestone `v1.2` — 4 دفعات متسلسلة `Chunks 1 → 4` على `Gemini Helium XHigh`).
-4. خطة التنفيذ الشاملة (المنهجية أ — `v1.0 → v1.3`): `docs/plans/2026-12-27-mirror-master-plan.md`
-5. المراجع المغلقة السابقة: `docs/prompts/phase-1-foundation.md` و`docs/prompts/phase-2-v1.0-core.md` و`docs/prompts/phase-3-v1.1-sync-auth.md` و`docs/prompts/phase-3.5-v1.1.5-design-overhaul.md`
-6. مرجع الترحيل السابق: `docs/antigravity-handoff-v2.6.md` (`§4.1..§4.7`)
-7. مرجع السلوك واللغة البصرية فقط (محفوظ محليًا ومستبعد بـ`.gitignore` — ممنوع تعديله أو حذفه): `docs/legacy-mvp/habits-11h.html`
+3. البرومبت التقني التنفيذي المقفل لأحدث مرحلة مكتملة: **`docs/prompts/phase-4-v1.2-progress-negatives.md`** (Milestone `v1.2` — مغلقة بحكم `GO ✅`).
+4. مواثيق الوكلاء الفرعيين المحدّثة (`ADR-19`) لاستعادتها في أي شات منسّق جديد: **`docs/coordination/subagent-charters.md`**
+5. خطة التنفيذ الشاملة (المنهجية أ — `v1.0 → v1.3`): `docs/plans/2026-12-27-mirror-master-plan.md`
+6. المراجع المغلقة السابقة: `docs/prompts/phase-1-foundation.md` و`docs/prompts/phase-2-v1.0-core.md` و`docs/prompts/phase-3-v1.1-sync-auth.md` و`docs/prompts/phase-3.5-v1.1.5-design-overhaul.md`
+7. مرجع الترحيل السابق: `docs/antigravity-handoff-v2.6.md` (`§4.1..§4.7`)
+8. مرجع السلوك واللغة البصرية فقط (محفوظ محليًا ومستبعد بـ`.gitignore` — ممنوع تعديله أو حذفه): `docs/legacy-mvp/habits-11h.html`
 
 ---
 
@@ -30,61 +31,56 @@
 
 ---
 
-## 2. النطاق المعتمد لهذا الإصدار (In-Scope — Milestone v1.1 + ADR-18 ONLY)
-> **التفاصيل التقنية الكاملة ومسارات الملفات ومعايير الاختبار في `docs/prompts/phase-3-v1.1-sync-auth.md`.**
+## 2. النطاق المكتمل والمُتحقّق منه محليًا (`v1.0 → v1.2: GO ✅`) والخطوة التالية
+> **تم إغلاق `Phase 1`, `v1.0` (مرفوعة), `v1.1`, `v1.1.5`, و`v1.2` بالكامل محليًا بتوقيع `mirror-auditor` (`Gemini Neon High`: `GO ✅ 9.8/10`) وفحص `ui-visual-qa` (`Gemini Helium High`: `PASS ✅`).**
 
-1. **الثيم الفاتح الهادئ (`ADR-18` — `dark` / `light` / `system`):**
-   - إضافة توكنات `html[data-theme="light"]` في `app/globals.css` بتباين `≥ 4.5:1` وصفر ألوان حمراء، وملف منع الوميض الساكن `public/theme-init.js` (مُخزّن في `public/sw.js` وبلا `dangerouslySetInnerHTML`)، ومزوّد المظهر مع زر التبديل السريع في الرأس والخيار الثلاثي في `SettingsSheet` وتحديث `theme-color`.
-2. **المصادقة الاختيارية برابط البريد (`Magic Link` — `§6 Step 5`, `§11.3`):**
-   - مسار `app/auth/callback/route.ts` (مستبعد صراحةً من `proxy.ts` ومن `public/sw.js` مع حماية ضد `Open Redirect`) + صفحة `app/[locale]/auth/page.tsx` (بلا كلمة مرور، مهلة إعادة إرسال 60 ثانية، تراجع هادئ عند غياب متغيرات Supabase أو انقطاع الشبكة).
-   - بطاقة الحساب غير المعترضة أسفل شاشة اليوم بعد أول تسجيل (`§6 الخطوة 5`: التذكير في الفتحة التالية ثم أسبوعيًا عند اختيار «لاحقًا»، ولا تحجب أي وظيفة).
-   - مدير الجلسة (`lib/auth/session-manager.ts`): تجديد التوكن بطلب وحيد (`Single-Flight Refresh`) ومنع طرد المستخدم عند انقطاع الإنترنت ومنع الجلسة الشبحية (`Zombie Session`) عند `401/403`، وقسم الحساب الكامل في `SettingsSheet`.
-3. **الرفع الأولي الذرّي (`upload_local_snapshot` — `ADR-06`, `ADR-12`, `ADR-16 #3`):**
-   - نقل بيانات `LOCAL_USER_ID` المحلية إلى حساب المستخدم داخل معاملة خادمية واحدة عبر `rpc('upload_local_snapshot')` بمؤشر تقدّم واضح، ثم تحويل ملكية صفوف Dexie المحلية إلى `auth.uid()` وتفريغ `outbox` المحلي السابق وإجراء سحب أولي بـ`sync_seq`.
-4. **محرك المزامنة الأوفلاين (`lib/db/sync.ts` — `§11.4`, `ADR-04`, `ADR-12`, `ADR-16`):**
-   - تفريغ طابور `outbox` بترتيب `++seq` السببي (`upsert`, `soft_delete` كتومبستون، و`rpc_log_correction` عبر `rpc('log_correction')` حصرًا لا `INSERT` مباشر)، ثم سحب الفروقات بصفحات `500` عبر `sync_seq > cursor` لكل جدول، مع محفّزات الفتح و`visibilitychange` و`online` وdebounce ثانيتين و5 دقائق نشطة فقط، وحل التعارضات وعرضها في `SettingsSheet`، وزر «زامن الآن» وزر «تحميل البيانات من الخادم».
-5. **مستورد `v10 / v11` الذرّي وتقرير التحقق السداسي (`lib/import/`, `/[locale]/import`, `docs/checks.sql` — `§11.5`, `ADR-02`, `ADR-05 #5`):**
-   - تحويل كل حقول `v10/v11` بخريطة معرّفات `oldId → uuid`، وتحويل المدة الشرطي (`u_hour × 3600`, `u_minute × 60`، ورفض الوحدة غير المعروفة مع `duration`)، ومعالجة ملاحظات الأيام اليتيمة وفق `ADR-02`، وإكمال لقطات الأسابيع الناقصة، وبصمة منع تكرار الاستيراد، ومحرك التحقق ذو المستويات الستة (شاملًا بوابة فرق الصفر للمجاميع الخام)، وتقرير ترحيل قابل للتنزيل، وملف `docs/checks.sql`.
+1. **المكتمل في `v1.2` (الالتزامات `bd5f864..a58653e`):**
+   - **قوائم `<Select>` المخصّصة المضيئة (`components/ui/select.tsx`):** استبدال كامل للقوائم الـ18 الأصلية (صفر `<select>` أصلي)، إصلاح تسمية `النشطة`، والتثبيت للأعلى بفجوة `6px` دقيقة، وإغلاق تلميعات `v1.1.5` الخمسة (`APP_VERSION = '1.2.0'`).
+   - **تجميد لقطات الأسابيع المغلقة تلقائيًا (`lib/data/frozen-snapshots.ts`):** تجميد غير قابل للكتابة الفوقية للأسابيع المغلقة مع مزامنة المفاتيح الطبيعية (`ignoreDuplicates: true`) ومنع ازدواج الصفوف في Dexie بين الأجهزة المتعددة (`P1-1`).
+   - **التبويب الخامس `التقدّم` (`/[locale]/progress`) وتفاصيل الأسبوع (`/progress/week/[start]`):** مبدّل المدى، الأقسام الثلاثة المفصولة (`النقاط` بتفكيك الخصم + جدول الـ8 أسابيع بأيقونة `Lock` `12px` فقط دون رسم مصغّر أو `NumberTicker`؛ `الانتظام` الموزون لآخر 30 يومًا؛ `السلاسل` الثلاث المنفصلة + أطول سلسلة)، وفارق تقدّم الأهداف خلال المدى.
+   - **خريطة أيام الفترة الحتمية (`lib/data/heatmap.ts`) وشاشة العوائق (`/progress/obstacles`):** تدريج شهور حتمي (`≤30` / `>30` / `>60` أسبوعًا بصفر تراكب)، معاينة فورية وفتح مباشر لـ`/today?date=YYYY-MM-DD` (مقيّدًا بـ`<= today`)، وشاشة العوائق للأسباب الخمسة كلها بأشرطة محايدة بلا جمل حكمية.
+   - **العادات السلبية (`§12`):** قسم «سلبيات اليوم» (مخفي إن لم توجد سلبيات نشطة؛ `وقعت` بنبرة كهرمانية هادئة بلا أحمر + سبب اختياري + تراجع 10 ثوانٍ كامل)، وإدارة السلبيات في `/habits` بالسلسلة النظيفة وتغطية التسجيل والأرشفة فقط عند وجود سجل.
+2. **الخطوة التالية المعتمدة (بالتسلسل قبل `v1.3`):**
+   - **أولًا:** إغلاق فجوة **Supabase الحي** (تطبيق `0001..0005` على مشروع Supabase واختبار Magic Link + الرفع الذرّي + مزامنة جهازين + استيراد `v11` + عزل RLS السلبي).
+   - **ثانيًا:** رفع `main` (`v1.1 + v1.1.5 + v1.2`) إلى GitHub بموافقة المستخدم وتأكيد نجاح `GitHub Actions CI`.
+   - **ثالثًا:** التخطيط ثم تنفيذ **Milestone `v1.3`** (الدفعات الصغيرة على `Gemini Helium XHigh`): مؤقّت المدة (`§8.2`) + سؤال العادة المتعثّرة (`§8.3`) + القوالب الشخصية (`§5.10`) + تصدير CSV (`UTF-8 BOM`) + تدقيق الإطلاق النهائي.
 
 ---
 
-## 3. خارج النطاق (Out-of-Scope — ممنوع إضافته في Milestone v1.1)
-- **تبويب `التقدّم` (الداشبورد)، خريطة الأيام، جدول الـ8 أسابيع، شاشة العوائق التفصيلية، وواجهة العادات السلبية:** ← مؤجلة إلى `v1.2` (البرومبت #4). **ممنوع إظهار تبويب `التقدّم` في شريط التنقل خلال `v1.1`.**
-- **مؤقّت المدة (`§8.2`)، سؤال العادة المتعثّرة (`§8.3`)، القوالب الشخصية (`§5.10`)، وتصدير CSV:** ← مؤجلة إلى `v1.3` (البرومبت #5).
-- **مستورد `habits-3` القديم (`habits-tracker-v1`):** مؤجّل وفق `§11.5 ب`.
-- **المستبعدات الدائمة (`§9`)** وأي تعديل على هجرات `supabase/migrations/0001..0005` المنشورة.
+## 3. خارج النطاق حاليًا (مؤجّل إلى `v1.3` أو مستبعد نهائيًا)
+- **مؤجّل إلى `Milestone v1.3` (لا يُبنى قبل اعتماد خطة `v1.3`):** مؤقّت المدة (`§8.2`)، سؤال العادة المتعثّرة (`§8.3`)، القوالب الشخصية (`§5.10`)، تصدير CSV (`UTF-8 BOM`)، ودليل تمرين الاستعادة الشهري (`docs/restore-drill.md`).
+- **مستبعد نهائيًا (`§9`):** إشعارات (push/email/SMS)، ذكاء اصطناعي، مدير مهام/صندوق مهام، شاشة مراحل مستقلة، مشاركة اجتماعية، مكتبة قوالب عامة، تقويم، PDF، تحليلات سلوكية، ومستورد `habits-3` القديم (`§11.5 ب`).
+- **ممنوع تعديل أي هجرة منشورة** داخل `supabase/migrations/0001..0005`.
 
 ---
 
 ## 4. المناطق المحمية والثوابت (Protected Zones & Non-Negotiables)
 - **ملفات ومجلدات ممنوع تعديلها أو حذفها:**
-  - `docs/spec-ar-v1.15.md` · `docs/antigravity-handoff-v2.6.md` · `docs/legacy-mvp/habits-11h.html` · `docs/decisions.md` · `docs/plans/2026-12-27-mirror-master-plan.md` · `docs/prompts/phase-1-foundation.md` · `docs/prompts/phase-2-v1.0-core.md` · `docs/prompts/phase-3-v1.1-sync-auth.md` · `supabase/migrations/0001..0005`.
-- **ثوابت هندسية وأمنية لا تُخترق (`AGENTS.md` + `ADR-18`):**
-  1. صفر كلمات حكمية، صفر لون أحمر تحذيري، تباين `≥ 4.5:1` في **الوضعين الداكن والفاتح**.
-  2. صفر عمليات حسابية في `app/` و`components/`، صفر نصوص حرفية في JSX عدا `app/global-error.tsx`، صفر `eslint-disable`، صفر `dangerouslySetInnerHTML`/`eval`.
+  - `docs/spec-ar-v1.15.md` · `docs/antigravity-handoff-v2.6.md` · `docs/legacy-mvp/habits-11h.html` · `docs/decisions.md` · `docs/plans/2026-12-27-mirror-master-plan.md` · `docs/prompts/phase-1-foundation.md` · `docs/prompts/phase-2-v1.0-core.md` · `docs/prompts/phase-3-v1.1-sync-auth.md` · `docs/prompts/phase-3.5-v1.1.5-design-overhaul.md` · `docs/prompts/phase-4-v1.2-progress-negatives.md` · `supabase/migrations/0001..0005`.
+- **ثوابت هندسية وأمنية لا تُخترق (`AGENTS.md` + `ADR-18` + `ADR-19`):**
+  1. صفر كلمات حكمية، صفر لون أحمر تحذيري، مظهر ثنائي هادئ مضيء بتباين `≥ 4.5:1`، خط `IBM Plex Sans Arabic` + `Inter` محليًا، صفر `<select>` أصلي أو `<svg>` يدوية.
+  2. صفر عمليات حسابية في `app/` و`components/`، صفر `Math.min` في النقاط أو نسبة الهدف، صفر نصوص حرفية في JSX عدا `app/global-error.tsx`، صفر `eslint-disable`، صفر `dangerouslySetInnerHTML`/`eval`.
   3. صفر مفاتيح سرية أو روابط Supabase حقيقية في أي ملف متتبّع بـGit (`security:check` = `0`).
-  4. حماية `app/auth/callback/route.ts` ضد `Open Redirect` واستبعاده صراحةً من `public/sw.js` و`proxy.ts`.
-  5. التوقف المحلي (`HARD STOP`): ممنوع `git push` أو لمس Supabase حي قبل تدقيق `mirror-auditor` وموافقة المستخدم.
+  4. عزل `num-iso` للأرقام الخالصة فقط (`tabular-nums` للتواريخ والنصوص العربية).
+  5. **فصل السلطات الصارم:** المنسّق لا يعدّل كود المنتج ولا يدقّق لنفسه؛ التنفيذ حصرًا عبر `mirror-executor` بدفعات صغيرة، والتدقيق عبر `mirror-auditor` المستقل، والتوقف المحلي (`HARD STOP`) قبل أي `git push` أو عملية Supabase حية.
 
 ---
 
-## 5. الأصول الحرجة للتدقيق في جولة `mirror-auditor` (`v1.1 Crown Jewels`)
-1. **المصادقة والجلسات (`/auth/callback`, `session-manager.ts`, `proxy.ts`):** منع `Open Redirect`، منع تسريب التوكنات، منع الـ `Zombie Session`، عدم طرد المستخدم أوفلاين، وعدم تخزين `/auth/*` أو `*.supabase.co` في `sw.js`.
-2. **محرك المزامنة (`lib/db/sync.ts`, `cloud-upload.ts`):** عدم فقدان الصفوف المتساوية التوقيت عبر `sync_seq` (`LIMIT 500`)، ترتيب `++seq` السببي، عدم تكرار `log_correction` عبر `p_client_mutation_id`، حفظ التعارض في `sync_conflicts`، عدم مسح بيانات محلية عند فشل الرفع الأولي.
-3. **مستورد `v10/v11` (`lib/import/*`):** معامل الثواني (`3600` / `60` ورفض الوحدة المجهولة مع `duration`)، بوابة فرق الصفر الخام، معالجة `ADR-02` للـ`notes`، الحماية ضد Prototype Pollution و`10MB/50k`، بصمة منع الازدواج، والاتساق مع `0005_atomic_sync_and_import_rpcs.sql`.
-4. **الثيم الفاتح (`ADR-18`):** تباين `WCAG 2.2 AA ≥ 4.5:1`، منع الوميض بلا `dangerouslySetInnerHTML`، وصفر أخطاء CSP أو ألوان حمراء.
+## 5. الأصول الحرجة المحقَّق منها (`Crown Jewels` — `v1.1 + v1.1.5 + v1.2`)
+1. **المصادقة والجلسات (`/auth/callback`, `session-manager.ts`, `proxy.ts`, `sw.js`):** إعادة توجيه نسبي + `Cache-Control: no-store`، منع `Open Redirect`/`Host Header Injection`، منع `Zombie Session`، عدم طرد المستخدم أوفلاين، واستبعاد `/auth/*` و`/(ar|en)/auth` و`*.supabase.co` من `sw.js`.
+2. **محرك المزامنة واللقطات المجمّدة (`lib/db/sync.ts`, `sync-transport.ts`, `cloud-upload.ts`, `frozen-snapshots.ts`):** سحب `sync_seq` بلا فقد (`LIMIT 500`)، ترتيب `++seq` السببي، `ignoreDuplicates: true` بالمفاتيح الطبيعية للجداول المجمّدة + إزالة ازدواج Dexie بين الأجهزة المتعددة، عدم تكرار `log_correction` عبر `p_client_mutation_id`، وعدم مسح بيانات محلية عند فشل الرفع الأولي.
+3. **مستورد `v10/v11` (`lib/import/*`):** معامل الثواني (`3600`/`60` ورفض الوحدة المجهولة مع `duration`)، بوابة فرق الصفر الخام، معالجة `ADR-02` للـ`notes`، الحماية ضد Prototype Pollution و`10MB/50k`، وبصمة منع الازدواج.
+4. **التقدّم وخريطة الأيام والسلبيات (`lib/data/progress-view-models.ts`, `heatmap.ts`, `negatives-view-models.ts`, `negatives.ts`):** نقاء الحساب 100%، فصل الخام عن الصافي، حتمية عناوين الشهور بلا تراكب، أرشفة السلبيات فقط عند وجود سجل، وحفظ `weight_applied` التاريخي.
 
 ---
 
-## 6. شروط القبول قبل إغلاق Milestone v1.1 (Definition of Done — v1.1)
-- [x] `npm run typecheck` (`0`) · `npm run lint` (`0` أخطاء، `0` تحذيرات، `0` `eslint-disable`) · `npm run security:check` (`172` ملفًا، `0` مخالفات، تطابق `i18n` `100%`) · `npm run build` (`26/26` مسارًا، `0` تحذيرات).
-- [x] `npm test` (`88/88` اختبارًا عبر `14` ملف Vitest — `100%` نجاح) يشمل كل اختبارات Phase 1 و`v1.0` **بالإضافة إلى**:
-  - `tests/integration/sync-engine.test.ts` (`5/5`: عميلان متزامنان، 10 كتابات أوفلاين → مزامنة، سحب `650` صفًا متساوي التوقيت على دفعتين `500 + 150` بلا فقد، تومبستون، تصحيحان متزامنان عبر `rpc_log_correction` ينتجان `sync_conflicts` مع عدم تكرار `p_client_mutation_id`، وفشل رفع أولي بلا ضياع).
-  - `tests/unit/v11-importer.test.ts` (`6/6`: تحويل `u_hour × 3600` و`u_minute × 60`، رفض وحدة مجهولة مع `duration`، ملاحظات `ADR-02` اليتيمة، `other` بلا ملاحظة، `tired → fatigue`، إكمال لقطة أسبوع ناقصة، بوابة فرق الصفر الخام، بصمة منع الازدواج مقابل `v10 → v11`، وإثبات الحتمية المستوى 6).
-  - `tests/unit/theme-and-auth.test.ts` (`4/4`: تفضيلات `dark/light/system`، حماية `Open Redirect` في `/auth/callback`، دورة تأجيل بطاقة الحساب `§6 الخطوة 5`، ومنع طرد المستخدم أوفلاين و`Zombie Session` في `session-manager`).
-- [x] `npm run test:e2e` (`49/49` اختبار Playwright إنتاجي): اجتياز كل اختبارات `v1.0` الـ46 (شاملًا `PWA Offline Reload` على `mirror-shell-v2`) + اختبارات `v1.1` الجديدة الـ3 (`07-v1.1-theme-auth-import.spec.ts`: تبديل المظهر وثباته وفحص الوضعين الداكن والفاتح على `390×844` و`1280×800` باللغتين، صفحة `/auth` وحماية `/auth/callback` وبطاقة الحساب بعد أول تسجيل، ومسار `/import` كاملًا بملف `v11` حقيقي + التقرير السداسي + رفض التكرار + مسار الحقل الخاطئ).
-- [x] تدقيق أمني ومنطقي عميق من المنسّق على كامل `git diff` لـ `v1.1` (صفر `P0` وصفر `P1` مع تحصين إضافي لـ `/auth/callback` بإعادة توجيه نسبي + `Cache-Control: no-store` منعًا لـ `Host Header Injection`) — مع إمكانية تشغيل جولة ثانية عبر `mirror-auditor` بعد تجدّد حصة الوكلاء الفرعيين قبل الرفع إن رغب المستخدم.
-- [x] جميع الملفات المحمية لم تُمس (سوى إضافة `docs/checks.sql` المخطّطة)، `git status --short` فارغ، والتوقف محليًا قبل أي `git push` أو لمس Supabase حي.
+## 6. شروط القبول المغلقة لـ Milestone v1.2 (`GO ✅`)
+- [x] `npm run typecheck` (`0`) · `npm run lint` (`0` أخطاء، `0` تحذيرات، `0` `eslint-disable`) · `npm run security:check` (`199` ملفًا، `0` مخالفات، تطابق `i18n` `100%`) · `npm run build` نظيف (`30/30` مسارًا، `0` تحذيرات).
+- [x] `npm test` (`18/18` ملف Vitest — **`113/113`** اختبارًا ناجحًا متضمنًا اختبار تجميد الأسابيع وتصادم الجهازين `P1-1` واختبارات خريطة الأيام `12..80` أسبوعًا والعوائق والعادات السلبية و`PGlite`).
+- [x] `npm run test:e2e` (**`57/57`** اختبار Playwright إنتاجي ناجح عبر `01..08` متضمنًا `<Select>` المخصّص، التبويبات الـ5، خريطة الأيام، العوائق، السلبيات، إعادة التحميل أوفلاين #41، والوصول المباشر لصفحة الأسبوع وفحص BiDi #57).
+- [x] تدقيق مستقل شامل عبر **`mirror-auditor` (`Gemini Neon High`)**: **`GO ✅`** (`9.8 / 10` عبر المحاور الخمسة، `0 P0`، `0 P1`، `0 كود P2`).
+- [x] فحص بصري حي عبر **`browser` (`ui-visual-qa` على `Gemini Helium High`)**: **`PASS ✅`** على `http://127.0.0.1:3000` (HTTP `200` للوصول المباشر، BiDi عربي سليم، `<Select>` بلا فجوة عائمة، 5 تبويبات متزنة).
+- [x] المناطق المحمية لم تُمس، `git status --short` نظيف، والتوقف محليًا قبل أي `git push` أو لمس Supabase حي.
 
 ---
 

@@ -220,6 +220,7 @@
     "searchPlaceholder": "ابحث باسم الهدف...",
     "searchLabel": "البحث في الأهداف",
     "filterStatus": "الحالة",
+    "filterActive": "النشطة",
     "filterPeriod": "الفترة",
     "filterUnit": "الوحدة",
     "sortBy": "الترتيب",

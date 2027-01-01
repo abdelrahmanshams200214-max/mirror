@@ -26,6 +26,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
+import { Select } from '@/components/ui/select';
 import { ErrorRetryCard, PageSkeleton } from '@/components/ui/skeleton-blocks';
 import type { ISODate } from '@/lib/calc/date';
 import {
@@ -394,8 +395,8 @@ export function HabitsListView() {
                     </div>
                   </button>
 
-                  {/* WCAG 2.5.7 reorder buttons */}
-                  <div className="flex shrink-0 items-center gap-2">
+                  {/* WCAG 2.5.7 reorder buttons — stacked vertically on mobile to keep Arabic titles wide */}
+                  <div className="flex shrink-0 flex-col items-center gap-2 sm:flex-row">
                     <Button
                       variant="secondary"
                       size="icon"
@@ -721,20 +722,19 @@ export function HabitsListView() {
                           aria-label={tToday('exceptionToLabel')}
                           className={cn(INPUT_CLS, 'num-iso bg-[var(--card)] text-xs')}
                         />
-                        <select
+                        <Select
+                          size="sm"
                           value={excReason}
-                          onChange={(e) =>
-                            setExcReason(e.target.value as ExceptionReason)
+                          onValueChange={(next) =>
+                            setExcReason(next as ExceptionReason)
                           }
-                          aria-label={tToday('exceptionReasonLabel')}
-                          className={cn(INPUT_CLS, 'bg-[var(--card)] text-xs')}
-                        >
-                          {EXCEPTION_REASONS.map((r) => (
-                            <option key={r} value={r}>
-                              {tReasons(r)}
-                            </option>
-                          ))}
-                        </select>
+                          ariaLabel={tToday('exceptionReasonLabel')}
+                          triggerClassName="bg-[var(--card)] text-xs"
+                          options={EXCEPTION_REASONS.map((r) => ({
+                            value: r,
+                            label: tReasons(r),
+                          }))}
+                        />
                         <Button
                           variant="outline-accent"
                           size="sm"

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   ALL_PUBLIC_TABLES,
+  APP_VERSION,
   CURRENT_SCHEMA_VERSION,
   LOCAL_USER_ID,
   MAX_IMPORT_BYTES,
@@ -38,7 +39,7 @@ import {
 } from './repositories/base';
 import { snapshotsRepository } from './repositories/snapshots';
 
-export const APP_VERSION = '1.0.0' as const;
+export { APP_VERSION };
 
 export type BackupTablesPayload = {
   [K in PublicTableName]: TableRowOf<K>[];

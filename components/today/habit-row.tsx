@@ -21,6 +21,7 @@ import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ProgressBar } from '@/components/ui/progress-bar';
+import { Select } from '@/components/ui/select';
 import type { ISODate } from '@/lib/calc/date';
 import {
   computeSteppedUserValue,
@@ -687,23 +688,25 @@ export function HabitRow({
                   </label>
                 </div>
 
-                <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
-                  <span>{tToday('exceptionReasonLabel')}</span>
-                  <select
+                <div className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
+                  <label htmlFor={`habit-exception-reason-${item.action.id}`}>
+                    {tToday('exceptionReasonLabel')}
+                  </label>
+                  <Select
+                    id={`habit-exception-reason-${item.action.id}`}
                     value={excReason}
-                    onChange={(e) =>
-                      setExcReason(e.target.value as ExceptionReason)
+                    onValueChange={(next) =>
+                      setExcReason(next as ExceptionReason)
                     }
-                    data-testid={`habit-exception-reason-${item.action.id}`}
-                    className={cn(INPUT_CLS, 'bg-[var(--card)]')}
-                  >
-                    {EXCEPTION_REASONS.map((r) => (
-                      <option key={r} value={r}>
-                        {tReasons(r)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    testId={`habit-exception-reason-${item.action.id}`}
+                    ariaLabel={tToday('exceptionReasonLabel')}
+                    triggerClassName="bg-[var(--card)]"
+                    options={EXCEPTION_REASONS.map((r) => ({
+                      value: r,
+                      label: tReasons(r),
+                    }))}
+                  />
+                </div>
 
                 <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
                   <span>{tToday('exceptionNoteLabel')}</span>

@@ -19,6 +19,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ProgressBar } from '@/components/ui/progress-bar';
+import { Select } from '@/components/ui/select';
 import { ErrorRetryCard, PageSkeleton } from '@/components/ui/skeleton-blocks';
 import type { ISODate } from '@/lib/calc/date';
 import {
@@ -196,99 +197,127 @@ export function GoalsListView() {
         <div className="border-t border-[var(--line)]/70 pt-3">
           <div className="grid min-w-0 grid-cols-1 gap-2.5 lg:grid-cols-[3fr_2fr] lg:items-end">
             <div className="grid min-w-0 grid-cols-3 gap-2">
-              <label className="flex min-w-0 flex-col gap-1">
-                <span className="min-w-0 break-words px-0.5 text-xs font-medium text-[var(--mut)]">
+              <div className="flex min-w-0 flex-col gap-1">
+                <label
+                  htmlFor="goals-filter-status"
+                  className="min-w-0 break-words px-0.5 text-xs font-medium text-[var(--mut)]"
+                >
                   {tGoals('filterStatus')}
-                </span>
-                <select
+                </label>
+                <Select
+                  id="goals-filter-status"
+                  size="sm"
                   value={statusFilter}
-                  onChange={(e) =>
-                    setStatusFilter(
-                      e.target.value as GoalsListFilters['statusFilter'],
-                    )
+                  onValueChange={(next) =>
+                    setStatusFilter(next as GoalsListFilters['statusFilter'])
                   }
-                  aria-label={tGoals('filterStatus')}
-                  data-testid="goals-filter-status"
-                  className={cn(INPUT_CLS, 'px-2 text-xs sm:px-3')}
-                >
-                  <option value="all">{tCommon('all')}</option>
-                  <option value="active">{tGoals('title')}</option>
-                  <option value="paused">
-                    {tGoals('pausedSectionTitle', { count: vm.pausedGoals.length })}
-                  </option>
-                  <option value="archived">
-                    {tGoals('archivedSectionTitle', {
-                      count: vm.archivedGoals.length,
-                    })}
-                  </option>
-                  <option value="abandoned">
-                    {tGoals('abandonedSectionTitle', {
-                      count: vm.abandonedGoals.length,
-                    })}
-                  </option>
-                </select>
-              </label>
+                  ariaLabel={tGoals('filterStatus')}
+                  testId="goals-filter-status"
+                  triggerClassName="px-2 text-xs sm:px-3"
+                  options={[
+                    { value: 'all', label: tCommon('all') },
+                    { value: 'active', label: tGoals('filterActive') },
+                    {
+                      value: 'paused',
+                      label: tGoals('pausedSectionTitle', {
+                        count: vm.pausedGoals.length,
+                      }),
+                    },
+                    {
+                      value: 'archived',
+                      label: tGoals('archivedSectionTitle', {
+                        count: vm.archivedGoals.length,
+                      }),
+                    },
+                    {
+                      value: 'abandoned',
+                      label: tGoals('abandonedSectionTitle', {
+                        count: vm.abandonedGoals.length,
+                      }),
+                    },
+                  ]}
+                />
+              </div>
 
-              <label className="flex min-w-0 flex-col gap-1">
-                <span className="min-w-0 break-words px-0.5 text-xs font-medium text-[var(--mut)]">
+              <div className="flex min-w-0 flex-col gap-1">
+                <label
+                  htmlFor="goals-filter-period"
+                  className="min-w-0 break-words px-0.5 text-xs font-medium text-[var(--mut)]"
+                >
                   {tGoals('filterPeriod')}
-                </span>
-                <select
+                </label>
+                <Select
+                  id="goals-filter-period"
+                  size="sm"
                   value={periodFilter}
-                  onChange={(e) => setPeriodFilter(e.target.value)}
-                  aria-label={tGoals('filterPeriod')}
-                  data-testid="goals-filter-period"
-                  className={cn(INPUT_CLS, 'px-2 text-xs sm:px-3')}
-                >
-                  <option value="all">{tCommon('all')}</option>
-                  <option value="none">{tGoals('withoutPeriodSection')}</option>
-                  {vm.availablePeriods.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  onValueChange={setPeriodFilter}
+                  ariaLabel={tGoals('filterPeriod')}
+                  testId="goals-filter-period"
+                  triggerClassName="px-2 text-xs sm:px-3"
+                  options={[
+                    { value: 'all', label: tCommon('all') },
+                    {
+                      value: 'none',
+                      label: tGoals('withoutPeriodSection'),
+                    },
+                    ...vm.availablePeriods.map((p) => ({
+                      value: p.id,
+                      label: p.name,
+                    })),
+                  ]}
+                />
+              </div>
 
-              <label className="flex min-w-0 flex-col gap-1">
-                <span className="min-w-0 break-words px-0.5 text-xs font-medium text-[var(--mut)]">
-                  {tGoals('filterUnit')}
-                </span>
-                <select
-                  value={unitFilter}
-                  onChange={(e) => setUnitFilter(e.target.value)}
-                  aria-label={tGoals('filterUnit')}
-                  data-testid="goals-filter-unit"
-                  className={cn(INPUT_CLS, 'px-2 text-xs sm:px-3')}
+              <div className="flex min-w-0 flex-col gap-1">
+                <label
+                  htmlFor="goals-filter-unit"
+                  className="min-w-0 break-words px-0.5 text-xs font-medium text-[var(--mut)]"
                 >
-                  <option value="all">{tCommon('all')}</option>
-                  {vm.availableUnits.map((u) => (
-                    <option key={u} value={u}>
-                      {u}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  {tGoals('filterUnit')}
+                </label>
+                <Select
+                  id="goals-filter-unit"
+                  size="sm"
+                  value={unitFilter}
+                  onValueChange={setUnitFilter}
+                  ariaLabel={tGoals('filterUnit')}
+                  testId="goals-filter-unit"
+                  triggerClassName="px-2 text-xs sm:px-3"
+                  options={[
+                    { value: 'all', label: tCommon('all') },
+                    ...vm.availableUnits.map((u) => ({
+                      value: u,
+                      label: u,
+                    })),
+                  ]}
+                />
+              </div>
             </div>
 
             <div className="grid min-w-0 grid-cols-2 items-end gap-2">
-              <label className="flex min-w-0 flex-col gap-1">
-                <span className="min-w-0 break-words px-0.5 text-xs font-medium text-[var(--mut)]">
-                  {tGoals('sortBy')}
-                </span>
-                <select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as GoalsSortBy)}
-                  aria-label={tGoals('sortBy')}
-                  data-testid="goals-sort-select"
-                  className={cn(INPUT_CLS, 'px-2 text-xs sm:px-3')}
+              <div className="flex min-w-0 flex-col gap-1">
+                <label
+                  htmlFor="goals-sort-select"
+                  className="min-w-0 break-words px-0.5 text-xs font-medium text-[var(--mut)]"
                 >
-                  <option value="manual">{tGoals('sortManual')}</option>
-                  <option value="deadline">{tGoals('sortDeadline')}</option>
-                  <option value="pct">{tGoals('sortPct')}</option>
-                  <option value="updated">{tGoals('sortUpdated')}</option>
-                </select>
-              </label>
+                  {tGoals('sortBy')}
+                </label>
+                <Select
+                  id="goals-sort-select"
+                  size="sm"
+                  value={sortBy}
+                  onValueChange={(next) => setSortBy(next as GoalsSortBy)}
+                  ariaLabel={tGoals('sortBy')}
+                  testId="goals-sort-select"
+                  triggerClassName="px-2 text-xs sm:px-3"
+                  options={[
+                    { value: 'manual', label: tGoals('sortManual') },
+                    { value: 'deadline', label: tGoals('sortDeadline') },
+                    { value: 'pct', label: tGoals('sortPct') },
+                    { value: 'updated', label: tGoals('sortUpdated') },
+                  ]}
+                />
+              </div>
 
               <Button
                 variant={favoritesOnly ? 'amber' : 'secondary'}

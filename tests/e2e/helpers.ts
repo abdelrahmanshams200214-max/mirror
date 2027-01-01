@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export const LOCAL_USER_ID = '00000000-0000-0000-0000-000000000000';
 
@@ -142,4 +142,42 @@ export function attachPageAuditTrackers(page: Page) {
   });
 
   return { consoleErrors, pageErrors, externalRequests };
+}
+
+/**
+ * Selects an option from our custom portal-based `<Select>` component
+ * by clicking the combobox trigger and choosing `[data-option-value="..."]`.
+ */
+export async function selectCustomOption(
+  page: Page,
+  triggerOrTestId: string | Locator,
+  value: string,
+) {
+  const trigger =
+    typeof triggerOrTestId === 'string'
+      ? page.getByTestId(triggerOrTestId)
+      : triggerOrTestId;
+  await trigger.click();
+  const listbox = page.locator('[role="listbox"]').last();
+  await expect(listbox).toBeVisible();
+  const option = listbox.locator(
+    `[role="option"][data-option-value=${JSON.stringify(value)}]`,
+  );
+  await option.click();
+  await expect(listbox).toBeHidden();
+}
+
+/** Opens a custom `<Select>` portal, returns its option locators, and keeps it open for assertions/closing. */
+export async function openCustomSelectListbox(
+  page: Page,
+  triggerOrTestId: string | Locator,
+): Promise<Locator> {
+  const trigger =
+    typeof triggerOrTestId === 'string'
+      ? page.getByTestId(triggerOrTestId)
+      : triggerOrTestId;
+  await trigger.click();
+  const listbox = page.locator('[role="listbox"]').last();
+  await expect(listbox).toBeVisible();
+  return listbox;
 }

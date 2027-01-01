@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { useMirrorData } from '@/components/providers/mirror-data-provider';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Select } from '@/components/ui/select';
 import { ShineBorder } from '@/components/ui/shine-border';
 import { deriveUnitKey } from '@/lib/calc/units';
 import { DEFAULT_UNIT } from '@/lib/data/constants';
@@ -323,12 +324,15 @@ export function OnboardingFlow() {
               </label>
 
               <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                <label className="flex flex-col gap-1.5 text-xs font-medium text-[var(--mut)]">
-                  <span>{tHabits('measureLabel')}</span>
-                  <select
+                <div className="flex flex-col gap-1.5 text-xs font-medium text-[var(--mut)]">
+                  <label htmlFor="onboarding-measure-type">
+                    {tHabits('measureLabel')}
+                  </label>
+                  <Select
+                    id="onboarding-measure-type"
                     value={measureType}
-                    onChange={(e) => {
-                      const next = e.target.value as MeasureType;
+                    onValueChange={(nextRaw) => {
+                      const next = nextRaw as MeasureType;
                       setMeasureType(next);
                       if (next === 'duration') {
                         setUnit(tMeasure('unitSuggestions.minute'));
@@ -336,14 +340,15 @@ export function OnboardingFlow() {
                         setUnit(tMeasure('unitSuggestions.stage'));
                       }
                     }}
-                    data-testid="onboarding-measure-type"
-                    className={INPUT_CLS}
-                  >
-                    <option value="count">{tMeasure('count')}</option>
-                    <option value="duration">{tMeasure('duration')}</option>
-                    <option value="stages">{tMeasure('stages')}</option>
-                  </select>
-                </label>
+                    testId="onboarding-measure-type"
+                    ariaLabel={tHabits('measureLabel')}
+                    options={[
+                      { value: 'count', label: tMeasure('count') },
+                      { value: 'duration', label: tMeasure('duration') },
+                      { value: 'stages', label: tMeasure('stages') },
+                    ]}
+                  />
+                </div>
 
                 <label className="flex flex-col gap-1.5 text-xs font-medium text-[var(--mut)]">
                   <span>{tHabits('unitLabel')}</span>
@@ -379,22 +384,26 @@ export function OnboardingFlow() {
                 )}
               </div>
 
-              <label className="flex flex-col gap-1.5 text-xs font-medium text-[var(--mut)]">
-                <span>{tHabits('recurrenceLabel')}</span>
-                <select
+              <div className="flex flex-col gap-1.5 text-xs font-medium text-[var(--mut)]">
+                <label htmlFor="onboarding-recurrence">
+                  {tHabits('recurrenceLabel')}
+                </label>
+                <Select
+                  id="onboarding-recurrence"
                   value={recurrence}
-                  onChange={(e) =>
-                    setRecurrence(e.target.value as RecurrenceType)
+                  onValueChange={(next) =>
+                    setRecurrence(next as RecurrenceType)
                   }
-                  data-testid="onboarding-recurrence"
-                  className={INPUT_CLS}
-                >
-                  <option value="daily">{tRec('daily')}</option>
-                  <option value="specific_days">{tRec('specific_days')}</option>
-                  <option value="weekly_count">{tRec('weekly_count')}</option>
-                  <option value="interval_days">{tRec('interval_days')}</option>
-                </select>
-              </label>
+                  testId="onboarding-recurrence"
+                  ariaLabel={tHabits('recurrenceLabel')}
+                  options={[
+                    { value: 'daily', label: tRec('daily') },
+                    { value: 'specific_days', label: tRec('specific_days') },
+                    { value: 'weekly_count', label: tRec('weekly_count') },
+                    { value: 'interval_days', label: tRec('interval_days') },
+                  ]}
+                />
+              </div>
 
               {recurrence === 'specific_days' ? (
                 <div className="flex flex-wrap gap-2">

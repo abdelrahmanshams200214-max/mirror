@@ -18,6 +18,7 @@ import {
   type AuthSessionSnapshot,
 } from '@/lib/auth/session-manager';
 import { Calc } from '@/lib/calc';
+import { ensureClosedWeekSnapshots } from '@/lib/data/frozen-snapshots';
 import {
   getActiveUserId,
   goalsRepository,
@@ -177,6 +178,7 @@ export function MirrorDataProvider({
   const undoCounterRef = useRef(0);
   const undoTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const autoResumeCheckedRef = useRef(false);
+  const frozenWeeksCheckedForRef = useRef<string | null>(null);
   const syncEngineRef = useRef<MirrorSyncEngine | null>(null);
   const transportRef = useRef<SyncTransport | null>(null);
   const debounceSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
@@ -212,26 +214,47 @@ export function MirrorDataProvider({
         const loaded = await loadAppState(db);
         if (!active) return;
 
+        let current = loaded;
+        let shouldReload = false;
+
         if (!autoResumeCheckedRef.current) {
           autoResumeCheckedRef.current = true;
           const resumed = await goalsRepository.autoResumeExpiredPausedGoals(
             db,
-            loaded.ctx.today,
-            { timezone: loaded.ctx.timezone },
+            current.ctx.today,
+            { timezone: current.ctx.timezone },
           );
           if (!active) return;
           if (resumed.length > 0) {
             setAutoResumedGoalNames(resumed.map((g) => g.name));
-            const reloaded = await loadAppState(db);
-            if (!active) return;
-            setState(reloaded);
-            setError(false);
-            setLoading(false);
-            return;
+            shouldReload = true;
           }
         }
 
-        setState(loaded);
+        if (shouldReload) {
+          current = await loadAppState(db);
+          if (!active) return;
+          shouldReload = false;
+        }
+
+        if (frozenWeeksCheckedForRef.current !== current.activeUserId) {
+          frozenWeeksCheckedForRef.current = current.activeUserId;
+          const freezeResult = await ensureClosedWeekSnapshots(
+            db,
+            current.ctx,
+            {
+              userId: current.activeUserId,
+              timezone: current.ctx.timezone,
+            },
+          );
+          if (!active) return;
+          if (freezeResult.frozenWeeks.length > 0) {
+            current = await loadAppState(db);
+            if (!active) return;
+          }
+        }
+
+        setState(current);
         setError(false);
         setLoading(false);
       } catch {

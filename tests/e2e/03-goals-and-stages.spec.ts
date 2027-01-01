@@ -323,9 +323,14 @@ test.describe('Goals List, Detail, Inline Stages (ADR-01), Link/Unlink, Pause & 
     await page.locator('[data-testid^="standalone-link-btn-"]').first().click();
 
     // Only matching unit goal appears in selector
-    const options = page.getByTestId('link-sheet-select').locator('option');
+    await page.getByTestId('link-sheet-select').click();
+    const listbox = page.getByTestId('link-sheet-select-listbox');
+    await expect(listbox).toBeVisible();
+    const options = listbox.locator('[role="option"]');
     await expect(options).toHaveCount(1);
     await expect(options.first()).toContainText('هدف صفحات');
+    await page.keyboard.press('Escape');
+    await expect(listbox).toBeHidden();
     await expect(page.getByTestId('link-sheet-preview')).toContainText(
       'سيبدأ احتساب هذا الفعل للهدف',
     );

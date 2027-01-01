@@ -29,6 +29,7 @@ import { useTheme } from '@/components/providers/theme-provider';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Select } from '@/components/ui/select';
 import { CURRENT_SCHEMA_VERSION, MAX_IMPORT_BYTES } from '@/lib/data/constants';
 import {
   APP_VERSION,
@@ -388,7 +389,7 @@ export function SettingsSheet() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex justify-end overflow-hidden overscroll-contain bg-black/60 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="settings-sheet-title"
@@ -418,7 +419,7 @@ export function SettingsSheet() {
           </Button>
         </header>
 
-        <div className="flex-1 space-y-5 overflow-y-auto px-4 py-5 sm:px-5">
+        <div className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-5 sm:px-5">
           {/* Account & Sync (§5.5 #1, §11.3, §11.4) */}
           <Card
             data-testid="settings-account-section"
@@ -720,47 +721,50 @@ export function SettingsSheet() {
           <Card className="space-y-3.5 p-5">
             <SectionHeading icon={Calendar} title={tSettings('weekSection')} />
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-              <label className="flex flex-col gap-1.5 text-xs font-medium text-[var(--mut)]">
-                <span>{tSettings('weekStartLabel')}</span>
-                <select
-                  value={weekStart}
-                  onChange={(e) =>
+              <div className="flex flex-col gap-1.5 text-xs font-medium text-[var(--mut)]">
+                <label htmlFor="settings-week-start">
+                  {tSettings('weekStartLabel')}
+                </label>
+                <Select
+                  id="settings-week-start"
+                  value={String(weekStart)}
+                  onValueChange={(next) =>
                     void handleProfileChange({
-                      week_start: Number(e.target.value),
+                      week_start: Number(next),
                     })
                   }
-                  data-testid="settings-week-start"
-                  className={INPUT_CLS}
-                >
-                  {WEEKDAY_INDICES.map((dayIdx) => (
-                    <option key={dayIdx} value={dayIdx}>
-                      {tWeekdays(String(dayIdx))}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  testId="settings-week-start"
+                  ariaLabel={tSettings('weekStartLabel')}
+                  options={WEEKDAY_INDICES.map((dayIdx) => ({
+                    value: String(dayIdx),
+                    label: tWeekdays(String(dayIdx)),
+                  }))}
+                />
+              </div>
 
-              <label className="flex flex-col gap-1.5 text-xs font-medium text-[var(--mut)]">
-                <span>{tSettings('restWeekdayLabel')}</span>
-                <select
+              <div className="flex flex-col gap-1.5 text-xs font-medium text-[var(--mut)]">
+                <label htmlFor="settings-rest-weekday">
+                  {tSettings('restWeekdayLabel')}
+                </label>
+                <Select
+                  id="settings-rest-weekday"
                   value={restWeekday === null ? '' : String(restWeekday)}
-                  onChange={(e) =>
+                  onValueChange={(next) =>
                     void handleProfileChange({
-                      rest_weekday:
-                        e.target.value === '' ? null : Number(e.target.value),
+                      rest_weekday: next === '' ? null : Number(next),
                     })
                   }
-                  data-testid="settings-rest-weekday"
-                  className={INPUT_CLS}
-                >
-                  <option value="">{tSettings('noRestWeekday')}</option>
-                  {WEEKDAY_INDICES.map((dayIdx) => (
-                    <option key={dayIdx} value={dayIdx}>
-                      {tWeekdays(String(dayIdx))}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  testId="settings-rest-weekday"
+                  ariaLabel={tSettings('restWeekdayLabel')}
+                  options={[
+                    { value: '', label: tSettings('noRestWeekday') },
+                    ...WEEKDAY_INDICES.map((dayIdx) => ({
+                      value: String(dayIdx),
+                      label: tWeekdays(String(dayIdx)),
+                    })),
+                  ]}
+                />
+              </div>
             </div>
           </Card>
 

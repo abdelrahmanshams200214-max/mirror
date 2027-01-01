@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 import { useMirrorData } from '@/components/providers/mirror-data-provider';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Select } from '@/components/ui/select';
 import { ErrorRetryCard, PageSkeleton } from '@/components/ui/skeleton-blocks';
 import { Calc, weekStartOf } from '@/lib/calc';
 import { deriveUnitKey } from '@/lib/calc/units';
@@ -391,22 +392,23 @@ function HabitFormInner({
 
           {/* Optional linked goal (works with 0 goals per ADR-07!) */}
           {mode === 'create' ? (
-            <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
-              <span>{tForm('goalLabel')}</span>
-              <select
+            <div className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
+              <label htmlFor="habit-form-goal">{tForm('goalLabel')}</label>
+              <Select
+                id="habit-form-goal"
                 value={goalId}
-                onChange={(e) => handleGoalSelectChange(e.target.value)}
-                data-testid="habit-form-goal"
-                className={INPUT_CLS}
-              >
-                <option value="">{tForm('noGoalOption')}</option>
-                {activeGoals.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.name} ({g.unit})
-                  </option>
-                ))}
-              </select>
-            </label>
+                onValueChange={handleGoalSelectChange}
+                testId="habit-form-goal"
+                ariaLabel={tForm('goalLabel')}
+                options={[
+                  { value: '', label: tForm('noGoalOption') },
+                  ...activeGoals.map((g) => ({
+                    value: g.id,
+                    label: `${g.name} (${g.unit})`,
+                  })),
+                ]}
+              />
+            </div>
           ) : null}
 
           {/* Goal unit badge + open goal link (§5.6) */}
@@ -442,13 +444,14 @@ function HabitFormInner({
         {/* Measure Type, Unit & Recurrence */}
         <Card className="space-y-4 p-5 sm:p-6">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
-              <span>{tForm('measureLabel')}</span>
-              <select
+            <div className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
+              <label htmlFor="habit-form-measure">{tForm('measureLabel')}</label>
+              <Select
+                id="habit-form-measure"
                 value={measureType}
                 disabled={lockMeasureInputs}
-                onChange={(e) => {
-                  const next = e.target.value as MeasureType;
+                onValueChange={(nextRaw) => {
+                  const next = nextRaw as MeasureType;
                   setMeasureType(next);
                   if (next === 'duration') {
                     setUnit(tMeasure('unitSuggestions.minute'));
@@ -456,14 +459,15 @@ function HabitFormInner({
                     setUnit(tMeasure('unitSuggestions.stage'));
                   }
                 }}
-                data-testid="habit-form-measure"
-                className={INPUT_CLS}
-              >
-                <option value="count">{tMeasure('count')}</option>
-                <option value="duration">{tMeasure('duration')}</option>
-                <option value="stages">{tMeasure('stages')}</option>
-              </select>
-            </label>
+                testId="habit-form-measure"
+                ariaLabel={tForm('measureLabel')}
+                options={[
+                  { value: 'count', label: tMeasure('count') },
+                  { value: 'duration', label: tMeasure('duration') },
+                  { value: 'stages', label: tMeasure('stages') },
+                ]}
+              />
+            </div>
 
             <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
               <span>{tForm('unitLabel')}</span>
@@ -487,20 +491,24 @@ function HabitFormInner({
           ) : null}
 
           {/* Recurrence (4 types) */}
-          <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
-            <span>{tForm('recurrenceLabel')}</span>
-            <select
+          <div className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
+            <label htmlFor="habit-form-recurrence">
+              {tForm('recurrenceLabel')}
+            </label>
+            <Select
+              id="habit-form-recurrence"
               value={recurrence}
-              onChange={(e) => setRecurrence(e.target.value as RecurrenceType)}
-              data-testid="habit-form-recurrence"
-              className={INPUT_CLS}
-            >
-              <option value="daily">{tRec('daily')}</option>
-              <option value="specific_days">{tRec('specific_days')}</option>
-              <option value="weekly_count">{tRec('weekly_count')}</option>
-              <option value="interval_days">{tRec('interval_days')}</option>
-            </select>
-          </label>
+              onValueChange={(next) => setRecurrence(next as RecurrenceType)}
+              testId="habit-form-recurrence"
+              ariaLabel={tForm('recurrenceLabel')}
+              options={[
+                { value: 'daily', label: tRec('daily') },
+                { value: 'specific_days', label: tRec('specific_days') },
+                { value: 'weekly_count', label: tRec('weekly_count') },
+                { value: 'interval_days', label: tRec('interval_days') },
+              ]}
+            />
+          </div>
 
           {recurrence === 'specific_days' ? (
             <div className="space-y-2">

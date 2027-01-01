@@ -4,6 +4,7 @@ import { Calendar, Link2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import { Select } from '@/components/ui/select';
 import type { ISODate } from '@/lib/calc/date';
 import { formatLocalDate } from '@/lib/i18n/format';
 import type { AppLocale } from '@/lib/i18n/routing';
@@ -167,8 +168,8 @@ export function LinkActionSheet(props: LinkActionSheetProps) {
           </p>
         ) : (
           <div className="mt-4 space-y-4">
-            <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
-              <span className="min-w-0 break-words">
+            <div className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
+              <label htmlFor="link-sheet-select" className="min-w-0 break-words">
                 {props.mode === 'from-action'
                   ? tLink('selectGoalLabel', {
                       measure: tMeasure(measureType),
@@ -178,26 +179,36 @@ export function LinkActionSheet(props: LinkActionSheetProps) {
                       measure: tMeasure(measureType),
                       unit,
                     })}
-              </span>
-              <select
+              </label>
+              <Select
+                id="link-sheet-select"
                 value={selectedId}
-                onChange={(e) => setSelectedId(e.target.value)}
-                data-testid="link-sheet-select"
-                className={INPUT_CLS}
-              >
-                {props.mode === 'from-action'
-                  ? props.eligibleGoals.map((g) => (
-                      <option key={g.id} value={g.id}>
-                        {g.name}
-                      </option>
-                    ))
-                  : props.eligibleActions.map((item) => (
-                      <option key={item.action.id} value={item.action.id}>
-                        {item.action.name}
-                      </option>
-                    ))}
-              </select>
-            </label>
+                onValueChange={setSelectedId}
+                testId="link-sheet-select"
+                ariaLabel={
+                  props.mode === 'from-action'
+                    ? tLink('selectGoalLabel', {
+                        measure: tMeasure(measureType),
+                        unit,
+                      })
+                    : tLink('selectActionLabel', {
+                        measure: tMeasure(measureType),
+                        unit,
+                      })
+                }
+                options={
+                  props.mode === 'from-action'
+                    ? props.eligibleGoals.map((g) => ({
+                        value: g.id,
+                        label: g.name,
+                      }))
+                    : props.eligibleActions.map((item) => ({
+                        value: item.action.id,
+                        label: item.action.name,
+                      }))
+                }
+              />
+            </div>
 
             <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
               <span>{tLink('fromDateLabel')}</span>

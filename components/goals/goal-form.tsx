@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 import { useMirrorData } from '@/components/providers/mirror-data-provider';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Select } from '@/components/ui/select';
 import { ErrorRetryCard, PageSkeleton } from '@/components/ui/skeleton-blocks';
 import { deriveUnitKey } from '@/lib/calc/units';
 import { DEFAULT_UNIT } from '@/lib/data/constants';
@@ -372,22 +373,20 @@ function GoalFormInner({
           </label>
 
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end">
-            <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-xs text-[var(--mut)]">
-              <span>{tForm('periodLabel')}</span>
-              <select
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5 text-xs text-[var(--mut)]">
+              <label htmlFor="goal-form-period">{tForm('periodLabel')}</label>
+              <Select
+                id="goal-form-period"
                 value={periodId}
-                onChange={(e) => setPeriodId(e.target.value)}
-                data-testid="goal-form-period"
-                className={INPUT_CLS}
-              >
-                <option value="">{tForm('noPeriodOption')}</option>
-                {periods.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                onValueChange={setPeriodId}
+                testId="goal-form-period"
+                ariaLabel={tForm('periodLabel')}
+                options={[
+                  { value: '', label: tForm('noPeriodOption') },
+                  ...periods.map((p) => ({ value: p.id, label: p.name })),
+                ]}
+              />
+            </div>
 
             <Link
               href={`/${locale}/periods/new`}
@@ -653,22 +652,23 @@ function GoalFormInner({
               />
             </label>
 
-            <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
-              <span>{tForm('parentGoalLabel')}</span>
-              <select
+            <div className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
+              <label htmlFor="goal-form-parent">{tForm('parentGoalLabel')}</label>
+              <Select
+                id="goal-form-parent"
                 value={parentGoalId}
-                onChange={(e) => setParentGoalId(e.target.value)}
-                data-testid="goal-form-parent"
-                className={INPUT_CLS}
-              >
-                <option value="">{tForm('noParentOption')}</option>
-                {eligibleParents.map((pg) => (
-                  <option key={pg.id} value={pg.id}>
-                    {pg.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                onValueChange={setParentGoalId}
+                testId="goal-form-parent"
+                ariaLabel={tForm('parentGoalLabel')}
+                options={[
+                  { value: '', label: tForm('noParentOption') },
+                  ...eligibleParents.map((pg) => ({
+                    value: pg.id,
+                    label: pg.name,
+                  })),
+                ]}
+              />
+            </div>
           </div>
 
           <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">

@@ -22,6 +22,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ProgressBar } from '@/components/ui/progress-bar';
+import { Select } from '@/components/ui/select';
 import { ErrorRetryCard, PageSkeleton } from '@/components/ui/skeleton-blocks';
 import {
   goalsRepository,
@@ -454,24 +455,29 @@ export function PeriodsView() {
 
               {/* Main goal (display only — zero calculation effect per §3.1) */}
               <div className="space-y-2.5 rounded-xl bg-[var(--card2)]/75 p-4">
-                <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
-                  <span className="min-w-0 break-words font-medium">
-                    {tPeriods('mainGoalLabel')}
-                  </span>
-                  <select
-                    value={selected.period.main_goal_id ?? ''}
-                    onChange={(e) => void handleMainGoalChange(e.target.value)}
-                    data-testid="period-main-goal-select"
-                    className={cn(INPUT_CLS, 'bg-[var(--card)]')}
+                <div className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
+                  <label
+                    htmlFor="period-main-goal-select"
+                    className="min-w-0 break-words font-medium"
                   >
-                    <option value="">{tPeriods('noMainGoal')}</option>
-                    {selected.goals.map((card) => (
-                      <option key={card.goal.id} value={card.goal.id}>
-                        {card.goal.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    {tPeriods('mainGoalLabel')}
+                  </label>
+                  <Select
+                    id="period-main-goal-select"
+                    value={selected.period.main_goal_id ?? ''}
+                    onValueChange={(next) => void handleMainGoalChange(next)}
+                    testId="period-main-goal-select"
+                    ariaLabel={tPeriods('mainGoalLabel')}
+                    triggerClassName="bg-[var(--card)]"
+                    options={[
+                      { value: '', label: tPeriods('noMainGoal') },
+                      ...selected.goals.map((card) => ({
+                        value: card.goal.id,
+                        label: card.goal.name,
+                      })),
+                    ]}
+                  />
+                </div>
                 {selected.mainGoal ? (
                   <Badge
                     variant="accent"
@@ -566,23 +572,26 @@ export function PeriodsView() {
               {selected.allGoalsCount > 0 &&
               selected.otherPeriodsForMove.length > 0 ? (
                 <div className="space-y-2.5 rounded-xl bg-[var(--card2)]/80 p-3.5">
-                  <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
-                    <span className="min-w-0 break-words">
-                      {tDel('selectTargetPeriod')}
-                    </span>
-                    <select
-                      value={moveTargetId}
-                      onChange={(e) => setMoveTargetId(e.target.value)}
-                      data-testid="period-delete-move-target"
-                      className={cn(INPUT_CLS, 'bg-[var(--card)]')}
+                  <div className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
+                    <label
+                      htmlFor="period-delete-move-target"
+                      className="min-w-0 break-words"
                     >
-                      {selected.otherPeriodsForMove.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                      {tDel('selectTargetPeriod')}
+                    </label>
+                    <Select
+                      id="period-delete-move-target"
+                      value={moveTargetId}
+                      onValueChange={setMoveTargetId}
+                      testId="period-delete-move-target"
+                      ariaLabel={tDel('selectTargetPeriod')}
+                      triggerClassName="bg-[var(--card)]"
+                      options={selected.otherPeriodsForMove.map((p) => ({
+                        value: p.id,
+                        label: p.name,
+                      }))}
+                    />
+                  </div>
                   <Button
                     variant="primary"
                     size="sm"

@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { readIndexedDbStore, skipOnboarding } from './helpers';
+import {
+  openCustomSelectListbox,
+  readIndexedDbStore,
+  selectCustomOption,
+  skipOnboarding,
+} from './helpers';
 
 test.describe('Periods (§5.8) & Unified Habits (§5.9)', () => {
   test('29. Periods screen creates custom period and rejects overlapping dates without clearing inputs', async ({
@@ -63,26 +68,35 @@ test.describe('Periods (§5.8) & Unified Habits (§5.9)', () => {
     // Create a goal inside this period
     await page.goto('/ar/goals/new');
     await page.getByTestId('goal-form-name').fill('الهدف الأهم');
-    const periodSelect = page.getByTestId('goal-form-period');
-    await expect(periodSelect.locator('option')).toHaveCount(2);
-    const periodOptionValue = await periodSelect
-      .locator('option')
+    const periodListbox = await openCustomSelectListbox(page, 'goal-form-period');
+    await expect(periodListbox.locator('[role="option"]')).toHaveCount(2);
+    const periodOptionValue = await periodListbox
+      .locator('[role="option"]')
       .nth(1)
-      .getAttribute('value');
-    await periodSelect.selectOption(periodOptionValue!);
+      .getAttribute('data-option-value');
+    await periodListbox
+      .locator(`[role="option"][data-option-value=${JSON.stringify(periodOptionValue!)}]`)
+      .click();
+    await expect(periodListbox).toBeHidden();
     await page.getByTestId('goal-form-unit').fill('صفحة');
     await page.getByTestId('goal-form-total-target').fill('100');
     await page.getByTestId('goal-form-submit').click();
     await expect(page.getByTestId('goal-detail-screen')).toBeVisible();
 
     await page.goto('/ar/periods');
-    const mainSelect = page.getByTestId('period-main-goal-select');
-    await expect(mainSelect.locator('option')).toHaveCount(2);
-    const goalOptionValue = await mainSelect
-      .locator('option')
+    const mainListbox = await openCustomSelectListbox(
+      page,
+      'period-main-goal-select',
+    );
+    await expect(mainListbox.locator('[role="option"]')).toHaveCount(2);
+    const goalOptionValue = await mainListbox
+      .locator('[role="option"]')
       .nth(1)
-      .getAttribute('value');
-    await mainSelect.selectOption(goalOptionValue!);
+      .getAttribute('data-option-value');
+    await mainListbox
+      .locator(`[role="option"][data-option-value=${JSON.stringify(goalOptionValue!)}]`)
+      .click();
+    await expect(mainListbox).toBeHidden();
     await expect(page.getByTestId('period-main-goal-badge')).toContainText(
       'الهدف الأهم',
     );
@@ -100,12 +114,16 @@ test.describe('Periods (§5.8) & Unified Habits (§5.9)', () => {
     // Put a goal in Q1
     await page.goto('/ar/goals/new');
     await page.getByTestId('goal-form-name').fill('هدف متنقل');
-    const periodOptionsLocator = page
-      .getByTestId('goal-form-period')
-      .locator('option');
-    await expect(periodOptionsLocator).toHaveCount(5);
-    const q1Val = await periodOptionsLocator.nth(1).getAttribute('value');
-    await page.getByTestId('goal-form-period').selectOption(q1Val!);
+    const qListbox = await openCustomSelectListbox(page, 'goal-form-period');
+    await expect(qListbox.locator('[role="option"]')).toHaveCount(5);
+    const q1Val = await qListbox
+      .locator('[role="option"]')
+      .nth(1)
+      .getAttribute('data-option-value');
+    await qListbox
+      .locator(`[role="option"][data-option-value=${JSON.stringify(q1Val!)}]`)
+      .click();
+    await expect(qListbox).toBeHidden();
     await page.getByTestId('goal-form-unit').fill('صفحة');
     await page.getByTestId('goal-form-total-target').fill('50');
     await page.getByTestId('goal-form-submit').click();
@@ -143,9 +161,7 @@ test.describe('Periods (§5.8) & Unified Habits (§5.9)', () => {
     await page.goto('/ar/habits/new');
     await page.getByTestId('habit-form-name').fill('عادة بوزن صفر');
     await page.getByTestId('habit-form-unit').fill('صفحة');
-    await page
-      .getByTestId('habit-form-recurrence')
-      .selectOption('specific_days');
+    await selectCustomOption(page, 'habit-form-recurrence', 'specific_days');
     await page.getByTestId('habit-form-weekly-target').fill('30');
     await page.getByTestId('habit-form-weight').fill('0');
     await page.getByTestId('habit-form-submit').click();
@@ -155,7 +171,7 @@ test.describe('Periods (§5.8) & Unified Habits (§5.9)', () => {
     // weekly_count
     await page.goto('/ar/habits/new');
     await page.getByTestId('habit-form-name').fill('عادة أسبوعية');
-    await page.getByTestId('habit-form-recurrence').selectOption('weekly_count');
+    await selectCustomOption(page, 'habit-form-recurrence', 'weekly_count');
     await page.getByTestId('habit-form-times-per-week').fill('3');
     await page.getByTestId('habit-form-weekly-target').fill('3');
     await page.getByTestId('habit-form-submit').click();
@@ -163,9 +179,7 @@ test.describe('Periods (§5.8) & Unified Habits (§5.9)', () => {
     // interval_days
     await page.goto('/ar/habits/new');
     await page.getByTestId('habit-form-name').fill('عادة دورية');
-    await page
-      .getByTestId('habit-form-recurrence')
-      .selectOption('interval_days');
+    await selectCustomOption(page, 'habit-form-recurrence', 'interval_days');
     await page.getByTestId('habit-form-interval-days').fill('3');
     await page.getByTestId('habit-form-weekly-target').fill('2');
     await page.getByTestId('habit-form-submit').click();

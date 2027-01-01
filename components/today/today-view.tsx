@@ -624,20 +624,20 @@ export function TodayView() {
           data-testid="summary-week-points"
           className={summaryCardClass}
         >
-          <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-1.5 gap-y-0.5">
-            <span className="tabular-nums min-w-0 break-words text-sm font-bold leading-snug text-[var(--txt)] sm:text-base">
-              {tToday('weekPointsValue', {
-                net: formatLatinNumber(vm.weekScore.net, 2),
-                target: formatLatinNumber(vm.weekScore.target, 2),
-              })}
+          <span className="tabular-nums min-w-0 break-words text-sm font-bold leading-snug text-[var(--txt)] sm:text-base">
+            {tToday('weekPointsValue', {
+              net: formatLatinNumber(vm.weekScore.net, 2),
+              target: formatLatinNumber(vm.weekScore.target, 2),
+            })}
+          </span>
+          <div className="mt-0.5 flex min-w-0 items-center justify-between gap-1.5">
+            <span className="min-w-0 break-words text-xs leading-tight text-[var(--mut)]">
+              {tToday('weekPointsLabel')}
             </span>
-            <span className="num-iso text-xs font-semibold text-[var(--acc-text)]">
+            <span className="num-iso shrink-0 text-xs font-semibold leading-tight text-[var(--acc-text)]">
               {formatPercent(vm.weekScore.pct)}
             </span>
           </div>
-          <span className="mt-0.5 min-w-0 break-words text-xs leading-tight text-[var(--mut)]">
-            {tToday('weekPointsLabel')}
-          </span>
         </div>
 
         <div

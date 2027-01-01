@@ -220,6 +220,7 @@
     "searchPlaceholder": "Search goals by name...",
     "searchLabel": "Search goals",
     "filterStatus": "Status",
+    "filterActive": "Active",
     "filterPeriod": "Period",
     "filterUnit": "Unit",
     "sortBy": "Sort",

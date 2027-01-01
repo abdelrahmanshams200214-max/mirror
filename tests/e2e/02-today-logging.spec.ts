@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import {
   localIsoDateOffset,
   readIndexedDbStore,
+  selectCustomOption,
   skipOnboarding,
 } from './helpers';
 
@@ -211,10 +212,11 @@ test.describe('Today Screen — Logging First, Corrections, 10s Undo & Day Marks
       .locator('[data-testid^="habit-exception-toggle-"]')
       .first()
       .click();
-    await page
-      .locator('[data-testid^="habit-exception-reason-"]')
-      .first()
-      .selectOption('illness');
+    await selectCustomOption(
+      page,
+      page.locator('[data-testid^="habit-exception-reason-"]').first(),
+      'illness',
+    );
     await page
       .locator('[data-testid^="habit-exception-note-"]')
       .first()
@@ -263,7 +265,7 @@ test.describe('Today Screen — Logging First, Corrections, 10s Undo & Day Marks
     await skipOnboarding(page, 'ar');
     await page.goto('/ar/habits/new');
     await page.getByTestId('habit-form-name').fill('مذاكرة عميقة');
-    await page.getByTestId('habit-form-measure').selectOption('duration');
+    await selectCustomOption(page, 'habit-form-measure', 'duration');
     await page.getByTestId('habit-form-unit').fill('ساعة');
     await page.getByTestId('habit-form-weekly-target').fill('7');
     await page.getByTestId('habit-form-weight').fill('2');

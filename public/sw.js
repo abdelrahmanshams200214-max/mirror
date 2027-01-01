@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mirror-shell-v4';
+const CACHE_NAME = 'mirror-shell-v5';
 
 const CORE_SHELL_URLS = [
   '/manifest.webmanifest',
@@ -16,6 +16,10 @@ const CORE_SHELL_URLS = [
   '/en/habits',
   '/ar/progress',
   '/en/progress',
+  '/ar/progress/obstacles',
+  '/en/progress/obstacles',
+  '/ar/import',
+  '/en/import',
   '/ar/onboarding',
   '/en/onboarding',
 ];

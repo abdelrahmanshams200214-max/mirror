@@ -324,10 +324,26 @@ test.describe('Milestone v1.1 & v1.1.5 Production E2E — Luminous Theme (ADR-19
     await page.goto('/auth/callback?next=https://evil.com/steal');
     await expect(page).toHaveURL(/http:\/\/127\.0\.0\.1:\d+\/ar\/auth\?status=invalid_link$/);
 
-    // 2. Email validation & calm local-only behavior on /en/auth
+    // Never allow E2E tests to hit a real Supabase OTP endpoint when .env.local is configured
+    let otpMockCalls = 0;
+    await page.route(
+      /^https:\/\/[^/]+\.supabase\.co\/auth\/v1\/otp/i,
+      async (route) => {
+        otpMockCalls += 1;
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: '{}',
+        });
+      },
+    );
+
+    // 2. Email validation & calm behavior on /en/auth (local-only in CI, mocked OTP when .env.local is configured)
     await page.goto('/en/auth');
     await expect(page.getByTestId('auth-screen')).toBeVisible();
-    await expect(page.getByTestId('auth-local-only-card')).toBeVisible();
+    await expect(page.getByTestId('auth-email-input')).toBeVisible();
+    const isLocalOnlyMode =
+      (await page.getByTestId('auth-local-only-card').count()) > 0;
 
     await page.getByTestId('auth-email-input').fill('invalid-email');
     await page.getByTestId('auth-submit-btn').click();
@@ -335,9 +351,15 @@ test.describe('Milestone v1.1 & v1.1.5 Production E2E — Luminous Theme (ADR-19
 
     await page.getByTestId('auth-email-input').fill('mirror@example.com');
     await page.getByTestId('auth-submit-btn').click();
-    await expect(
-      page.getByTestId('auth-unconfigured-submit-banner'),
-    ).toBeVisible();
+    if (isLocalOnlyMode) {
+      await expect(
+        page.getByTestId('auth-unconfigured-submit-banner'),
+      ).toBeVisible();
+      expect(otpMockCalls).toBe(0);
+    } else {
+      await expect(page.getByTestId('auth-link-sent-banner')).toBeVisible();
+      expect(otpMockCalls).toBe(1);
+    }
 
     // 3. Post-first-log gentle account card appears on Today after 1st log and hides on "Later"
     await skipOnboarding(page, 'ar');

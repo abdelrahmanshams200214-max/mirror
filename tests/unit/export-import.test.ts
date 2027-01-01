@@ -58,7 +58,7 @@ describe('Export / Import JSON with canonical SHA-256, Zod path errors & Reset (
     const exp1 = await exportLocalBackup(db, { now: fixedNow });
     expect(exp1.sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(exp1.backup.schema_version).toBe(CURRENT_SCHEMA_VERSION);
-    expect(exp1.backup.app_version).toBe('1.2.0');
+    expect(exp1.backup.app_version).toBe('1.3.0');
     expect(Object.keys(exp1.backup.tables).sort()).toEqual(
       [...ALL_PUBLIC_TABLES].sort(),
     );

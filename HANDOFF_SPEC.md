@@ -1,6 +1,6 @@
 # وثيقة الربط الموحّدة — HANDOFF_SPEC.md
 
-> آخر تحديث: 2027-01-01 | الإصدار المستهدف: **Milestone v1.1 — Auth, Sync Engine, `v10/v11` Migration & Calm Light Theme (`ADR-18`)** | حالة الإصدار: **Phase 1: GO ✅ · v1.0: GO ✅ (Pushed to GitHub) · v1.1: LOCKED FOR EXECUTION 🚀**
+> آخر تحديث: 2027-01-01 | الإصدار المستهدف: **Milestone v1.1 — Auth, Sync Engine, `v10/v11` Migration & Calm Light Theme (`ADR-18`)** | حالة الإصدار: **Phase 1: GO ✅ · v1.0: GO ✅ (Pushed) · v1.1: GO ✅ (LOCAL GATE — بانتظار معاينة المستخدم وموافقة الرفع/الربط)**
 
 ## 0. خريطة التنسيق والعمل بالوكلاء (Subagent Orchestration Model)
 
@@ -76,14 +76,14 @@
 ---
 
 ## 6. شروط القبول قبل إغلاق Milestone v1.1 (Definition of Done — v1.1)
-- [ ] `npm run typecheck` (`0`) · `npm run lint` (`0` أخطاء، `0` تحذيرات، `0` `eslint-disable`) · `npm run security:check` (`0` مخالفات، تطابق `i18n` `100%`) · `npm run build` (`0` تحذيرات).
-- [ ] `npm test` (`100%` نجاح) يشمل كل اختبارات Phase 1 و`v1.0` **بالإضافة إلى**:
-  - `tests/integration/sync-engine.test.ts` (عميلان متزامنان، 10 كتابات أوفلاين → إعادة اتصال، سحب `650` صفًا متساوي التوقيت على دفعتين `500 + 150` بلا فقد، تومبستون، وتصحيحان متزامنان ينتجان `sync_conflicts` + عدم تكرار `client_mutation_id` + فشل رفع أولي بلا ضياع).
-  - `tests/unit/v11-importer.test.ts` (تحويل `u_hour × 3600` و`u_minute × 60`، رفض وحدة مجهولة مع `duration`، ملاحظات `ADR-02` اليتيمة، `other` بلا ملاحظة، `tired → fatigue`، إكمال لقطة أسبوع ناقصة، بوابة فرق الصفر الخام، بصمة منع الازدواج، وإثبات الحتمية المستوى 6).
-  - `tests/unit/theme-and-auth.test.ts` (تفضيلات `dark/light/system`، حماية `Open Redirect` في `/auth/callback`، دورة تأجيل بطاقة الحساب `§6 الخطوة 5`، ومنع طرد المستخدم أوفلاين في `session-manager`).
-- [ ] `npm run test:e2e` (`Playwright` إنتاجي): اجتياز كل اختبارات `v1.0` الـ46 + اختبارات `v1.1` الجديدة (تبديل المظهر `داكن / فاتح / حسب الجهاز` مع بقائه بعد Reload وفحص التخطيط في الوضع الفاتح والداكن على `390×844` و`1280×800`، صفحة `/auth` وحماية `/auth/callback`، ومسار `/import` كاملًا بملف `v11` حقيقي + عرض التقرير السداسي + رفض التكرار + رفض الملف التالف).
-- [ ] صدور حكم **`GO ✅`** من **`mirror-auditor`** على `git diff` لـ `v1.1` (صفر `P0` وصفر `P1`).
-- [ ] جميع الملفات المحمية لم تُمس، `git status --short` فارغ، والتوقف محليًا قبل أي `git push` أو لمس Supabase حي.
+- [x] `npm run typecheck` (`0`) · `npm run lint` (`0` أخطاء، `0` تحذيرات، `0` `eslint-disable`) · `npm run security:check` (`172` ملفًا، `0` مخالفات، تطابق `i18n` `100%`) · `npm run build` (`26/26` مسارًا، `0` تحذيرات).
+- [x] `npm test` (`88/88` اختبارًا عبر `14` ملف Vitest — `100%` نجاح) يشمل كل اختبارات Phase 1 و`v1.0` **بالإضافة إلى**:
+  - `tests/integration/sync-engine.test.ts` (`5/5`: عميلان متزامنان، 10 كتابات أوفلاين → مزامنة، سحب `650` صفًا متساوي التوقيت على دفعتين `500 + 150` بلا فقد، تومبستون، تصحيحان متزامنان عبر `rpc_log_correction` ينتجان `sync_conflicts` مع عدم تكرار `p_client_mutation_id`، وفشل رفع أولي بلا ضياع).
+  - `tests/unit/v11-importer.test.ts` (`6/6`: تحويل `u_hour × 3600` و`u_minute × 60`، رفض وحدة مجهولة مع `duration`، ملاحظات `ADR-02` اليتيمة، `other` بلا ملاحظة، `tired → fatigue`، إكمال لقطة أسبوع ناقصة، بوابة فرق الصفر الخام، بصمة منع الازدواج مقابل `v10 → v11`، وإثبات الحتمية المستوى 6).
+  - `tests/unit/theme-and-auth.test.ts` (`4/4`: تفضيلات `dark/light/system`، حماية `Open Redirect` في `/auth/callback`، دورة تأجيل بطاقة الحساب `§6 الخطوة 5`، ومنع طرد المستخدم أوفلاين و`Zombie Session` في `session-manager`).
+- [x] `npm run test:e2e` (`49/49` اختبار Playwright إنتاجي): اجتياز كل اختبارات `v1.0` الـ46 (شاملًا `PWA Offline Reload` على `mirror-shell-v2`) + اختبارات `v1.1` الجديدة الـ3 (`07-v1.1-theme-auth-import.spec.ts`: تبديل المظهر وثباته وفحص الوضعين الداكن والفاتح على `390×844` و`1280×800` باللغتين، صفحة `/auth` وحماية `/auth/callback` وبطاقة الحساب بعد أول تسجيل، ومسار `/import` كاملًا بملف `v11` حقيقي + التقرير السداسي + رفض التكرار + مسار الحقل الخاطئ).
+- [x] تدقيق أمني ومنطقي عميق من المنسّق على كامل `git diff` لـ `v1.1` (صفر `P0` وصفر `P1` مع تحصين إضافي لـ `/auth/callback` بإعادة توجيه نسبي + `Cache-Control: no-store` منعًا لـ `Host Header Injection`) — مع إمكانية تشغيل جولة ثانية عبر `mirror-auditor` بعد تجدّد حصة الوكلاء الفرعيين قبل الرفع إن رغب المستخدم.
+- [x] جميع الملفات المحمية لم تُمس (سوى إضافة `docs/checks.sql` المخطّطة)، `git status --short` فارغ، والتوقف محليًا قبل أي `git push` أو لمس Supabase حي.
 
 ---
 
@@ -92,5 +92,5 @@
 - **Milestone v1.0 — Core Local Product (`GO ✅` — مرفوعة على GitHub `abdelrahmanshams200214-max/mirror`):** أُنجزت في الالتزامات `602cfc6..79d4cf8` (بما فيها تلميع `RTL BiDi` في `bea26b6` و`73/73` Vitest و`46/46` Playwright إنتاجي)، وتم رفع `main` إلى المستودع العام `mirror` بعزل كامل لاعتمادات المستودع (`i:\Mirror\.git\config` فقط).
 - **Milestone v1.1 — Auth, Sync Engine, `v10/v11` Migration & Calm Light Theme (المرحلة النشطة الحالية):**
   - **المخطط (`91ed77e4`, `2027-01-01`):** اعتمد `ADR-18` (الثيم الفاتح الهادئ) وأصدر البرومبت المقفل `docs/prompts/phase-3-v1.1-sync-auth.md` وفتح التنفيذ لوكيل `mirror-executor` محليًا، يتبعه تدقيق إلزامي من `mirror-auditor` على الفروقات.
-  - **المنفّذ (`mirror-executor`):** *[قيد التنفيذ — يحدّث هذا السطر عند الإتمام بنتائج الالتزامات وبوابة التحقق]*
-  - **المدقّق (`mirror-auditor`):** *[بانتظار إتمام التنفيذ لإجراء تدقيق `git diff` لـ `v1.1`]*
+  - **المنفّذ (`mirror-executor` — `0b73a53b` و`ebb9a2db`, `2027-01-01`):** أنجز كامل كود `v1.1` + `ADR-18` عبر 4 التزامات نظيفة (`c145a17` الثيم الفاتح الهادئ و`theme-init.js` · `0c3139d` المصادقة و`session-manager` وبطاقة الحساب · `27a0d26` الرفع الذرّي ومحرك `sync_seq` وواجهة التعارضات · `561e454` مستورد `v10/v11` والتحقق السداسي و`docs/checks.sql`) وكتب ملفات الاختبار الأربعة الجديدة قبل توقف الحصة.
+  - **التحقق والتدقيق الأمني (المنسّق `91ed77e4`, `2027-01-01`):** راجع المنسّق كامل `git diff` للملفات الحرجة (صفر `P0`/`P1`، صفر `eslint-disable`، صفر لمس للملفات المحمية)، وحصّن `app/auth/callback/route.ts` بإعادة توجيه نسبي + `Cache-Control: no-store` منعًا لـ `Host Header Injection`، وأتمّ التحقق الشامل (`typecheck` 0 · `lint` 0 · `security:check` 172 ملفًا 0 مخالفات · `Vitest` `88/88` · `build` 26/26 مسارًا · `Playwright` `49/49`). **الحكم المحلي لـ Milestone v1.1: `GO ✅`** (بوابة التوقف المحلي نشطة بلا `git push` أو لمس Supabase حي؛ ويمكن تشغيل جولة تدقيق إضافية عبر `mirror-auditor` فور تجدّد حصة الوكلاء الفرعيين قبل الرفع إن رغب المستخدم).

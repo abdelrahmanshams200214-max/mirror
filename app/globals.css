@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
-:root {
+:root,
+html[data-theme="dark"] {
   --bg: #0a0d11;
   --card: #12171f;
   --card2: #0f141a;
@@ -14,6 +15,22 @@
   --amber-fg: #0a0d11;
   --font-ar: "Noto Sans Arabic Variable", "Noto Sans Arabic", system-ui, sans-serif;
   --font-en: "Inter Variable", "Inter", system-ui, sans-serif;
+  color-scheme: dark;
+}
+
+html[data-theme="light"] {
+  --bg: #f5f7fa;
+  --card: #ffffff;
+  --card2: #edf1f6;
+  --line: #d4dce6;
+  --txt: #111827;
+  --mut: #475467;
+  --dim: #526071;
+  --acc: #18794e;
+  --acc-fg: #ffffff;
+  --amber: #8a5a00;
+  --amber-fg: #ffffff;
+  color-scheme: light;
 }
 
 @theme inline {
@@ -33,7 +50,6 @@
 html {
   background-color: var(--bg);
   color: var(--txt);
-  color-scheme: dark;
   -webkit-text-size-adjust: 100%;
 }
 

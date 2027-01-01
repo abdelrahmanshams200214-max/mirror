@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMirrorData } from '@/components/providers/mirror-data-provider';
+import { useTheme } from '@/components/providers/theme-provider';
 import { shouldShowWeeklyExportReminder } from '@/lib/data/view-models';
 import { SettingsSheet } from './settings-sheet';
 import { UndoToast } from './undo-toast';
@@ -93,6 +94,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const tNav = useTranslations('nav');
   const tCommon = useTranslations('common');
   const tNotices = useTranslations('notices');
+  const tSettings = useTranslations('settings');
+  const { resolvedTheme, toggleQuickTheme } = useTheme();
 
   const {
     locale,
@@ -179,6 +182,52 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
 
             <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={toggleQuickTheme}
+                aria-label={
+                  resolvedTheme === 'dark'
+                    ? tSettings('themeSwitchToLight')
+                    : tSettings('themeSwitchToDark')
+                }
+                data-testid="header-theme-toggle"
+                className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card)] px-3 text-[var(--txt)] hover:border-[var(--mut)]"
+              >
+                {resolvedTheme === 'dark' ? (
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="20"
+                    height="20"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="4.2" />
+                    <path
+                      d="M12 2.5 V5 M12 19 V21.5 M4.9 4.9 L6.7 6.7 M17.3 17.3 L19.1 19.1 M2.5 12 H5 M19 12 H21.5 M4.9 19.1 L6.7 17.3 M17.3 6.7 L19.1 4.9"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                ) : (
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="20"
+                    height="20"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M20.5 14.5 A8.5 8.5 0 1 1 9.5 3.5 A6.8 6.8 0 0 0 20.5 14.5 Z"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                )}
+              </button>
+
               <button
                 type="button"
                 onClick={() => void switchLocale(nextLocale)}

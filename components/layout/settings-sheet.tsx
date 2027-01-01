@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMirrorData } from '@/components/providers/mirror-data-provider';
+import { useTheme } from '@/components/providers/theme-provider';
 import { CURRENT_SCHEMA_VERSION, MAX_IMPORT_BYTES } from '@/lib/data/constants';
 import {
   APP_VERSION,
@@ -41,6 +42,8 @@ export function SettingsSheet() {
     refresh,
     switchLocale,
   } = useMirrorData();
+  const { preference: themePreference, setPreference: setThemePreference } =
+    useTheme();
 
   const [tzQuery, setTzQuery] = useState('');
   const [pendingTimezone, setPendingTimezone] = useState<string | null>(null);
@@ -262,6 +265,45 @@ export function SettingsSheet() {
         </header>
 
         <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
+          {/* Appearance (ADR-18: dark / light / system) */}
+          <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4">
+            <h3 className="text-sm font-semibold text-[var(--txt)]">
+              {tSettings('themeSection')}
+            </h3>
+            <div
+              className="mt-3 grid grid-cols-3 gap-2"
+              data-testid="settings-theme-select"
+              role="group"
+              aria-label={tSettings('themeSection')}
+            >
+              {(
+                [
+                  { id: 'dark', label: tSettings('themeDark') },
+                  { id: 'light', label: tSettings('themeLight') },
+                  { id: 'system', label: tSettings('themeSystem') },
+                ] as const
+              ).map((opt) => {
+                const active = themePreference === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={active}
+                    data-testid={`settings-theme-${opt.id}`}
+                    onClick={() => setThemePreference(opt.id)}
+                    className={
+                      active
+                        ? 'min-h-12 rounded-xl bg-[var(--acc)] px-3 py-2.5 text-xs font-semibold text-[var(--acc-fg)]'
+                        : 'min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 py-2.5 text-xs font-medium text-[var(--txt)] hover:border-[var(--mut)]'
+                    }
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
           {/* 1. Language & direction */}
           <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4">
             <h3 className="text-sm font-semibold text-[var(--txt)]">

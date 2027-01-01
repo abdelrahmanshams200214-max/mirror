@@ -492,6 +492,12 @@
   },
   "settings": {
     "title": "الإعدادات",
+    "themeSection": "المظهر",
+    "themeDark": "داكن",
+    "themeLight": "فاتح",
+    "themeSystem": "حسب الجهاز",
+    "themeSwitchToLight": "التبديل إلى المظهر الفاتح",
+    "themeSwitchToDark": "التبديل إلى المظهر الداكن",
     "languageSection": "اللغة والاتجاه",
     "weekSection": "الأسبوع والراحة",
     "weekStartLabel": "يوم بداية الأسبوع",

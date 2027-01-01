@@ -16,6 +16,7 @@ function collectCurrentStaticUrls(): string[] {
         parsed.origin === origin &&
         (parsed.pathname.startsWith('/_next/static/') ||
           parsed.pathname === '/icon.svg' ||
+          parsed.pathname === '/theme-init.js' ||
           parsed.pathname === '/manifest.webmanifest')
       ) {
         urls.add(parsed.pathname);

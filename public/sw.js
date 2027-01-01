@@ -1,8 +1,9 @@
-const CACHE_NAME = 'mirror-shell-v1';
+const CACHE_NAME = 'mirror-shell-v2';
 
 const CORE_SHELL_URLS = [
   '/manifest.webmanifest',
   '/icon.svg',
+  '/theme-init.js',
   '/ar',
   '/en',
   '/ar/today',

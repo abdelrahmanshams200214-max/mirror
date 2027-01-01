@@ -3,6 +3,7 @@ import '@fontsource-variable/noto-sans-arabic';
 import '../globals.css';
 
 import type { Metadata, Viewport } from 'next';
+import Script from 'next/script';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import {
   getMessages,
@@ -12,6 +13,7 @@ import {
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { MirrorDataProvider } from '@/components/providers/mirror-data-provider';
+import { ThemeProvider } from '@/components/providers/theme-provider';
 import { ServiceWorkerRegister } from '@/components/pwa/service-worker-register';
 import { routing, type AppLocale } from '@/lib/i18n/routing';
 
@@ -60,12 +62,15 @@ export default async function LocaleLayout({
   const typedLocale = locale as AppLocale;
 
   return (
-    <html lang={locale} dir={dir}>
+    <html lang={locale} dir={dir} suppressHydrationWarning>
+      <head>
+        <Script src="/theme-init.js" strategy="beforeInteractive" />
+      </head>
       <body className="min-h-dvh bg-[var(--bg)] text-[var(--txt)] antialiased">
         <NextIntlClientProvider locale={locale} messages={messages}>
           <ServiceWorkerRegister />
           <MirrorDataProvider locale={typedLocale}>
-            {children}
+            <ThemeProvider>{children}</ThemeProvider>
           </MirrorDataProvider>
         </NextIntlClientProvider>
       </body>

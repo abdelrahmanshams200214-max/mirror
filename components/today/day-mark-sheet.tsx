@@ -1,7 +1,9 @@
 'use client';
 
+import { CalendarClock, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/ui/button';
 import type { ISODate } from '@/lib/calc/date';
 import { formatLocalDate } from '@/lib/i18n/format';
 import type { AppLocale } from '@/lib/i18n/routing';
@@ -79,7 +81,7 @@ export function DayMarkSheet({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-4 backdrop-blur-sm sm:items-center"
       role="dialog"
       aria-modal="true"
       aria-labelledby="day-mark-sheet-title"
@@ -90,83 +92,81 @@ export function DayMarkSheet({
     >
       <form
         onSubmit={(e) => void handleSubmit(e)}
-        className="w-full max-w-md rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-2xl"
+        className="card-surface w-full max-w-md min-w-0 overflow-hidden rounded-2xl p-6 shadow-[var(--shadow-elevated)]"
       >
         <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2
-              id="day-mark-sheet-title"
-              className="text-base font-semibold text-[var(--txt)]"
-            >
-              {tToday('dayMarkSheetTitle')}
-            </h2>
-            <p className="mt-0.5 text-xs text-[var(--dim)]">
-              {formatLocalDate(date, locale)}
-            </p>
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-[var(--card2)] text-[var(--acc-text)]">
+              <CalendarClock size={18} strokeWidth={1.75} aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h2
+                id="day-mark-sheet-title"
+                className="min-w-0 break-words text-base font-semibold text-[var(--txt)]"
+              >
+                {tToday('dayMarkSheetTitle')}
+              </h2>
+              <p className="mt-0.5 text-xs text-[var(--dim)]">
+                {formatLocalDate(date, locale)}
+              </p>
+            </div>
           </div>
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="icon"
             onClick={onClose}
             aria-label={tCommon('close')}
-            className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 text-xs text-[var(--mut)]"
           >
-            {tCommon('close')}
-          </button>
+            <X size={18} strokeWidth={1.75} aria-hidden="true" />
+          </Button>
         </div>
 
-        <p className="mt-2 text-xs text-[var(--mut)]">
+        <p className="mt-3 min-w-0 break-words text-xs leading-relaxed text-[var(--mut)]">
           {tToday('dayMarkSheetSubtitle')}
         </p>
 
         <div className="mt-4 grid grid-cols-3 gap-2">
           {(['none', 'rest', 'justified'] as const).map((opt) => (
-            <button
+            <Button
               key={opt}
-              type="button"
+              variant={mode === opt ? 'primary' : 'secondary'}
+              size="sm"
               onClick={() => setMode(opt)}
               data-testid={`day-mark-mode-${opt}`}
-              className={
-                mode === opt
-                  ? 'min-h-12 rounded-xl bg-[var(--acc)] px-2 text-xs font-semibold text-[var(--acc-fg)]'
-                  : 'min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-2 text-xs font-medium text-[var(--txt)]'
-              }
+              className="px-2.5"
             >
               {opt === 'none'
                 ? tToday('dayMarkKindNone')
                 : opt === 'rest'
                   ? tToday('dayMarkKindRest')
                   : tToday('dayMarkKindJustified')}
-            </button>
+            </Button>
           ))}
         </div>
 
         {mode === 'justified' ? (
-          <div className="mt-4 space-y-3">
+          <div className="mt-4 space-y-2.5">
             <p className="text-xs font-medium text-[var(--mut)]">
               {tToday('dayMarkReasonLabel')}
             </p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {JUSTIFIED_REASONS.map((r) => (
-                <button
+                <Button
                   key={r}
-                  type="button"
+                  variant={reason === r ? 'amber' : 'secondary'}
+                  size="sm"
                   onClick={() => setReason(r)}
                   data-testid={`day-mark-reason-${r}`}
-                  className={
-                    reason === r
-                      ? 'min-h-12 rounded-xl bg-[var(--amber)] px-3 text-xs font-semibold text-[var(--amber-fg)]'
-                      : 'min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 text-xs text-[var(--txt)]'
-                  }
                 >
                   {tReasons(r)}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
         ) : null}
 
         {mode !== 'none' ? (
-          <label className="mt-4 flex flex-col gap-1.5 text-xs text-[var(--mut)]">
+          <label className="mt-4 flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
             <span>{tToday('dayMarkNoteLabel')}</span>
             <textarea
               rows={2}
@@ -175,27 +175,23 @@ export function DayMarkSheet({
               onChange={(e) => setNote(e.target.value)}
               placeholder={tToday('dayMarkNotePlaceholder')}
               data-testid="day-mark-note-input"
-              className="rounded-xl border border-[var(--line)] bg-[var(--card2)] p-3 text-sm text-[var(--txt)] placeholder:text-[var(--dim)]"
+              className="min-h-12 w-full min-w-0 rounded-xl border border-[var(--line)] bg-[var(--card2)] p-3 text-sm text-[var(--txt)] placeholder:text-[var(--dim)] transition-colors focus-visible:border-[var(--acc)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]/30"
             />
           </label>
         ) : null}
 
-        <div className="mt-5 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 text-sm text-[var(--txt)]"
-          >
+        <div className="mt-6 flex flex-wrap justify-end gap-2.5">
+          <Button variant="secondary" onClick={onClose}>
             {tCommon('cancel')}
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
+            variant="primary"
             disabled={busy}
             data-testid="day-mark-save-btn"
-            className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--acc)] px-5 text-sm font-semibold text-[var(--acc-fg)] disabled:opacity-50"
           >
             {tCommon('save')}
-          </button>
+          </Button>
         </div>
       </form>
     </div>

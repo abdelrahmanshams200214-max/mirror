@@ -1,7 +1,10 @@
 'use client';
 
 import Link from 'next/link';
+import { Sparkles } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import type { AppLocale } from '@/lib/i18n/routing';
 
 export interface AccountPromptCardProps {
@@ -20,28 +23,36 @@ export function AccountPromptCard({
   const tAuth = useTranslations('auth');
 
   return (
-    <section
-      data-testid="account-prompt-card"
-      className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4"
-    >
-      <p className="text-sm text-[var(--txt)]">{tAuth('postFirstLogBody')}</p>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <Link
-          href={`/${locale}/auth`}
-          data-testid="account-prompt-create"
-          className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--acc)] px-4 py-2.5 text-sm font-semibold text-[var(--acc-fg)] hover:opacity-90"
-        >
-          {tAuth('createAccountBtn')}
-        </Link>
-        <button
-          type="button"
-          onClick={onLater}
-          data-testid="account-prompt-later"
-          className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 py-2.5 text-sm font-medium text-[var(--mut)] hover:border-[var(--mut)] hover:text-[var(--txt)]"
-        >
-          {tAuth('laterBtn')}
-        </button>
-      </div>
+    <section data-testid="account-prompt-card">
+      <Card className="p-5">
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-[var(--acc-soft)] text-[var(--acc-text)]">
+            <Sparkles size={18} strokeWidth={1.75} aria-hidden="true" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="min-w-0 break-words text-sm leading-relaxed text-[var(--txt)]">
+              {tAuth('postFirstLogBody')}
+            </p>
+            <div className="mt-4 flex flex-wrap items-center gap-2.5">
+              <Link
+                href={`/${locale}/auth`}
+                data-testid="account-prompt-create"
+                className={buttonVariants({ variant: 'primary', size: 'sm' })}
+              >
+                {tAuth('createAccountBtn')}
+              </Link>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={onLater}
+                data-testid="account-prompt-later"
+              >
+                {tAuth('laterBtn')}
+              </Button>
+            </div>
+          </div>
+        </div>
+      </Card>
     </section>
   );
 }

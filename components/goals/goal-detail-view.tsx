@@ -2,11 +2,32 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import {
+  Archive,
+  ArrowLeft,
+  CalendarClock,
+  CheckCircle2,
+  ExternalLink,
+  History,
+  Link2,
+  Pause,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Star,
+  Trash2,
+  Unlink,
+  XCircle,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMirrorData } from '@/components/providers/mirror-data-provider';
+import { Badge } from '@/components/ui/badge';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ProgressBar } from '@/components/ui/progress-bar';
+import { ShineBorder } from '@/components/ui/shine-border';
 import { ErrorRetryCard, PageSkeleton } from '@/components/ui/skeleton-blocks';
 import type { ISODate } from '@/lib/calc/date';
 import {
@@ -26,6 +47,7 @@ import {
   formatQuantityWithUnit,
   formatShortDate,
 } from '@/lib/i18n/format';
+import { cn } from '@/lib/utils';
 import { GoalCard } from './goal-card';
 import { GoalPauseSheet } from './goal-pause-sheet';
 import { LinkActionSheet } from './link-action-sheet';
@@ -47,6 +69,9 @@ const KNOWN_CHANGE_FIELDS = new Set([
   'stage_reopened',
   'stage_cancelled',
 ]);
+
+const INPUT_CLS =
+  'min-h-12 w-full min-w-0 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-sm text-[var(--txt)] placeholder:text-[var(--dim)] transition-colors focus-visible:border-[var(--acc)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]/30';
 
 export function GoalDetailView({ goalId }: { goalId: string }) {
   const router = useRouter();
@@ -87,15 +112,15 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
   }
   if (!vm) {
     return (
-      <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-6">
+      <Card className="p-6">
         <p className="text-sm text-[var(--mut)]">{tDetail('notFound')}</p>
         <Link
           href={`/${locale}/goals`}
-          className="mt-4 inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--acc)] px-5 text-sm font-semibold text-[var(--acc-fg)]"
+          className={buttonVariants({ variant: 'primary', className: 'mt-4' })}
         >
           {tCommon('back')}
         </Link>
-      </section>
+      </Card>
     );
   }
 
@@ -287,42 +312,57 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
     <div className="space-y-5" data-testid="goal-detail-screen">
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 space-y-2">
           <Link
             href={`/${locale}/goals`}
-            className="inline-flex min-h-12 items-center text-xs text-[var(--mut)] hover:text-[var(--txt)]"
+            className={buttonVariants({
+              variant: 'ghost',
+              size: 'sm',
+              className: 'px-2.5 text-[var(--mut)]',
+            })}
           >
-            {tCommon('back')}
+            <ArrowLeft
+              size={15}
+              strokeWidth={1.75}
+              aria-hidden="true"
+              className="shrink-0 rtl:rotate-180"
+            />
+            <span>{tCommon('back')}</span>
           </Link>
-          <div className="mt-1 flex flex-wrap items-center gap-2">
+
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <h1
               data-testid="goal-detail-title"
-              className="text-xl font-semibold text-[var(--txt)]"
+              className="min-w-0 break-words text-xl font-bold text-[var(--txt)]"
             >
               {vm.goal.name}
             </h1>
-            <span className="rounded-lg border border-[var(--line)] bg-[var(--card)] px-2.5 py-0.5 text-xs text-[var(--mut)]">
+            <Badge variant="default">
               {tMeasure(vm.goal.measure_type)}
-            </span>
+            </Badge>
             {vm.period ? (
-              <span className="rounded-lg border border-[var(--line)] bg-[var(--card)] px-2.5 py-0.5 text-xs text-[var(--mut)]">
+              <Badge variant="outline" className="bg-[var(--card)]">
                 {vm.period.name}
-              </span>
+              </Badge>
             ) : null}
             {vm.ratio.isCompleted ? (
-              <span
-                data-testid="goal-completed-badge"
-                className="rounded-lg bg-[var(--acc)] px-2.5 py-0.5 text-xs font-semibold text-[var(--acc-fg)]"
-              >
-                {tGoals('completedBadge')}
-              </span>
+              <Badge variant="accent" data-testid="goal-completed-badge">
+                <CheckCircle2
+                  size={13}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                  className="shrink-0"
+                />
+                <span>{tGoals('completedBadge')}</span>
+              </Badge>
             ) : null}
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
+        <div className="flex shrink-0 items-center gap-2">
+          <Button
+            variant={vm.goal.is_favorite ? 'subtle-amber' : 'secondary'}
+            size="icon"
             onClick={async () => {
               await goalsRepository.toggleFavorite(db, vm.goal.id, {
                 timezone,
@@ -334,37 +374,35 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
                 ? tGoals('favoriteRemove')
                 : tGoals('favoriteAdd')
             }
-            className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card)] text-[var(--amber)]"
           >
-            <svg
-              viewBox="0 0 24 24"
-              width="18"
-              height="18"
+            <Star
+              size={18}
+              strokeWidth={1.75}
               fill={vm.goal.is_favorite ? 'currentColor' : 'none'}
-              stroke="currentColor"
-              strokeWidth="1.8"
               aria-hidden="true"
-            >
-              <path
-                d="M12 3.5 L14.7 9 L20.8 9.9 L16.4 14.2 L17.4 20.2 L12 17.4 L6.6 20.2 L7.6 14.2 L3.2 9.9 L9.3 9 Z"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
+              className="text-[var(--amber)]"
+            />
+          </Button>
 
           <Link
             href={`/${locale}/goals/${vm.goal.id}/edit`}
             data-testid="goal-detail-edit-btn"
-            className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card)] px-4 text-sm font-medium text-[var(--txt)] hover:border-[var(--acc)]"
+            className={buttonVariants({ variant: 'secondary', size: 'sm' })}
           >
-            {tDetail('editGoalBtn')}
+            <Pencil
+              size={15}
+              strokeWidth={1.75}
+              aria-hidden="true"
+              className="shrink-0"
+            />
+            <span>{tDetail('editGoalBtn')}</span>
           </Link>
         </div>
       </div>
 
       {/* §10.1 informational note when deadline extends beyond period end */}
       {vm.periodDeadlineNote.show ? (
-        <p className="rounded-xl border border-[var(--line)] bg-[var(--card)] px-4 py-3 text-xs text-[var(--mut)]">
+        <p className="min-w-0 break-words rounded-xl border border-[var(--line)] bg-[var(--card)] px-4 py-3 text-xs leading-relaxed text-[var(--mut)]">
           {tDetail('periodAfterEndNote', {
             duration: renderDurationText(
               vm.periodDeadlineNote.weeksAfterPeriodEnd,
@@ -375,23 +413,30 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
         </p>
       ) : null}
 
-      {/* Four Core Numbers (§5.3 #2, §7.1–§7.5) */}
-      <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 space-y-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {/* Four Core Numbers (§5.3 #2, §7.1–§7.5, ADR-19 KPI hierarchy) */}
+      <Card className="space-y-5 p-5 sm:p-6">
+        {vm.ratio.isCompleted ? (
+          <ShineBorder
+            borderWidth={1.5}
+            duration={14}
+            shineColor={['#10b981', '#34d399']}
+          />
+        ) : null}
+
+        <div className="relative grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {/* 1. Completed Ratio */}
-          <div className="rounded-xl border border-[var(--line)] bg-[var(--card2)] p-3.5">
-            <p className="text-xs text-[var(--dim)]">{tDetail('ratioLabel')}</p>
+          <div className="min-w-0 rounded-xl bg-[var(--card2)]/75 p-4">
             {vm.ratio.status === 'no_united_children' ? (
               <p
                 data-testid="goal-detail-ratio-value"
-                className="mt-1 text-sm font-semibold text-[var(--mut)]"
+                className="min-w-0 break-words text-sm font-semibold text-[var(--mut)]"
               >
                 {tGoals('noUnitedChildren')}
               </p>
             ) : vm.ratio.status === 'no_calculable_stages' ? (
               <p
                 data-testid="goal-detail-ratio-value"
-                className="mt-1 text-sm font-semibold text-[var(--mut)]"
+                className="min-w-0 break-words text-sm font-semibold text-[var(--mut)]"
               >
                 {tGoals('noCalculableStages')}
               </p>
@@ -399,27 +444,32 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
               <>
                 <p
                   data-testid="goal-detail-ratio-value"
-                  className="num-iso mt-1 text-2xl font-semibold text-[var(--txt)]"
+                  className={cn(
+                    'num-iso text-2xl font-bold leading-tight',
+                    vm.ratio.isCompleted
+                      ? 'text-[var(--acc-text)]'
+                      : 'text-[var(--txt)]',
+                  )}
                 >
                   {formatPercent(vm.ratio.pct ?? 0)}
                 </p>
-                <p className="tabular-nums mt-0.5 text-xs text-[var(--mut)]">
+                <p className="tabular-nums mt-1 text-xs text-[var(--mut)]">
                   {formatQuantityWithUnit(vm.ratio.achievedUser, unit, 2)}
                   {' / '}
                   {formatQuantityWithUnit(vm.ratio.totalUser, unit, 2)}
                 </p>
               </>
             )}
+            <p className="mt-1.5 text-xs text-[var(--dim)]">
+              {tDetail('ratioLabel')}
+            </p>
           </div>
 
           {/* 2. Remaining / Exceeded */}
-          <div className="rounded-xl border border-[var(--line)] bg-[var(--card2)] p-3.5">
-            <p className="text-xs text-[var(--dim)]">
-              {tDetail('remainingLabel')}
-            </p>
+          <div className="min-w-0 rounded-xl bg-[var(--card2)]/75 p-4">
             <p
               data-testid="goal-detail-remaining-value"
-              className="mt-1 text-sm font-semibold text-[var(--txt)]"
+              className="min-w-0 break-words text-base font-bold leading-snug text-[var(--txt)]"
             >
               {vm.ratio.exceededByUser > 0
                 ? tGoals('exceededText', {
@@ -431,18 +481,18 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
                     unit,
                   })}
             </p>
+            <p className="mt-1.5 text-xs text-[var(--dim)]">
+              {tDetail('remainingLabel')}
+            </p>
           </div>
 
           {/* 3. Time Remaining (hidden if no deadline per §7.4) */}
           {vm.timeRemaining.hasDeadline ? (
             <div
               data-testid="goal-detail-time-remaining"
-              className="rounded-xl border border-[var(--line)] bg-[var(--card2)] p-3.5"
+              className="min-w-0 rounded-xl bg-[var(--card2)]/75 p-4"
             >
-              <p className="text-xs text-[var(--dim)]">
-                {tDetail('timeRemainingLabel')}
-              </p>
-              <p className="mt-1 text-sm font-semibold text-[var(--txt)]">
+              <p className="min-w-0 break-words text-base font-bold leading-snug text-[var(--txt)]">
                 {vm.timeRemaining.isPast
                   ? tGoals('deadlinePassedDays', {
                       text: renderDurationText(
@@ -460,36 +510,47 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
                     })}
               </p>
               {vm.goal.deadline ? (
-                <p className="tabular-nums mt-0.5 text-xs text-[var(--dim)]">
-                  {formatLocalDate(vm.goal.deadline, locale)}
+                <p className="tabular-nums mt-1 flex items-center gap-1.5 text-xs text-[var(--mut)]">
+                  <CalendarClock
+                    size={13}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                    className="shrink-0 text-[var(--acc-text)]"
+                  />
+                  <span>{formatLocalDate(vm.goal.deadline, locale)}</span>
                 </p>
               ) : null}
+              <p className="mt-1.5 text-xs text-[var(--dim)]">
+                {tDetail('timeRemainingLabel')}
+              </p>
             </div>
           ) : null}
         </div>
 
-        <ProgressBar
-          barWidth={vm.ratio.barWidth}
-          isEmpty={vm.ratio.isEmptyProgress}
-          emptyLabel={tGoals('goalEmptyBar')}
-          ariaLabel={vm.goal.name}
-        />
+        <div className="relative">
+          <ProgressBar
+            barWidth={vm.ratio.barWidth}
+            isEmpty={vm.ratio.isEmptyProgress}
+            emptyLabel={tGoals('goalEmptyBar')}
+            ariaLabel={vm.goal.name}
+          />
+        </div>
 
         {/* 4. Arrival Rate (§7.5 — hidden when disabled in settings, no deadline, no actions, or done) */}
         {vm.rate.shouldDisplay ? (
           <div
             data-testid="goal-detail-rate-box"
-            className="rounded-xl border border-[var(--line)] bg-[var(--card2)] p-3.5"
+            className="relative min-w-0 rounded-xl border border-[var(--line)]/60 bg-[var(--card2)]/75 p-4"
           >
             <p className="text-xs text-[var(--dim)]">{tDetail('rateLabel')}</p>
             {vm.rate.state === 'nodata' ? (
-              <p className="mt-1 text-sm text-[var(--mut)]">
+              <p className="mt-1.5 text-sm text-[var(--mut)]">
                 {tDetail('rateNoData')}
               </p>
             ) : vm.rate.state === 'young' ? (
               <p
                 data-testid="goal-rate-young"
-                className="mt-1 text-sm text-[var(--mut)]"
+                className="mt-1.5 text-sm text-[var(--mut)]"
               >
                 {tDetail('rateYoung', {
                   days: tCommon('daysCount', { count: vm.rate.elapsedDays }),
@@ -498,8 +559,11 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
             ) : vm.rate.state === 'ok' &&
               vm.rate.rateUserUnitsPerDay !== null &&
               vm.rate.etaDate ? (
-              <div className="mt-1 space-y-1 text-sm text-[var(--txt)]">
-                <p data-testid="goal-rate-ok">
+              <div className="mt-1.5 space-y-1 text-sm text-[var(--txt)]">
+                <p
+                  data-testid="goal-rate-ok"
+                  className="min-w-0 break-words font-semibold"
+                >
                   {tDetail('rateOk', {
                     rate: formatLatinNumber(vm.rate.rateUserUnitsPerDay, 2),
                     unit,
@@ -512,7 +576,7 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
                   })}
                 </p>
                 {vm.rate.deadlineDate ? (
-                  <p className="text-xs text-[var(--mut)]">
+                  <p className="min-w-0 break-words text-xs text-[var(--mut)]">
                     {tDetail('rateCompareDates', {
                       eta: formatLocalDate(vm.rate.etaDate, locale),
                       deadline: formatLocalDate(vm.rate.deadlineDate, locale),
@@ -523,44 +587,43 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
             ) : null}
           </div>
         ) : null}
-      </section>
+      </Card>
 
       {/* Children summary & cards (§7.9) */}
       {vm.childrenCards.length > 0 ? (
-        <section
-          data-testid="goal-children-section"
-          className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 space-y-3"
-        >
-          {vm.childrenSummary.show ? (
-            <div className="space-y-1">
-              <p className="text-sm font-medium text-[var(--txt)]">
-                {tGoals('childrenTargetSummary', {
-                  sum: formatLatinNumber(
-                    vm.childrenSummary.childrenTargetSumUser,
-                    2,
-                  ),
-                  parent: formatLatinNumber(
-                    vm.childrenSummary.parentTargetUser,
-                    2,
-                  ),
-                  unit,
-                })}
-              </p>
-              {vm.childrenSummary.excludedCount > 0 ? (
-                <p className="text-xs text-[var(--dim)]">
-                  {tGoals('excludedChildrenNote', {
-                    count: vm.childrenSummary.excludedCount,
+        <section data-testid="goal-children-section">
+          <Card className="space-y-3.5 p-5 sm:p-6">
+            {vm.childrenSummary.show ? (
+              <div className="space-y-1">
+                <p className="min-w-0 break-words text-sm font-semibold text-[var(--txt)]">
+                  {tGoals('childrenTargetSummary', {
+                    sum: formatLatinNumber(
+                      vm.childrenSummary.childrenTargetSumUser,
+                      2,
+                    ),
+                    parent: formatLatinNumber(
+                      vm.childrenSummary.parentTargetUser,
+                      2,
+                    ),
+                    unit,
                   })}
                 </p>
-              ) : null}
-            </div>
-          ) : null}
+                {vm.childrenSummary.excludedCount > 0 ? (
+                  <p className="text-xs text-[var(--dim)]">
+                    {tGoals('excludedChildrenNote', {
+                      count: vm.childrenSummary.excludedCount,
+                    })}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
 
-          <div className="space-y-2.5">
-            {vm.childrenCards.map((child) => (
-              <GoalCard key={child.goal.id} card={child} locale={locale} />
-            ))}
-          </div>
+            <div className="space-y-2.5">
+              {vm.childrenCards.map((child) => (
+                <GoalCard key={child.goal.id} card={child} locale={locale} />
+              ))}
+            </div>
+          </Card>
         </section>
       ) : null}
 
@@ -579,336 +642,421 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
       ) : null}
 
       {/* Linked Actions (§5.3 #4) */}
-      <section
-        data-testid="goal-linked-actions-section"
-        className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 space-y-3"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-[var(--txt)]">
-            {tDetail('linkedActionsTitle')}
-          </h2>
+      <section data-testid="goal-linked-actions-section">
+        <Card className="space-y-4 p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <h2 className="flex min-w-0 items-center gap-2 text-base font-semibold text-[var(--txt)]">
+              <Link2
+                size={16}
+                strokeWidth={1.75}
+                aria-hidden="true"
+                className="shrink-0 text-[var(--acc-text)]"
+              />
+              <span className="min-w-0 break-words">
+                {tDetail('linkedActionsTitle')}
+              </span>
+            </h2>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {vm.goal.status === 'active' ? (
-              <button
-                type="button"
-                onClick={() => setLinkSheetOpen(true)}
-                data-testid="goal-detail-link-action-btn"
-                className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 text-xs font-medium text-[var(--txt)] hover:border-[var(--acc)]"
+            <div className="flex flex-wrap items-center gap-2">
+              {vm.goal.status === 'active' ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setLinkSheetOpen(true)}
+                  data-testid="goal-detail-link-action-btn"
+                >
+                  <Link2
+                    size={14}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                    className="shrink-0 text-[var(--acc-text)]"
+                  />
+                  <span>{tDetail('linkActionBtn')}</span>
+                </Button>
+              ) : null}
+
+              <Link
+                href={`/${locale}/habits/new?goalId=${vm.goal.id}`}
+                data-testid="goal-detail-add-action-btn"
+                className={buttonVariants({ variant: 'primary', size: 'sm' })}
               >
-                {tDetail('linkActionBtn')}
-              </button>
-            ) : null}
-
-            <Link
-              href={`/${locale}/habits/new?goalId=${vm.goal.id}`}
-              data-testid="goal-detail-add-action-btn"
-              className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--acc)] px-4 text-xs font-semibold text-[var(--acc-fg)]"
-            >
-              {tDetail('addActionBtn')}
-            </Link>
+                <Plus
+                  size={14}
+                  strokeWidth={2}
+                  aria-hidden="true"
+                  className="shrink-0"
+                />
+                <span>{tDetail('addActionBtn')}</span>
+              </Link>
+            </div>
           </div>
-        </div>
 
-        {vm.linkedActions.length === 0 ? (
-          <p className="text-sm text-[var(--mut)]">
-            {tDetail('noActionsYet')}
-          </p>
-        ) : (
-          <ul className="space-y-2.5">
-            {vm.linkedActions.map((item) => (
-              <li
-                key={item.action.id}
-                data-testid={`goal-linked-action-${item.action.id}`}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--card2)] p-3.5"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-[var(--txt)]">
-                    {item.action.name}
-                  </p>
-                  <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[var(--mut)]">
-                    <span className="tabular-nums">
-                      {tDetail('weeklyQuotaInfo', {
-                        target: formatLatinNumber(item.weeklyTargetUser, 2),
-                        unit: item.action.unit,
-                        weight: formatLatinNumber(item.weight, 2),
-                      })}
-                    </span>
-                    <span>{tRec(item.action.recurrence)}</span>
-                    <span className="tabular-nums text-[var(--txt)]">
-                      {tDetail('thisWeekAmount', {
-                        amount: formatLatinNumber(item.thisWeekAmountUser, 2),
-                        unit: item.action.unit,
-                      })}
-                    </span>
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setUnlinkTarget(item)}
-                  data-testid={`goal-unlink-btn-${item.action.id}`}
-                  className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card)] px-4 text-xs font-medium text-[var(--amber)] hover:border-[var(--amber)]"
-                >
-                  {tDetail('unlinkBtn')}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {/* Last 10 logged days (§5.3 #7) */}
-      <section
-        data-testid="goal-recent-days-section"
-        className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 space-y-3"
-      >
-        <h2 className="text-base font-semibold text-[var(--txt)]">
-          {tDetail('recentDaysTitle')}
-        </h2>
-
-        {vm.recentDays.length === 0 ? (
-          <p className="text-sm text-[var(--mut)]">
-            {tDetail('recentDaysEmpty')}
-          </p>
-        ) : (
-          <ul className="divide-y divide-[var(--line)]">
-            {vm.recentDays.map((day) => (
-              <li
-                key={day.date}
-                className="flex items-center justify-between py-2 text-sm"
-              >
-                <span className="text-[var(--mut)]">
-                  {formatShortDate(day.date, locale)}
-                </span>
-                <span className="tabular-nums font-semibold text-[var(--txt)]">
-                  {formatQuantityWithUnit(day.quantityUser, unit, 2)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        <p className="border-t border-[var(--line)] pt-3 text-xs text-[var(--mut)]">
-          {tDetail('totalLoggedLabel')}{' '}
-          <strong className="tabular-nums font-semibold text-[var(--txt)]">
-            {formatQuantityWithUnit(vm.totalLoggedUser, unit, 2)}
-          </strong>
-        </p>
-      </section>
-
-      {/* Status Actions (§3.2, §5.3 #8) */}
-      <section
-        data-testid="goal-status-actions"
-        className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 space-y-3"
-      >
-        <h2 className="text-base font-semibold text-[var(--txt)]">
-          {tDetail('statusActionsTitle')}
-        </h2>
-
-        <div className="flex flex-wrap gap-2">
-          {vm.goal.status === 'active' ? (
-            <>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => setPauseOpen(true)}
-                data-testid="goal-pause-btn"
-                className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 text-xs font-medium text-[var(--txt)] hover:border-[var(--amber)]"
-              >
-                {tDetail('pauseBtn')}
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void handleArchive()}
-                data-testid="goal-archive-btn"
-                className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 text-xs font-medium text-[var(--txt)]"
-              >
-                {tDetail('archiveBtn')}
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void handleAbandon()}
-                data-testid="goal-abandon-btn"
-                className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 text-xs font-medium text-[var(--mut)]"
-              >
-                {tDetail('abandonBtn')}
-              </button>
-            </>
+          {vm.linkedActions.length === 0 ? (
+            <p className="text-sm text-[var(--mut)]">
+              {tDetail('noActionsYet')}
+            </p>
           ) : (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void handleReactivate()}
-              data-testid="goal-reactivate-btn"
-              className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--acc)] px-5 text-xs font-semibold text-[var(--acc-fg)]"
-            >
-              {tGoals('reactivateButton')}
-            </button>
-          )}
-
-          {!vm.hasProtectedHistory ? (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => setDeleteDialogOpen(true)}
-              data-testid="goal-delete-btn"
-              className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 text-xs font-medium text-[var(--amber)]"
-            >
-              {tDetail('deleteGoalBtn')}
-            </button>
-          ) : null}
-        </div>
-
-        {vm.hasProtectedHistory ? (
-          <p className="text-xs text-[var(--dim)]">
-            {tDetail('deleteBlockedHint')}
-          </p>
-        ) : null}
-      </section>
-
-      {/* Notes & Links (§5.3 #9) */}
-      <section
-        data-testid="goal-notes-links-section"
-        className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 space-y-4"
-      >
-        <h2 className="text-base font-semibold text-[var(--txt)]">
-          {tDetail('notesLinksTitle')}
-        </h2>
-
-        <form onSubmit={(e) => void handleSaveNote(e)} className="space-y-2">
-          <textarea
-            rows={3}
-            maxLength={500}
-            value={effectiveNote}
-            onChange={(e) => setNoteDraft(e.target.value)}
-            placeholder={tDetail('notePlaceholder')}
-            data-testid="goal-note-textarea"
-            className="w-full rounded-xl border border-[var(--line)] bg-[var(--card2)] p-3 text-sm text-[var(--txt)] placeholder:text-[var(--dim)]"
-          />
-          <button
-            type="submit"
-            disabled={busy}
-            data-testid="goal-note-save-btn"
-            className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 text-xs font-medium text-[var(--txt)] hover:border-[var(--acc)]"
-          >
-            {tDetail('saveNote')}
-          </button>
-        </form>
-
-        <div className="border-t border-[var(--line)] pt-4 space-y-3">
-          <h3 className="text-xs font-semibold text-[var(--mut)]">
-            {tDetail('addLinkTitle')}
-          </h3>
-
-          {vm.links.length > 0 ? (
-            <ul className="space-y-2" data-testid="goal-links-list">
-              {vm.links.map((lnk) => (
+            <ul className="space-y-2.5">
+              {vm.linkedActions.map((item) => (
                 <li
-                  key={lnk.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 py-2.5"
+                  key={item.action.id}
+                  data-testid={`goal-linked-action-${item.action.id}`}
+                  className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)]/60 bg-[var(--card2)]/75 p-3.5 sm:p-4"
                 >
-                  <a
-                    href={lnk.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="min-w-0 flex-1 truncate text-sm text-[var(--acc)] underline"
+                  <div className="min-w-0 flex-1">
+                    <p className="min-w-0 break-words text-sm font-semibold text-[var(--txt)]">
+                      {item.action.name}
+                    </p>
+                    <p className="mt-1 flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-xs text-[var(--mut)]">
+                      <span className="tabular-nums">
+                        {tDetail('weeklyQuotaInfo', {
+                          target: formatLatinNumber(item.weeklyTargetUser, 2),
+                          unit: item.action.unit,
+                          weight: formatLatinNumber(item.weight, 2),
+                        })}
+                      </span>
+                      <span>{tRec(item.action.recurrence)}</span>
+                      <span className="tabular-nums font-medium text-[var(--txt)]">
+                        {tDetail('thisWeekAmount', {
+                          amount: formatLatinNumber(item.thisWeekAmountUser, 2),
+                          unit: item.action.unit,
+                        })}
+                      </span>
+                    </p>
+                  </div>
+
+                  <Button
+                    variant="subtle-amber"
+                    size="sm"
+                    onClick={() => setUnlinkTarget(item)}
+                    data-testid={`goal-unlink-btn-${item.action.id}`}
                   >
-                    {lnk.label}
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => void handleRemoveLink(lnk.id)}
-                    className="inline-flex min-h-12 items-center px-3 text-xs text-[var(--mut)] hover:text-[var(--amber)]"
-                  >
-                    {tDetail('removeLinkBtn')}
-                  </button>
+                    <Unlink
+                      size={14}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                      className="shrink-0"
+                    />
+                    <span>{tDetail('unlinkBtn')}</span>
+                  </Button>
                 </li>
               ))}
             </ul>
-          ) : null}
+          )}
+        </Card>
+      </section>
 
-          <form
-            onSubmit={(e) => void handleAddLink(e)}
-            className="flex flex-col gap-2 sm:flex-row"
-          >
-            <input
-              type="text"
-              value={linkLabel}
-              onChange={(e) => setLinkLabel(e.target.value)}
-              maxLength={80}
-              placeholder={tDetail('linkLabelPlaceholder')}
-              aria-label={tDetail('linkLabelPlaceholder')}
-              data-testid="goal-link-label-input"
-              className="min-h-12 flex-1 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 text-sm text-[var(--txt)] placeholder:text-[var(--dim)]"
-            />
-            <input
-              type="url"
-              value={linkUrl}
-              onChange={(e) => setLinkUrl(e.target.value)}
-              placeholder={tDetail('linkUrlPlaceholder')}
-              aria-label={tDetail('linkUrlPlaceholder')}
-              data-testid="goal-link-url-input"
-              className="num-iso min-h-12 flex-1 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 text-sm text-[var(--txt)] placeholder:text-[var(--dim)]"
-            />
-            <button
-              type="submit"
-              disabled={busy}
-              data-testid="goal-link-add-btn"
-              className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--acc)] px-4 text-xs font-semibold text-[var(--acc-fg)]"
-            >
-              {tDetail('addLinkBtn')}
-            </button>
-          </form>
+      {/* Last 10 logged days (§5.3 #7) */}
+      <section data-testid="goal-recent-days-section">
+        <Card className="space-y-3 p-5 sm:p-6">
+          <h2 className="text-base font-semibold text-[var(--txt)]">
+            {tDetail('recentDaysTitle')}
+          </h2>
 
-          {linkError ? (
-            <p role="alert" className="text-xs text-[var(--amber)]">
-              {linkError}
+          {vm.recentDays.length === 0 ? (
+            <p className="text-sm text-[var(--mut)]">
+              {tDetail('recentDaysEmpty')}
+            </p>
+          ) : (
+            <ul className="divide-y divide-[var(--line)]/70">
+              {vm.recentDays.map((day) => (
+                <li
+                  key={day.date}
+                  className="flex min-w-0 items-center justify-between gap-2 py-2.5 text-sm"
+                >
+                  <span className="min-w-0 break-words text-[var(--mut)]">
+                    {formatShortDate(day.date, locale)}
+                  </span>
+                  <span className="tabular-nums shrink-0 font-semibold text-[var(--txt)]">
+                    {formatQuantityWithUnit(day.quantityUser, unit, 2)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <p className="border-t border-[var(--line)] pt-3 text-xs text-[var(--mut)]">
+            {tDetail('totalLoggedLabel')}{' '}
+            <strong className="tabular-nums font-bold text-[var(--txt)]">
+              {formatQuantityWithUnit(vm.totalLoggedUser, unit, 2)}
+            </strong>
+          </p>
+        </Card>
+      </section>
+
+      {/* Status Actions (§3.2, §5.3 #8) */}
+      <section data-testid="goal-status-actions">
+        <Card className="space-y-3.5 p-5 sm:p-6">
+          <h2 className="text-base font-semibold text-[var(--txt)]">
+            {tDetail('statusActionsTitle')}
+          </h2>
+
+          <div className="flex flex-wrap gap-2.5">
+            {vm.goal.status === 'active' ? (
+              <>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => setPauseOpen(true)}
+                  data-testid="goal-pause-btn"
+                >
+                  <Pause
+                    size={14}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                    className="shrink-0 text-[var(--amber)]"
+                  />
+                  <span>{tDetail('pauseBtn')}</span>
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => void handleArchive()}
+                  data-testid="goal-archive-btn"
+                >
+                  <Archive
+                    size={14}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                    className="shrink-0"
+                  />
+                  <span>{tDetail('archiveBtn')}</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => void handleAbandon()}
+                  data-testid="goal-abandon-btn"
+                >
+                  <XCircle
+                    size={14}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                    className="shrink-0"
+                  />
+                  <span>{tDetail('abandonBtn')}</span>
+                </Button>
+              </>
+            ) : (
+              <Button
+                variant="primary"
+                size="sm"
+                disabled={busy}
+                onClick={() => void handleReactivate()}
+                data-testid="goal-reactivate-btn"
+              >
+                <RotateCcw
+                  size={14}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                  className="shrink-0"
+                />
+                <span>{tGoals('reactivateButton')}</span>
+              </Button>
+            )}
+
+            {!vm.hasProtectedHistory ? (
+              <Button
+                variant="subtle-amber"
+                size="sm"
+                disabled={busy}
+                onClick={() => setDeleteDialogOpen(true)}
+                data-testid="goal-delete-btn"
+              >
+                <Trash2
+                  size={14}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                  className="shrink-0"
+                />
+                <span>{tDetail('deleteGoalBtn')}</span>
+              </Button>
+            ) : null}
+          </div>
+
+          {vm.hasProtectedHistory ? (
+            <p className="min-w-0 break-words text-xs text-[var(--dim)]">
+              {tDetail('deleteBlockedHint')}
             </p>
           ) : null}
-        </div>
+        </Card>
+      </section>
+
+      {/* Notes & Links (§5.3 #9) */}
+      <section data-testid="goal-notes-links-section">
+        <Card className="space-y-5 p-5 sm:p-6">
+          <h2 className="text-base font-semibold text-[var(--txt)]">
+            {tDetail('notesLinksTitle')}
+          </h2>
+
+          <form onSubmit={(e) => void handleSaveNote(e)} className="space-y-2.5">
+            <textarea
+              rows={3}
+              maxLength={500}
+              value={effectiveNote}
+              onChange={(e) => setNoteDraft(e.target.value)}
+              placeholder={tDetail('notePlaceholder')}
+              data-testid="goal-note-textarea"
+              className={cn(INPUT_CLS, 'py-3')}
+            />
+            <Button
+              type="submit"
+              variant="secondary"
+              size="sm"
+              disabled={busy}
+              data-testid="goal-note-save-btn"
+            >
+              {tDetail('saveNote')}
+            </Button>
+          </form>
+
+          <div className="space-y-3 border-t border-[var(--line)] pt-4">
+            <h3 className="text-xs font-semibold text-[var(--mut)]">
+              {tDetail('addLinkTitle')}
+            </h3>
+
+            {vm.links.length > 0 ? (
+              <ul className="space-y-2" data-testid="goal-links-list">
+                {vm.links.map((lnk) => (
+                  <li
+                    key={lnk.id}
+                    className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--line)]/60 bg-[var(--card2)]/75 px-3.5 py-2"
+                  >
+                    <a
+                      href={lnk.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-10 min-w-0 flex-1 items-center gap-2 text-sm font-medium text-[var(--acc-text)] underline underline-offset-4 hover:opacity-85"
+                    >
+                      <ExternalLink
+                        size={14}
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                        className="shrink-0 rtl:scale-x-[-1]"
+                      />
+                      <span className="min-w-0 truncate">{lnk.label}</span>
+                    </a>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => void handleRemoveLink(lnk.id)}
+                      className="hover:text-[var(--amber)]"
+                    >
+                      <Trash2
+                        size={14}
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                        className="shrink-0"
+                      />
+                      <span>{tDetail('removeLinkBtn')}</span>
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+
+            <form
+              onSubmit={(e) => void handleAddLink(e)}
+              className="flex flex-col gap-2.5 sm:flex-row"
+            >
+              <input
+                type="text"
+                value={linkLabel}
+                onChange={(e) => setLinkLabel(e.target.value)}
+                maxLength={80}
+                placeholder={tDetail('linkLabelPlaceholder')}
+                aria-label={tDetail('linkLabelPlaceholder')}
+                data-testid="goal-link-label-input"
+                className={cn(INPUT_CLS, 'flex-1')}
+              />
+              <input
+                type="url"
+                value={linkUrl}
+                onChange={(e) => setLinkUrl(e.target.value)}
+                placeholder={tDetail('linkUrlPlaceholder')}
+                aria-label={tDetail('linkUrlPlaceholder')}
+                data-testid="goal-link-url-input"
+                className={cn(INPUT_CLS, 'num-iso flex-1')}
+              />
+              <Button
+                type="submit"
+                variant="primary"
+                size="sm"
+                disabled={busy}
+                data-testid="goal-link-add-btn"
+              >
+                <Plus
+                  size={14}
+                  strokeWidth={2}
+                  aria-hidden="true"
+                  className="shrink-0"
+                />
+                <span>{tDetail('addLinkBtn')}</span>
+              </Button>
+            </form>
+
+            {linkError ? (
+              <p
+                role="alert"
+                className="min-w-0 break-words text-xs font-medium text-[var(--amber)]"
+              >
+                {linkError}
+              </p>
+            ) : null}
+          </div>
+        </Card>
       </section>
 
       {/* Read-only Change History (§5.3 #10) */}
-      <section
-        data-testid="goal-changes-section"
-        className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 space-y-3"
-      >
-        <h2 className="text-base font-semibold text-[var(--txt)]">
-          {tDetail('changesTitle')}
-        </h2>
+      <section data-testid="goal-changes-section">
+        <Card className="space-y-3 p-5 sm:p-6">
+          <h2 className="flex min-w-0 items-center gap-2 text-base font-semibold text-[var(--txt)]">
+            <History
+              size={16}
+              strokeWidth={1.75}
+              aria-hidden="true"
+              className="shrink-0 text-[var(--acc-text)]"
+            />
+            <span className="min-w-0 break-words">
+              {tDetail('changesTitle')}
+            </span>
+          </h2>
 
-        {vm.changes.length === 0 ? (
-          <p className="text-sm text-[var(--mut)]">{tDetail('changesEmpty')}</p>
-        ) : (
-          <ul className="divide-y divide-[var(--line)] text-xs">
-            {vm.changes.map((ch) => (
-              <li
-                key={ch.id}
-                data-testid={`goal-change-row-${ch.field}`}
-                className="flex flex-wrap items-center justify-between gap-2 py-2.5"
-              >
-                <div className="space-y-0.5">
-                  <span className="font-semibold text-[var(--txt)]">
-                    {KNOWN_CHANGE_FIELDS.has(ch.field)
-                      ? tDetail(`changeField.${ch.field}`)
-                      : ch.field}
+          {vm.changes.length === 0 ? (
+            <p className="text-sm text-[var(--mut)]">
+              {tDetail('changesEmpty')}
+            </p>
+          ) : (
+            <ul className="divide-y divide-[var(--line)]/70 text-xs">
+              {vm.changes.map((ch) => (
+                <li
+                  key={ch.id}
+                  data-testid={`goal-change-row-${ch.field}`}
+                  className="flex min-w-0 flex-wrap items-center justify-between gap-2 py-3"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <span className="font-semibold text-[var(--txt)]">
+                      {KNOWN_CHANGE_FIELDS.has(ch.field)
+                        ? tDetail(`changeField.${ch.field}`)
+                        : ch.field}
+                    </span>
+                    <p className="tabular-nums min-w-0 break-words text-[var(--mut)]">
+                      {ch.old_value ?? tCommon('none')}
+                      {' → '}
+                      {ch.new_value ?? tCommon('none')}
+                    </p>
+                  </div>
+                  <span className="tabular-nums shrink-0 text-[var(--dim)]">
+                    {formatLocalDateTime(ch.changed_at, locale, timezone)}
                   </span>
-                  <p className="tabular-nums text-[var(--mut)]">
-                    {ch.old_value ?? tCommon('none')}
-                    {' → '}
-                    {ch.new_value ?? tCommon('none')}
-                  </p>
-                </div>
-                <span className="tabular-nums text-[var(--dim)]">
-                  {formatLocalDateTime(ch.changed_at, locale, timezone)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
       </section>
 
       {/* Sheets & Confirmations (never nested) */}

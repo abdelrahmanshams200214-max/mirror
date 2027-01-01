@@ -1,9 +1,23 @@
 'use client';
 
 import Link from 'next/link';
+import {
+  Archive,
+  ChevronDown,
+  Link2,
+  Pause,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  Star,
+  XCircle,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMirrorData } from '@/components/providers/mirror-data-provider';
+import { Badge } from '@/components/ui/badge';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { ErrorRetryCard, PageSkeleton } from '@/components/ui/skeleton-blocks';
@@ -25,8 +39,12 @@ import {
   formatPercent,
   formatQuantityWithUnit,
 } from '@/lib/i18n/format';
+import { cn } from '@/lib/utils';
 import { GoalCard } from './goal-card';
 import { LinkActionSheet } from './link-action-sheet';
+
+const INPUT_CLS =
+  'min-h-12 w-full min-w-0 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-sm text-[var(--txt)] placeholder:text-[var(--dim)] transition-colors focus-visible:border-[var(--acc)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]/30';
 
 export function GoalsListView() {
   const tGoals = useTranslations('goals');
@@ -120,147 +138,165 @@ export function GoalsListView() {
     <div className="space-y-5" data-testid="goals-screen">
       {/* Header + fixed New Goal button */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold text-[var(--txt)]">
+        <h1 className="min-w-0 break-words text-xl font-bold text-[var(--txt)]">
           {tGoals('title')}
         </h1>
         <Link
           href={`/${locale}/goals/new`}
           data-testid="goals-new-btn"
-          className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--acc)] px-5 text-sm font-semibold text-[var(--acc-fg)] hover:opacity-90"
+          className={buttonVariants({ variant: 'primary' })}
         >
-          {tGoals('newGoal')}
+          <Plus size={16} strokeWidth={2} aria-hidden="true" className="shrink-0" />
+          <span>{tGoals('newGoal')}</span>
         </Link>
       </div>
 
       {/* Single toolbar: search, filter, sort, favorites toggle, view mode (§5.2 #1–#2) */}
-      <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-3.5 space-y-3">
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={tGoals('searchPlaceholder')}
-            aria-label={tGoals('searchLabel')}
-            data-testid="goals-search-input"
-            className="min-h-12 flex-1 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-sm text-[var(--txt)] placeholder:text-[var(--dim)]"
-          />
+      <Card className="space-y-3.5 p-4 sm:p-5">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <div className="relative min-w-0 flex-1">
+            <Search
+              size={16}
+              strokeWidth={1.75}
+              aria-hidden="true"
+              className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-[var(--dim)]"
+            />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={tGoals('searchPlaceholder')}
+              aria-label={tGoals('searchLabel')}
+              data-testid="goals-search-input"
+              className={cn(INPUT_CLS, 'ps-10')}
+            />
+          </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
+            <Button
+              variant={viewMode === 'by_period' ? 'primary' : 'secondary'}
+              size="sm"
               onClick={() => setViewMode('by_period')}
               data-testid="goals-view-by-period"
-              className={
-                viewMode === 'by_period'
-                  ? 'min-h-12 rounded-xl bg-[var(--acc)] px-3.5 text-xs font-semibold text-[var(--acc-fg)]'
-                  : 'min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-xs text-[var(--txt)]'
-              }
+              className="flex-1 sm:flex-initial"
             >
               {tGoals('viewByPeriod')}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant={viewMode === 'all' ? 'primary' : 'secondary'}
+              size="sm"
               onClick={() => setViewMode('all')}
               data-testid="goals-view-all"
-              className={
-                viewMode === 'all'
-                  ? 'min-h-12 rounded-xl bg-[var(--acc)] px-3.5 text-xs font-semibold text-[var(--acc-fg)]'
-                  : 'min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-xs text-[var(--txt)]'
-              }
+              className="flex-1 sm:flex-initial"
             >
               {tGoals('viewAll')}
-            </button>
+            </Button>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
-          <select
-            value={statusFilter}
-            onChange={(e) =>
-              setStatusFilter(
-                e.target.value as GoalsListFilters['statusFilter'],
-              )
-            }
-            aria-label={tGoals('filterStatus')}
-            data-testid="goals-filter-status"
-            className="min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 text-xs text-[var(--txt)]"
-          >
-            <option value="all">{tCommon('all')}</option>
-            <option value="active">{tGoals('title')}</option>
-            <option value="paused">
-              {tGoals('pausedSectionTitle', { count: vm.pausedGoals.length })}
-            </option>
-            <option value="archived">
-              {tGoals('archivedSectionTitle', {
-                count: vm.archivedGoals.length,
-              })}
-            </option>
-            <option value="abandoned">
-              {tGoals('abandonedSectionTitle', {
-                count: vm.abandonedGoals.length,
-              })}
-            </option>
-          </select>
-
-          <select
-            value={periodFilter}
-            onChange={(e) => setPeriodFilter(e.target.value)}
-            aria-label={tGoals('filterPeriod')}
-            data-testid="goals-filter-period"
-            className="min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 text-xs text-[var(--txt)]"
-          >
-            <option value="all">{tCommon('all')}</option>
-            <option value="none">{tGoals('withoutPeriodSection')}</option>
-            {vm.availablePeriods.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
+        <div className="flex items-center gap-2 border-t border-[var(--line)]/70 pt-3">
+          <SlidersHorizontal
+            size={14}
+            strokeWidth={1.75}
+            aria-hidden="true"
+            className="shrink-0 text-[var(--dim)]"
+          />
+          <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
+            <select
+              value={statusFilter}
+              onChange={(e) =>
+                setStatusFilter(
+                  e.target.value as GoalsListFilters['statusFilter'],
+                )
+              }
+              aria-label={tGoals('filterStatus')}
+              data-testid="goals-filter-status"
+              className={cn(INPUT_CLS, 'px-3 text-xs')}
+            >
+              <option value="all">{tCommon('all')}</option>
+              <option value="active">{tGoals('title')}</option>
+              <option value="paused">
+                {tGoals('pausedSectionTitle', { count: vm.pausedGoals.length })}
               </option>
-            ))}
-          </select>
-
-          <select
-            value={unitFilter}
-            onChange={(e) => setUnitFilter(e.target.value)}
-            aria-label={tGoals('filterUnit')}
-            data-testid="goals-filter-unit"
-            className="min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 text-xs text-[var(--txt)]"
-          >
-            <option value="all">{tCommon('all')}</option>
-            {vm.availableUnits.map((u) => (
-              <option key={u} value={u}>
-                {u}
+              <option value="archived">
+                {tGoals('archivedSectionTitle', {
+                  count: vm.archivedGoals.length,
+                })}
               </option>
-            ))}
-          </select>
+              <option value="abandoned">
+                {tGoals('abandonedSectionTitle', {
+                  count: vm.abandonedGoals.length,
+                })}
+              </option>
+            </select>
 
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as GoalsSortBy)}
-            aria-label={tGoals('sortBy')}
-            data-testid="goals-sort-select"
-            className="min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 text-xs text-[var(--txt)]"
-          >
-            <option value="manual">{tGoals('sortManual')}</option>
-            <option value="deadline">{tGoals('sortDeadline')}</option>
-            <option value="pct">{tGoals('sortPct')}</option>
-            <option value="updated">{tGoals('sortUpdated')}</option>
-          </select>
+            <select
+              value={periodFilter}
+              onChange={(e) => setPeriodFilter(e.target.value)}
+              aria-label={tGoals('filterPeriod')}
+              data-testid="goals-filter-period"
+              className={cn(INPUT_CLS, 'px-3 text-xs')}
+            >
+              <option value="all">{tCommon('all')}</option>
+              <option value="none">{tGoals('withoutPeriodSection')}</option>
+              {vm.availablePeriods.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
 
-          <button
-            type="button"
-            onClick={() => setFavoritesOnly((v) => !v)}
-            aria-pressed={favoritesOnly}
-            data-testid="goals-favorites-only-btn"
-            className={
-              favoritesOnly
-                ? 'min-h-12 rounded-xl bg-[var(--amber)] px-3 text-xs font-semibold text-[var(--amber-fg)]'
-                : 'min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 text-xs text-[var(--txt)]'
-            }
-          >
-            {tGoals('favoritesOnly')}
-          </button>
+            <select
+              value={unitFilter}
+              onChange={(e) => setUnitFilter(e.target.value)}
+              aria-label={tGoals('filterUnit')}
+              data-testid="goals-filter-unit"
+              className={cn(INPUT_CLS, 'px-3 text-xs')}
+            >
+              <option value="all">{tCommon('all')}</option>
+              {vm.availableUnits.map((u) => (
+                <option key={u} value={u}>
+                  {u}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as GoalsSortBy)}
+              aria-label={tGoals('sortBy')}
+              data-testid="goals-sort-select"
+              className={cn(INPUT_CLS, 'px-3 text-xs')}
+            >
+              <option value="manual">{tGoals('sortManual')}</option>
+              <option value="deadline">{tGoals('sortDeadline')}</option>
+              <option value="pct">{tGoals('sortPct')}</option>
+              <option value="updated">{tGoals('sortUpdated')}</option>
+            </select>
+
+            <Button
+              variant={favoritesOnly ? 'amber' : 'secondary'}
+              size="sm"
+              onClick={() => setFavoritesOnly((v) => !v)}
+              aria-pressed={favoritesOnly}
+              data-testid="goals-favorites-only-btn"
+              className="w-full"
+            >
+              <Star
+                size={15}
+                strokeWidth={1.75}
+                fill={favoritesOnly ? 'currentColor' : 'none'}
+                aria-hidden="true"
+                className={cn(
+                  'shrink-0',
+                  favoritesOnly ? '' : 'text-[var(--amber)]',
+                )}
+              />
+              <span>{tGoals('favoritesOnly')}</span>
+            </Button>
+          </div>
         </div>
-      </section>
+      </Card>
 
       {/* Active Goals (By Period or All) */}
       {showActiveSection ? (
@@ -293,21 +329,21 @@ export function GoalsListView() {
               <section
                 key={group.period.id}
                 data-testid={`period-group-${group.period.id}`}
-                className="space-y-3 rounded-2xl border border-[var(--line)] bg-[var(--card2)] p-4"
+                className="min-w-0 space-y-3.5 rounded-2xl border border-[var(--line)] bg-[var(--card2)]/65 p-4 sm:p-5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-base font-semibold text-[var(--txt)]">
+                  <div className="min-w-0">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      <h2 className="min-w-0 break-words text-base font-bold text-[var(--txt)]">
                         {group.period.name}
                       </h2>
                       {group.isEnded ? (
-                        <span className="rounded-lg border border-[var(--line)] bg-[var(--card)] px-2 py-0.5 text-xs text-[var(--dim)]">
+                        <Badge variant="outline" className="bg-[var(--card)]">
                           {tGoals('periodEndedBadge')}
-                        </span>
+                        </Badge>
                       ) : null}
                     </div>
-                    <p className="tabular-nums mt-0.5 text-xs text-[var(--dim)]">
+                    <p className="tabular-nums mt-0.5 text-xs text-[var(--mut)]">
                       {formatLocalDate(group.period.starts_on, locale)}
                       {' — '}
                       {formatLocalDate(group.period.ends_on, locale)}
@@ -318,7 +354,12 @@ export function GoalsListView() {
                   group.progress.pct !== null ? (
                     <span
                       data-testid={`period-bar-pct-${group.period.id}`}
-                      className="num-iso text-sm font-semibold text-[var(--txt)]"
+                      className={cn(
+                        'num-iso text-sm font-bold',
+                        group.progress.pct > 0
+                          ? 'text-[var(--acc-text)]'
+                          : 'text-[var(--txt)]',
+                      )}
                     >
                       {formatPercent(group.progress.pct)}
                     </span>
@@ -337,7 +378,7 @@ export function GoalsListView() {
                 ) : group.progress.mixedUnits ? (
                   <p
                     data-testid={`period-mixed-units-${group.period.id}`}
-                    className="text-xs text-[var(--dim)]"
+                    className="min-w-0 break-words text-xs text-[var(--dim)]"
                   >
                     {tGoals('periodMixedUnitsHint')}
                   </p>
@@ -380,55 +421,60 @@ export function GoalsListView() {
 
       {/* Always-visible "Actions without a goal" section (§5.2 #7) */}
       {vm.standaloneActions.length > 0 ? (
-        <section
-          data-testid="standalone-actions-section"
-          className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 space-y-3"
-        >
-          <h2 className="text-base font-semibold text-[var(--txt)]">
-            {tGoals('standaloneSectionTitle', {
-              count: formatLatinNumber(vm.standaloneActions.length, 0),
-            })}
-          </h2>
+        <section data-testid="standalone-actions-section">
+          <Card className="space-y-3.5 p-4 sm:p-5">
+            <h2 className="min-w-0 break-words text-base font-semibold text-[var(--txt)]">
+              {tGoals('standaloneSectionTitle', {
+                count: formatLatinNumber(vm.standaloneActions.length, 0),
+              })}
+            </h2>
 
-          <ul className="space-y-2.5">
-            {vm.standaloneActions.map((item) => (
-              <li
-                key={item.action.id}
-                data-testid={`standalone-action-${item.action.id}`}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--card2)] p-3.5"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-[var(--txt)]">
-                    {item.action.name}
-                  </p>
-                  <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--mut)]">
-                    <span className="tabular-nums">
-                      {formatQuantityWithUnit(
-                        item.weeklyTargetUser,
-                        item.action.unit,
-                        2,
-                      )}
-                    </span>
-                    <span className="num-iso">
-                      {tToday('weightBadge', {
-                        weight: formatLatinNumber(item.weight, 2),
-                      })}
-                    </span>
-                    <span>{tRec(item.action.recurrence)}</span>
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setLinkingAction(item)}
-                  data-testid={`standalone-link-btn-${item.action.id}`}
-                  className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card)] px-4 text-xs font-medium text-[var(--txt)] hover:border-[var(--acc)]"
+            <ul className="space-y-2.5">
+              {vm.standaloneActions.map((item) => (
+                <li
+                  key={item.action.id}
+                  data-testid={`standalone-action-${item.action.id}`}
+                  className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)]/60 bg-[var(--card2)]/75 p-3.5 sm:p-4"
                 >
-                  {tGoals('linkToGoalButton')}
-                </button>
-              </li>
-            ))}
-          </ul>
+                  <div className="min-w-0 flex-1">
+                    <p className="min-w-0 break-words text-sm font-semibold text-[var(--txt)]">
+                      {item.action.name}
+                    </p>
+                    <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--mut)]">
+                      <span className="tabular-nums">
+                        {formatQuantityWithUnit(
+                          item.weeklyTargetUser,
+                          item.action.unit,
+                          2,
+                        )}
+                      </span>
+                      <span className="num-iso">
+                        {tToday('weightBadge', {
+                          weight: formatLatinNumber(item.weight, 2),
+                        })}
+                      </span>
+                      <span>{tRec(item.action.recurrence)}</span>
+                    </p>
+                  </div>
+
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setLinkingAction(item)}
+                    data-testid={`standalone-link-btn-${item.action.id}`}
+                  >
+                    <Link2
+                      size={14}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                      className="shrink-0 text-[var(--acc-text)]"
+                    />
+                    <span>{tGoals('linkToGoalButton')}</span>
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </Card>
         </section>
       ) : null}
 
@@ -436,20 +482,37 @@ export function GoalsListView() {
       {showPausedSection ? (
         <section
           data-testid="goals-paused-section"
-          className="rounded-2xl border border-[var(--line)] bg-[var(--card2)] p-3"
+          className="min-w-0 overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--card2)]/65 p-3.5"
         >
           <button
             type="button"
             onClick={() => setPausedOpen((v) => !v)}
             aria-expanded={pausedOpen}
             data-testid="goals-paused-toggle"
-            className="flex min-h-12 w-full items-center justify-between px-2 text-sm font-medium text-[var(--mut)] hover:text-[var(--txt)]"
+            className="flex min-h-12 w-full min-w-0 items-center justify-between gap-2 rounded-xl px-2 text-start text-sm font-medium text-[var(--mut)] transition-colors hover:text-[var(--txt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]"
           >
-            <span>
-              {tGoals('pausedSectionTitle', {
-                count: formatLatinNumber(vm.pausedGoals.length, 0),
-              })}
+            <span className="flex min-w-0 items-center gap-2">
+              <Pause
+                size={15}
+                strokeWidth={1.75}
+                aria-hidden="true"
+                className="shrink-0 text-[var(--amber)]"
+              />
+              <span className="min-w-0 break-words">
+                {tGoals('pausedSectionTitle', {
+                  count: formatLatinNumber(vm.pausedGoals.length, 0),
+                })}
+              </span>
             </span>
+            <ChevronDown
+              size={16}
+              strokeWidth={1.75}
+              aria-hidden="true"
+              className={cn(
+                'shrink-0 transition-transform duration-200',
+                pausedOpen || statusFilter === 'paused' ? 'rotate-180' : '',
+              )}
+            />
           </button>
 
           {pausedOpen || statusFilter === 'paused' ? (
@@ -486,20 +549,37 @@ export function GoalsListView() {
       {showArchivedSection ? (
         <section
           data-testid="goals-archived-section"
-          className="rounded-2xl border border-[var(--line)] bg-[var(--card2)] p-3"
+          className="min-w-0 overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--card2)]/65 p-3.5"
         >
           <button
             type="button"
             onClick={() => setArchivedOpen((v) => !v)}
             aria-expanded={archivedOpen}
             data-testid="goals-archived-toggle"
-            className="flex min-h-12 w-full items-center justify-between px-2 text-sm font-medium text-[var(--mut)] hover:text-[var(--txt)]"
+            className="flex min-h-12 w-full min-w-0 items-center justify-between gap-2 rounded-xl px-2 text-start text-sm font-medium text-[var(--mut)] transition-colors hover:text-[var(--txt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]"
           >
-            <span>
-              {tGoals('archivedSectionTitle', {
-                count: formatLatinNumber(vm.archivedGoals.length, 0),
-              })}
+            <span className="flex min-w-0 items-center gap-2">
+              <Archive
+                size={15}
+                strokeWidth={1.75}
+                aria-hidden="true"
+                className="shrink-0 text-[var(--dim)]"
+              />
+              <span className="min-w-0 break-words">
+                {tGoals('archivedSectionTitle', {
+                  count: formatLatinNumber(vm.archivedGoals.length, 0),
+                })}
+              </span>
             </span>
+            <ChevronDown
+              size={16}
+              strokeWidth={1.75}
+              aria-hidden="true"
+              className={cn(
+                'shrink-0 transition-transform duration-200',
+                archivedOpen || statusFilter === 'archived' ? 'rotate-180' : '',
+              )}
+            />
           </button>
 
           {archivedOpen || statusFilter === 'archived' ? (
@@ -525,20 +605,39 @@ export function GoalsListView() {
       {showAbandonedSection ? (
         <section
           data-testid="goals-abandoned-section"
-          className="rounded-2xl border border-[var(--line)] bg-[var(--card2)] p-3"
+          className="min-w-0 overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--card2)]/65 p-3.5"
         >
           <button
             type="button"
             onClick={() => setAbandonedOpen((v) => !v)}
             aria-expanded={abandonedOpen}
             data-testid="goals-abandoned-toggle"
-            className="flex min-h-12 w-full items-center justify-between px-2 text-sm font-medium text-[var(--mut)] hover:text-[var(--txt)]"
+            className="flex min-h-12 w-full min-w-0 items-center justify-between gap-2 rounded-xl px-2 text-start text-sm font-medium text-[var(--mut)] transition-colors hover:text-[var(--txt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]"
           >
-            <span>
-              {tGoals('abandonedSectionTitle', {
-                count: formatLatinNumber(vm.abandonedGoals.length, 0),
-              })}
+            <span className="flex min-w-0 items-center gap-2">
+              <XCircle
+                size={15}
+                strokeWidth={1.75}
+                aria-hidden="true"
+                className="shrink-0 text-[var(--dim)]"
+              />
+              <span className="min-w-0 break-words">
+                {tGoals('abandonedSectionTitle', {
+                  count: formatLatinNumber(vm.abandonedGoals.length, 0),
+                })}
+              </span>
             </span>
+            <ChevronDown
+              size={16}
+              strokeWidth={1.75}
+              aria-hidden="true"
+              className={cn(
+                'shrink-0 transition-transform duration-200',
+                abandonedOpen || statusFilter === 'abandoned'
+                  ? 'rotate-180'
+                  : '',
+              )}
+            />
           </button>
 
           {abandonedOpen || statusFilter === 'abandoned' ? (

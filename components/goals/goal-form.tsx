@@ -2,9 +2,12 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { Lock, Plus, Star, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMirrorData } from '@/components/providers/mirror-data-provider';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { ErrorRetryCard, PageSkeleton } from '@/components/ui/skeleton-blocks';
 import { deriveUnitKey } from '@/lib/calc/units';
 import { DEFAULT_UNIT } from '@/lib/data/constants';
@@ -19,6 +22,10 @@ import {
 } from '@/lib/data/view-models';
 import { formatLatinNumber } from '@/lib/i18n/format';
 import type { GoalRow, MeasureType } from '@/lib/supabase/types';
+import { cn } from '@/lib/utils';
+
+const INPUT_CLS =
+  'min-h-12 w-full min-w-0 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-sm text-[var(--txt)] placeholder:text-[var(--dim)] transition-colors focus-visible:border-[var(--acc)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]/30 disabled:opacity-50';
 
 export interface GoalFormProps {
   mode: 'create' | 'edit';
@@ -43,9 +50,9 @@ export function GoalForm({ mode, goalId }: GoalFormProps) {
 
   if (mode === 'edit' && !existingGoal) {
     return (
-      <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-6">
+      <Card className="mx-auto max-w-2xl p-6">
         <p className="text-sm text-[var(--mut)]">{tDetail('notFound')}</p>
-      </section>
+      </Card>
     );
   }
 
@@ -311,9 +318,12 @@ function GoalFormInner({
   }
 
   return (
-    <div className="space-y-5" data-testid="goal-form-page">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold text-[var(--txt)]">
+    <div
+      className="mx-auto w-full max-w-2xl space-y-5"
+      data-testid="goal-form-page"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="min-w-0 break-words text-xl font-bold text-[var(--txt)]">
           {mode === 'create' ? tForm('createTitle') : tForm('editTitle')}
         </h1>
         <Link
@@ -322,7 +332,7 @@ function GoalFormInner({
               ? `/${locale}/goals/${existingGoal.id}`
               : `/${locale}/goals`
           }
-          className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card)] px-4 text-xs text-[var(--mut)]"
+          className={buttonVariants({ variant: 'secondary', size: 'sm' })}
         >
           {tCommon('cancel')}
         </Link>
@@ -331,7 +341,7 @@ function GoalFormInner({
       {copyActionsFromId ? (
         <p
           data-testid="goal-copy-actions-notice"
-          className="rounded-xl border border-[var(--acc)] bg-[var(--card)] p-3 text-xs text-[var(--acc)]"
+          className="min-w-0 break-words rounded-xl border border-[var(--acc)]/30 bg-[var(--acc-soft)] p-3.5 text-xs font-medium text-[var(--acc-text)]"
         >
           {tForm('copyActionsNotice')}
         </p>
@@ -343,12 +353,12 @@ function GoalFormInner({
         noValidate
       >
         {/* Part 1: Name & Period */}
-        <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 space-y-4">
+        <Card className="space-y-4 p-5 sm:p-6">
           <h2 className="text-sm font-semibold text-[var(--txt)]">
             {tForm('part1Title')}
           </h2>
 
-          <label className="flex flex-col gap-1.5 text-xs text-[var(--mut)]">
+          <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
             <span>{tForm('nameLabel')}</span>
             <input
               type="text"
@@ -357,18 +367,18 @@ function GoalFormInner({
               maxLength={120}
               placeholder={tForm('namePlaceholder')}
               data-testid="goal-form-name"
-              className="min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-sm text-[var(--txt)] placeholder:text-[var(--dim)]"
+              className={INPUT_CLS}
             />
           </label>
 
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-            <label className="flex flex-1 flex-col gap-1.5 text-xs text-[var(--mut)]">
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end">
+            <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-xs text-[var(--mut)]">
               <span>{tForm('periodLabel')}</span>
               <select
                 value={periodId}
                 onChange={(e) => setPeriodId(e.target.value)}
                 data-testid="goal-form-period"
-                className="min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 text-sm text-[var(--txt)]"
+                className={INPUT_CLS}
               >
                 <option value="">{tForm('noPeriodOption')}</option>
                 {periods.map((p) => (
@@ -381,58 +391,84 @@ function GoalFormInner({
 
             <Link
               href={`/${locale}/periods/new`}
-              className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 text-xs text-[var(--acc)]"
+              className={buttonVariants({
+                variant: 'outline-accent',
+                size: 'sm',
+              })}
             >
-              {tForm('createPeriodLink')}
+              <Plus
+                size={14}
+                strokeWidth={2}
+                aria-hidden="true"
+                className="shrink-0"
+              />
+              <span>{tForm('createPeriodLink')}</span>
             </Link>
           </div>
-        </section>
+        </Card>
 
         {/* Part 2: Measure type, unit & total target (§4.4, §4.5, §10.6) */}
-        <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 space-y-4">
+        <Card className="space-y-4 p-5 sm:p-6">
           <h2 className="text-sm font-semibold text-[var(--txt)]">
             {tForm('part2Title')}
           </h2>
 
           {/* Two calm measure selection questions (§4.4) */}
-          <div className="rounded-xl border border-[var(--line)] bg-[var(--card2)] p-3 text-xs text-[var(--mut)] space-y-1">
-            <p>{tMeasure('question1')}</p>
-            <p>{tMeasure('question2')}</p>
+          <div className="space-y-1 rounded-xl bg-[var(--card2)]/75 p-3.5 text-xs leading-relaxed text-[var(--mut)]">
+            <p className="min-w-0 break-words">{tMeasure('question1')}</p>
+            <p className="min-w-0 break-words">{tMeasure('question2')}</p>
           </div>
 
           {/* Measure locked card with the 3 explicit §10.6 options */}
           {isMeasureLocked ? (
             <div
               data-testid="goal-measure-locked-card"
-              className="rounded-xl border border-[var(--amber)] bg-[var(--card2)] p-4 space-y-3"
+              className="space-y-3 rounded-xl border border-[var(--amber)]/35 border-s-2 border-s-[var(--amber)] bg-[var(--amber-soft)] p-4"
             >
-              <p className="text-sm font-semibold text-[var(--amber)]">
-                {tForm('lockedTitle')}
+              <p className="flex items-center gap-2 text-sm font-semibold text-[var(--amber)]">
+                <Lock
+                  size={16}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                  className="shrink-0"
+                />
+                <span className="min-w-0 break-words">
+                  {tForm('lockedTitle')}
+                </span>
               </p>
-              <p className="text-xs text-[var(--mut)]">
+              <p className="min-w-0 break-words text-xs leading-relaxed text-[var(--mut)]">
                 {tForm('lockedDescription')}
               </p>
               <div className="flex flex-col gap-2">
-                <button
-                  type="button"
+                <Button
+                  variant="primary"
+                  size="sm"
                   disabled={busy}
                   onClick={() => void handleArchiveAndCopyNew()}
                   data-testid="goal-lock-opt-archive-copy"
-                  className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--acc)] px-4 py-2 text-xs font-semibold text-[var(--acc-fg)]"
+                  className="w-full"
                 >
                   {tForm('lockedOptionArchiveCopy')}
-                </button>
+                </Button>
                 <Link
                   href={`/${locale}/goals/new`}
                   data-testid="goal-lock-opt-alongside"
-                  className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card)] px-4 py-2 text-xs font-medium text-[var(--txt)]"
+                  className={buttonVariants({
+                    variant: 'secondary',
+                    size: 'sm',
+                    className: 'w-full bg-[var(--card)]',
+                  })}
                 >
                   {tForm('lockedOptionCreateAlongside')}
                 </Link>
                 <Link
                   href={`/${locale}/goals/${existingGoal?.id ?? ''}`}
                   data-testid="goal-lock-opt-stay"
-                  className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card)] px-4 py-2 text-xs text-[var(--mut)]"
+                  className={buttonVariants({
+                    variant: 'ghost',
+                    size: 'sm',
+                    className: 'w-full',
+                  })}
                 >
                   {tForm('lockedOptionStay')}
                 </Link>
@@ -441,38 +477,47 @@ function GoalFormInner({
           ) : null}
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {(['count', 'duration', 'stages'] as const).map((mType) => (
-              <button
-                key={mType}
-                type="button"
-                disabled={isMeasureLocked}
-                onClick={() => {
-                  setMeasureType(mType);
-                  if (mType === 'duration') {
-                    setUnit(tMeasure('unitSuggestions.hour'));
-                  } else if (mType === 'stages') {
-                    setUnit(tMeasure('unitSuggestions.stage'));
-                  }
-                }}
-                data-testid={`goal-measure-${mType}`}
-                className={
-                  measureType === mType
-                    ? 'flex min-h-16 flex-col items-start justify-center rounded-xl border border-[var(--acc)] bg-[var(--card2)] p-3 text-start disabled:opacity-60'
-                    : 'flex min-h-16 flex-col items-start justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] p-3 text-start disabled:opacity-45'
-                }
-              >
-                <span className="text-sm font-semibold text-[var(--txt)]">
-                  {tMeasure(mType)}
-                </span>
-                <span className="mt-0.5 text-xs text-[var(--dim)]">
-                  {tMeasure(`${mType}Hint`)}
-                </span>
-              </button>
-            ))}
+            {(['count', 'duration', 'stages'] as const).map((mType) => {
+              const selected = measureType === mType;
+              return (
+                <button
+                  key={mType}
+                  type="button"
+                  disabled={isMeasureLocked}
+                  onClick={() => {
+                    setMeasureType(mType);
+                    if (mType === 'duration') {
+                      setUnit(tMeasure('unitSuggestions.hour'));
+                    } else if (mType === 'stages') {
+                      setUnit(tMeasure('unitSuggestions.stage'));
+                    }
+                  }}
+                  data-testid={`goal-measure-${mType}`}
+                  className={cn(
+                    'flex min-h-18 min-w-0 flex-col items-start justify-center rounded-xl border p-3.5 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)] disabled:pointer-events-none disabled:opacity-45',
+                    selected
+                      ? 'border-[var(--acc)] bg-[var(--acc-soft)]'
+                      : 'border-[var(--line)] bg-[var(--card2)]/70 hover:border-[var(--mut)]',
+                  )}
+                >
+                  <span
+                    className={cn(
+                      'min-w-0 break-words text-sm font-semibold',
+                      selected ? 'text-[var(--acc-text)]' : 'text-[var(--txt)]',
+                    )}
+                  >
+                    {tMeasure(mType)}
+                  </span>
+                  <span className="mt-1 min-w-0 break-words text-xs leading-snug text-[var(--dim)]">
+                    {tMeasure(`${mType}Hint`)}
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="flex flex-col gap-1.5 text-xs text-[var(--mut)]">
+            <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
               <span>{tForm('unitLabel')}</span>
               <input
                 type="text"
@@ -482,12 +527,12 @@ function GoalFormInner({
                 maxLength={24}
                 placeholder={tForm('unitPlaceholder')}
                 data-testid="goal-form-unit"
-                className="min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-sm text-[var(--txt)] placeholder:text-[var(--dim)] disabled:opacity-50"
+                className={INPUT_CLS}
               />
             </label>
 
             {measureType !== 'stages' ? (
-              <label className="flex flex-col gap-1.5 text-xs text-[var(--mut)]">
+              <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
                 <span>{tForm('totalTargetLabel')}</span>
                 <input
                   type="text"
@@ -496,7 +541,7 @@ function GoalFormInner({
                   onChange={(e) => setTotalTarget(e.target.value)}
                   placeholder={tForm('totalTargetPlaceholder')}
                   data-testid="goal-form-total-target"
-                  className="num-iso min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-sm text-[var(--txt)] placeholder:text-[var(--dim)]"
+                  className={cn(INPUT_CLS, 'num-iso')}
                 />
               </label>
             ) : null}
@@ -512,21 +557,21 @@ function GoalFormInner({
               ).map((sug) => {
                 const label = tMeasure(`unitSuggestions.${sug}`);
                 return (
-                  <button
+                  <Button
                     key={sug}
-                    type="button"
+                    variant="secondary"
+                    size="sm"
                     onClick={() => setUnit(label)}
-                    className="min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-xs text-[var(--mut)] hover:border-[var(--acc)] hover:text-[var(--txt)]"
                   >
                     {label}
-                  </button>
+                  </Button>
                 );
               })}
             </div>
           ) : null}
 
           {measureType === 'duration' ? (
-            <p className="text-xs text-[var(--dim)]">
+            <p className="min-w-0 break-words text-xs text-[var(--dim)]">
               {tMeasure('durationUnitNote')}
             </p>
           ) : null}
@@ -538,7 +583,7 @@ function GoalFormInner({
                 {tForm('initialStagesLabel')}
               </p>
               {initialStages.map((st, idx) => (
-                <div key={idx} className="flex items-center gap-2">
+                <div key={idx} className="flex min-w-0 items-center gap-2">
                   <input
                     type="text"
                     value={st}
@@ -549,60 +594,72 @@ function GoalFormInner({
                     }}
                     placeholder={tForm('stageInputPlaceholder')}
                     data-testid={`goal-initial-stage-input-${idx}`}
-                    className="min-h-12 flex-1 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-sm text-[var(--txt)] placeholder:text-[var(--dim)]"
+                    className={cn(INPUT_CLS, 'flex-1')}
                   />
                   {initialStages.length > 1 ? (
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       onClick={() =>
                         setInitialStages((prev) =>
                           prev.filter((_, i) => i !== idx),
                         )
                       }
-                      className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 text-xs text-[var(--mut)]"
                     >
-                      {tForm('removeInitialStage')}
-                    </button>
+                      <X
+                        size={14}
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                        className="shrink-0"
+                      />
+                      <span>{tForm('removeInitialStage')}</span>
+                    </Button>
                   ) : null}
                 </div>
               ))}
-              <button
-                type="button"
+              <Button
+                variant="outline-accent"
+                size="sm"
                 onClick={() => setInitialStages((prev) => [...prev, ''])}
                 data-testid="goal-add-initial-stage-btn"
-                className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 text-xs text-[var(--acc)]"
               >
-                {tForm('addInitialStage')}
-              </button>
+                <Plus
+                  size={14}
+                  strokeWidth={2}
+                  aria-hidden="true"
+                  className="shrink-0"
+                />
+                <span>{tForm('addInitialStage')}</span>
+              </Button>
             </div>
           ) : null}
-        </section>
+        </Card>
 
         {/* Part 3: Deadline, Parent Goal, Note & Favorite */}
-        <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 space-y-4">
+        <Card className="space-y-4 p-5 sm:p-6">
           <h2 className="text-sm font-semibold text-[var(--txt)]">
             {tForm('part3Title')}
           </h2>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="flex flex-col gap-1.5 text-xs text-[var(--mut)]">
+            <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
               <span>{tForm('deadlineLabel')}</span>
               <input
                 type="date"
                 value={deadline}
                 onChange={(e) => setDeadline(e.target.value)}
                 data-testid="goal-form-deadline"
-                className="num-iso min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 text-sm text-[var(--txt)]"
+                className={cn(INPUT_CLS, 'num-iso')}
               />
             </label>
 
-            <label className="flex flex-col gap-1.5 text-xs text-[var(--mut)]">
+            <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
               <span>{tForm('parentGoalLabel')}</span>
               <select
                 value={parentGoalId}
                 onChange={(e) => setParentGoalId(e.target.value)}
                 data-testid="goal-form-parent"
-                className="min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 text-sm text-[var(--txt)]"
+                className={INPUT_CLS}
               >
                 <option value="">{tForm('noParentOption')}</option>
                 {eligibleParents.map((pg) => (
@@ -614,7 +671,7 @@ function GoalFormInner({
             </label>
           </div>
 
-          <label className="flex flex-col gap-1.5 text-xs text-[var(--mut)]">
+          <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
             <span>{tForm('noteLabel')}</span>
             <textarea
               rows={3}
@@ -622,41 +679,49 @@ function GoalFormInner({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               data-testid="goal-form-note"
-              className="rounded-xl border border-[var(--line)] bg-[var(--card2)] p-3 text-sm text-[var(--txt)]"
+              className={cn(INPUT_CLS, 'py-3')}
             />
           </label>
 
-          <label className="flex min-h-12 cursor-pointer items-center gap-3 text-sm text-[var(--txt)]">
+          <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl bg-[var(--card2)]/70 px-3.5 text-sm text-[var(--txt)]">
             <input
               type="checkbox"
               checked={isFavorite}
               onChange={(e) => setIsFavorite(e.target.checked)}
               data-testid="goal-form-favorite"
-              className="h-5 w-5 accent-[var(--amber)]"
+              className="size-5 shrink-0 accent-[var(--amber)]"
             />
-            <span>{tForm('favoriteLabel')}</span>
+            <Star
+              size={16}
+              strokeWidth={1.75}
+              fill={isFavorite ? 'currentColor' : 'none'}
+              aria-hidden="true"
+              className="shrink-0 text-[var(--amber)]"
+            />
+            <span className="min-w-0 break-words">{tForm('favoriteLabel')}</span>
           </label>
-        </section>
+        </Card>
 
         {formError ? (
           <p
             role="alert"
             data-testid="goal-form-error"
-            className="rounded-xl border border-[var(--amber)] bg-[var(--card)] p-3 text-xs text-[var(--amber)]"
+            className="min-w-0 break-words rounded-xl border border-[var(--amber)]/35 bg-[var(--amber-soft)] p-3.5 text-xs font-medium text-[var(--amber)]"
           >
             {formError}
           </p>
         ) : null}
 
-        <div className="flex justify-end gap-3">
-          <button
+        <div className="flex flex-wrap justify-end gap-3">
+          <Button
             type="submit"
+            variant="primary"
+            size="lg"
             disabled={busy}
             data-testid="goal-form-submit"
-            className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--acc)] px-6 text-sm font-semibold text-[var(--acc-fg)] disabled:opacity-50"
           >
             {mode === 'create' ? tForm('submitCreate') : tForm('submitSave')}
-          </button>
+          </Button>
         </div>
       </form>
     </div>

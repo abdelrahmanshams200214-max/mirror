@@ -1,8 +1,18 @@
 'use client';
 
+import {
+  CalendarClock,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Moon,
+  RotateCcw,
+} from 'lucide-react';
 import { useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMirrorData } from '@/components/providers/mirror-data-provider';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetryCard, PageSkeleton } from '@/components/ui/skeleton-blocks';
 import {
@@ -30,6 +40,7 @@ import {
   formatQuantityWithUnit,
 } from '@/lib/i18n/format';
 import type { ExceptionReason } from '@/lib/supabase/types';
+import { cn } from '@/lib/utils';
 import { AccountPromptCard } from './account-prompt-card';
 import { DayMarkSheet, type DayMarkDraft } from './day-mark-sheet';
 import { HabitRow } from './habit-row';
@@ -383,39 +394,29 @@ export function TodayView() {
 
   return (
     <div className="space-y-4" data-testid="today-screen">
-      {/* 1. Local date header bar (§5.1 #1, ADR-08) */}
-      <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
+      {/* 1. Local date header bar (§5.1 #1, ADR-08, ADR-19) */}
+      <Card className="p-4 sm:p-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center justify-between gap-2 sm:justify-start">
+            <Button
+              variant="secondary"
+              size="icon"
               onClick={() => setSelectedDateOverride(vm.prevDate)}
               aria-label={tToday('prevDay')}
               data-testid="today-prev-day"
-              className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] text-[var(--txt)] hover:border-[var(--mut)]"
             >
-              <svg
-                viewBox="0 0 24 24"
-                width="18"
-                height="18"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
+              <ChevronLeft
+                size={18}
+                strokeWidth={1.75}
                 aria-hidden="true"
                 className="rtl:rotate-180"
-              >
-                <path
-                  d="M15 6 L9 12 L15 18"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </button>
+              />
+            </Button>
 
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1 text-center sm:flex-initial sm:text-start">
               <h1
                 data-testid="today-date-heading"
-                className="text-base font-semibold text-[var(--txt)]"
+                className="min-w-0 break-words text-base font-bold leading-snug text-[var(--txt)]"
               >
                 {vm.formattedDate}
               </h1>
@@ -424,69 +425,75 @@ export function TodayView() {
               </p>
             </div>
 
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="icon"
               disabled={!vm.canGoNext}
               onClick={() => {
                 if (vm.canGoNext) setSelectedDateOverride(vm.nextDate);
               }}
               aria-label={tToday('nextDay')}
               data-testid="today-next-day"
-              className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] text-[var(--txt)] hover:border-[var(--mut)] disabled:cursor-not-allowed disabled:opacity-35"
             >
-              <svg
-                viewBox="0 0 24 24"
-                width="18"
-                height="18"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
+              <ChevronRight
+                size={18}
+                strokeWidth={1.75}
                 aria-hidden="true"
                 className="rtl:rotate-180"
-              >
-                <path
-                  d="M9 6 L15 12 L9 18"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </button>
+              />
+            </Button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 border-t border-[var(--line)] pt-3 sm:border-t-0 sm:pt-0">
             {!vm.isToday ? (
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="sm"
                 onClick={() => setSelectedDateOverride(null)}
                 data-testid="today-back-to-today"
-                className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--acc)] px-3.5 text-xs font-semibold text-[var(--acc-fg)]"
               >
-                {tToday('backToToday')}
-              </button>
+                <RotateCcw
+                  size={15}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                  className="shrink-0"
+                />
+                <span>{tToday('backToToday')}</span>
+              </Button>
             ) : null}
 
-            <button
-              type="button"
+            <Button
+              variant={vm.dayMark?.kind === 'rest' ? 'amber' : 'secondary'}
+              size="sm"
               disabled={busyDayMark}
               onClick={() => void handleToggleQuickRest()}
               data-testid="today-quick-rest-btn"
-              className={
-                vm.dayMark?.kind === 'rest'
-                  ? 'inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--amber)] px-3.5 text-xs font-semibold text-[var(--amber-fg)]'
-                  : 'inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-xs font-medium text-[var(--txt)] hover:border-[var(--mut)]'
-              }
+              className="flex-1 sm:flex-initial"
             >
-              {tToday('restDayButton')}
-            </button>
+              <Moon
+                size={15}
+                strokeWidth={1.75}
+                aria-hidden="true"
+                className="shrink-0"
+              />
+              <span>{tToday('restDayButton')}</span>
+            </Button>
 
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => setDayMarkSheetOpen(true)}
               data-testid="today-day-mark-btn"
-              className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-xs font-medium text-[var(--txt)] hover:border-[var(--mut)]"
+              className="flex-1 sm:flex-initial"
             >
-              {tToday('dayMarkButton')}
-            </button>
+              <CalendarClock
+                size={15}
+                strokeWidth={1.75}
+                aria-hidden="true"
+                className="shrink-0"
+              />
+              <span>{tToday('dayMarkButton')}</span>
+            </Button>
           </div>
         </div>
 
@@ -494,10 +501,10 @@ export function TodayView() {
         {vm.dayMark || vm.isWeeklyRestDay ? (
           <div
             data-testid="today-day-mark-banner"
-            className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--amber)] bg-[var(--card2)] px-3 py-2 text-xs"
+            className="mt-3.5 flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--amber)]/25 border-s-2 border-s-[var(--amber)] bg-[var(--amber-soft)] px-3.5 py-2.5 text-xs"
           >
-            <div className="min-w-0 flex-1 text-[var(--txt)]">
-              <span className="font-medium text-[var(--amber)]">
+            <div className="min-w-0 flex-1 break-words text-[var(--txt)]">
+              <span className="font-semibold text-[var(--amber)]">
                 {vm.dayMark?.kind === 'justified'
                   ? tToday('justifiedBannerTitle', {
                       reason: tReasons(vm.dayMark.reason ?? 'none'),
@@ -514,16 +521,18 @@ export function TodayView() {
             </div>
 
             {vm.dayMark ? (
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
+              <div className="flex flex-wrap items-center gap-1">
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={() => setDayMarkSheetOpen(true)}
-                  className="inline-flex min-h-12 items-center px-2 text-xs text-[var(--txt)] underline"
+                  className="px-2.5 text-[var(--txt)] underline decoration-[var(--line)] underline-offset-4"
                 >
                   {tToday('editDayMark')}
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={() =>
                     void handleSaveDayMark({
                       mode: 'none',
@@ -532,31 +541,31 @@ export function TodayView() {
                     })
                   }
                   data-testid="today-clear-day-mark"
-                  className="inline-flex min-h-12 items-center px-2 text-xs text-[var(--mut)] underline"
+                  className="px-2.5 text-[var(--mut)] underline decoration-[var(--line)] underline-offset-4"
                 >
                   {tToday('clearDayMark')}
-                </button>
+                </Button>
               </div>
             ) : null}
           </div>
         ) : null}
-      </section>
+      </Card>
 
-      {/* 2. Compact Summary Strip (ADR-08: hides null streak slots completely!) */}
+      {/* 2. Compact Summary Strip (ADR-08: hides null streak slots completely; ADR-19: value-first KPI depth) */}
       <section
         data-testid="today-summary-strip"
-        className="flex flex-wrap items-stretch gap-2"
+        className="flex flex-wrap items-stretch gap-2.5"
       >
         {vm.streaks.days !== null ? (
           <div
             data-testid="streak-slot-days"
-            className="flex min-w-[110px] flex-1 flex-col justify-center rounded-2xl border border-[var(--line)] bg-[var(--card)] px-3.5 py-2.5"
+            className="card-surface flex min-w-[126px] flex-1 flex-col justify-center overflow-hidden rounded-2xl px-4 py-3"
           >
-            <span className="text-xs text-[var(--dim)]">
-              {tToday('streakDays')}
-            </span>
-            <span className="tabular-nums mt-0.5 text-sm font-semibold text-[var(--txt)]">
+            <span className="tabular-nums min-w-0 break-words text-base font-bold leading-snug text-[var(--txt)]">
               {tToday('streakDaysValue', { count: vm.streaks.days })}
+            </span>
+            <span className="mt-0.5 min-w-0 break-words text-xs text-[var(--mut)]">
+              {tToday('streakDays')}
             </span>
           </div>
         ) : null}
@@ -564,13 +573,13 @@ export function TodayView() {
         {vm.streaks.weeks !== null ? (
           <div
             data-testid="streak-slot-weeks"
-            className="flex min-w-[110px] flex-1 flex-col justify-center rounded-2xl border border-[var(--line)] bg-[var(--card)] px-3.5 py-2.5"
+            className="card-surface flex min-w-[126px] flex-1 flex-col justify-center overflow-hidden rounded-2xl px-4 py-3"
           >
-            <span className="text-xs text-[var(--dim)]">
-              {tToday('streakWeeks')}
-            </span>
-            <span className="tabular-nums mt-0.5 text-sm font-semibold text-[var(--txt)]">
+            <span className="tabular-nums min-w-0 break-words text-base font-bold leading-snug text-[var(--txt)]">
               {tToday('streakWeeksValue', { count: vm.streaks.weeks })}
+            </span>
+            <span className="mt-0.5 min-w-0 break-words text-xs text-[var(--mut)]">
+              {tToday('streakWeeks')}
             </span>
           </div>
         ) : null}
@@ -578,49 +587,49 @@ export function TodayView() {
         {vm.streaks.cycles !== null ? (
           <div
             data-testid="streak-slot-cycles"
-            className="flex min-w-[110px] flex-1 flex-col justify-center rounded-2xl border border-[var(--line)] bg-[var(--card)] px-3.5 py-2.5"
+            className="card-surface flex min-w-[126px] flex-1 flex-col justify-center overflow-hidden rounded-2xl px-4 py-3"
           >
-            <span className="text-xs text-[var(--dim)]">
-              {tToday('streakCycles')}
-            </span>
-            <span className="num-iso mt-0.5 text-sm font-semibold text-[var(--txt)]">
+            <span className="num-iso min-w-0 text-base font-bold leading-snug text-[var(--txt)]">
               {formatPercent(vm.streaks.cycles)}
+            </span>
+            <span className="mt-0.5 min-w-0 break-words text-xs text-[var(--mut)]">
+              {tToday('streakCycles')}
             </span>
           </div>
         ) : null}
 
         <div
           data-testid="summary-week-points"
-          className="flex min-w-[140px] flex-1 flex-col justify-center rounded-2xl border border-[var(--line)] bg-[var(--card)] px-3.5 py-2.5"
+          className="card-surface flex min-w-[164px] flex-1 flex-col justify-center overflow-hidden rounded-2xl px-4 py-3"
         >
-          <span className="text-xs text-[var(--dim)]">
-            {tToday('weekPointsLabel')}
-          </span>
-          <div className="mt-0.5 flex items-baseline gap-2">
-            <span className="tabular-nums text-sm font-semibold text-[var(--txt)]">
+          <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+            <span className="tabular-nums min-w-0 break-words text-base font-bold leading-snug text-[var(--txt)]">
               {tToday('weekPointsValue', {
                 net: formatLatinNumber(vm.weekScore.net, 2),
                 target: formatLatinNumber(vm.weekScore.target, 2),
               })}
             </span>
-            <span className="num-iso text-xs font-semibold text-[var(--acc)]">
+            <span className="num-iso text-xs font-semibold text-[var(--acc-text)]">
               {formatPercent(vm.weekScore.pct)}
             </span>
           </div>
+          <span className="mt-0.5 min-w-0 break-words text-xs text-[var(--mut)]">
+            {tToday('weekPointsLabel')}
+          </span>
         </div>
 
         <div
           data-testid="summary-today-done"
-          className="flex min-w-[110px] flex-1 flex-col justify-center rounded-2xl border border-[var(--line)] bg-[var(--card)] px-3.5 py-2.5"
+          className="card-surface flex min-w-[126px] flex-1 flex-col justify-center overflow-hidden rounded-2xl px-4 py-3"
         >
-          <span className="text-xs text-[var(--dim)]">
-            {tToday('todayDoneLabel')}
-          </span>
-          <span className="tabular-nums mt-0.5 text-sm font-semibold text-[var(--txt)]">
+          <span className="tabular-nums min-w-0 break-words text-base font-bold leading-snug text-[var(--txt)]">
             {tToday('todayDoneValue', {
               done: formatLatinNumber(vm.doneCount, 0),
               total: formatLatinNumber(vm.availableCount, 0),
             })}
+          </span>
+          <span className="mt-0.5 min-w-0 break-words text-xs text-[var(--mut)]">
+            {tToday('todayDoneLabel')}
           </span>
         </div>
       </section>
@@ -665,40 +674,29 @@ export function TodayView() {
       {vm.unavailableActions.length > 0 ? (
         <section
           data-testid="today-unavailable-section"
-          className="rounded-2xl border border-[var(--line)] bg-[var(--card2)] p-3"
+          className="min-w-0 overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--card2)]/70 p-3.5"
         >
           <button
             type="button"
             onClick={() => setUnavailableOpen((v) => !v)}
             aria-expanded={unavailableOpen}
             data-testid="today-unavailable-toggle"
-            className="flex min-h-12 w-full items-center justify-between gap-2 px-2 text-start text-sm font-medium text-[var(--mut)] hover:text-[var(--txt)]"
+            className="flex min-h-12 w-full min-w-0 items-center justify-between gap-2 rounded-xl px-2 text-start text-sm font-medium text-[var(--mut)] transition-colors hover:text-[var(--txt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]"
           >
-            <span>
+            <span className="min-w-0 break-words">
               {tToday('unavailableSectionTitle', {
                 count: formatLatinNumber(vm.unavailableActions.length, 0),
               })}
             </span>
-            <svg
-              viewBox="0 0 24 24"
-              width="18"
-              height="18"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
+            <ChevronDown
+              size={18}
+              strokeWidth={1.75}
               aria-hidden="true"
-              className={
-                unavailableOpen
-                  ? 'rotate-180 transition-transform'
-                  : 'transition-transform'
-              }
-            >
-              <path
-                d="M6 9 L12 15 L18 9"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+              className={cn(
+                'shrink-0 transition-transform duration-200',
+                unavailableOpen ? 'rotate-180' : '',
+              )}
+            />
           </button>
 
           {unavailableOpen ? (

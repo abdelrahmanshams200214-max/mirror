@@ -1,8 +1,25 @@
 'use client';
 
 import Link from 'next/link';
+import {
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  Clock,
+  Link2,
+  Minus,
+  Pencil,
+  Plus,
+  RotateCcw,
+  ShieldAlert,
+  SlidersHorizontal,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import type { ISODate } from '@/lib/calc/date';
 import {
@@ -17,6 +34,7 @@ import {
 } from '@/lib/i18n/format';
 import type { AppLocale } from '@/lib/i18n/routing';
 import type { ExceptionReason } from '@/lib/supabase/types';
+import { cn } from '@/lib/utils';
 
 const EXCEPTION_REASONS: readonly ExceptionReason[] = [
   'travel',
@@ -24,6 +42,9 @@ const EXCEPTION_REASONS: readonly ExceptionReason[] = [
   'busy',
   'other',
 ] as const;
+
+const INPUT_CLS =
+  'min-h-12 w-full min-w-0 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-sm text-[var(--txt)] placeholder:text-[var(--dim)] transition-colors focus-visible:border-[var(--acc)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]/30';
 
 export interface HabitRowProps {
   item: TodayActionVM;
@@ -229,20 +250,20 @@ export function HabitRow({
         ? tToday('statusPartial')
         : tToday('statusNotStarted');
 
-  const statusBadgeClass =
+  const statusVariant =
     item.status === 'done'
-      ? 'rounded-lg bg-[var(--acc)] px-2 py-0.5 text-xs font-semibold text-[var(--acc-fg)]'
+      ? 'accent'
       : item.status === 'partial'
-        ? 'rounded-lg border border-[var(--amber)] bg-[var(--card2)] px-2 py-0.5 text-xs font-medium text-[var(--amber)]'
-        : 'rounded-lg border border-[var(--line)] bg-[var(--card2)] px-2 py-0.5 text-xs text-[var(--mut)]';
+        ? 'amber'
+        : 'default';
 
   return (
     <article
       data-testid={`habit-row-${item.action.id}`}
       data-action-name={item.action.name}
-      className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 transition-colors"
+      className="card-surface relative min-w-0 overflow-hidden rounded-2xl p-4 transition-colors sm:p-5"
     >
-      <div className="flex items-start gap-3">
+      <div className="flex min-w-0 items-start gap-3">
         {/* Clickable row body to toggle inline logging panel */}
         <button
           type="button"
@@ -250,52 +271,87 @@ export function HabitRow({
           aria-expanded={expanded}
           aria-label={tToday('toggleDetails', { name: item.action.name })}
           data-testid={`habit-row-toggle-${item.action.id}`}
-          className="min-w-0 flex-1 text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--acc)]"
+          className="min-w-0 flex-1 rounded-xl text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card)]"
         >
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-base font-semibold text-[var(--txt)]">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <h3 className="min-w-0 break-words text-base font-semibold leading-snug text-[var(--txt)]">
               {item.action.name}
             </h3>
 
-            <span className={statusBadgeClass}>{statusText}</span>
+            <Badge variant={statusVariant}>
+              {item.status === 'done' ? (
+                <CheckCircle2
+                  size={13}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                  className="shrink-0"
+                />
+              ) : item.status === 'partial' ? (
+                <Clock
+                  size={13}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                  className="shrink-0"
+                />
+              ) : null}
+              <span>{statusText}</span>
+            </Badge>
 
-            <span className="num-iso rounded-lg border border-[var(--line)] bg-[var(--card2)] px-2 py-0.5 text-xs text-[var(--mut)]">
+            <Badge variant="outline" className="num-iso">
               {tToday('weightBadge', {
                 weight: formatLatinNumber(item.weight, 2),
               })}
-            </span>
+            </Badge>
 
             {unavailableReason ? (
-              <span
+              <Badge
+                variant="amber"
                 data-testid={`unavailable-reason-${item.action.id}`}
-                className="rounded-lg border border-[var(--amber)] bg-[var(--card2)] px-2 py-0.5 text-xs text-[var(--amber)]"
               >
-                {tToday(`unavailableReason.${unavailableReason}`)}
-              </span>
+                <Clock
+                  size={13}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                  className="shrink-0"
+                />
+                <span>{tToday(`unavailableReason.${unavailableReason}`)}</span>
+              </Badge>
             ) : null}
           </div>
 
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--mut)]">
-            <span>
-              {tToday('loggedTodayPrefix')}{' '}
-              <strong
-                data-testid={`habit-day-total-${item.action.id}`}
-                className="tabular-nums font-semibold text-[var(--txt)]"
-              >
-                {formatQuantityWithUnit(item.dayTotalUser, unit, 2)}
-              </strong>
-            </span>
-
-            <span>
-              {tToday('dailyQuotaPrefix')}{' '}
-              <span className="tabular-nums text-[var(--txt)]">
-                {formatQuantityWithUnit(item.dailyQuotaUser, unit, 2)}
+          <div className="mt-2 flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-[var(--mut)]">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
+              <span className="min-w-0 break-words">
+                {tToday('loggedTodayPrefix')}{' '}
+                <strong
+                  data-testid={`habit-day-total-${item.action.id}`}
+                  className="tabular-nums font-semibold text-[var(--txt)]"
+                >
+                  {formatQuantityWithUnit(item.dayTotalUser, unit, 2)}
+                </strong>
               </span>
-            </span>
+
+              <span className="min-w-0 break-words">
+                {tToday('dailyQuotaPrefix')}{' '}
+                <span className="tabular-nums font-medium text-[var(--txt)]">
+                  {formatQuantityWithUnit(item.dailyQuotaUser, unit, 2)}
+                </span>
+              </span>
+            </div>
+
+            <ChevronDown
+              size={15}
+              strokeWidth={1.75}
+              aria-hidden="true"
+              className={cn(
+                'shrink-0 text-[var(--dim)] transition-transform duration-200',
+                expanded ? 'rotate-180 text-[var(--acc-text)]' : '',
+              )}
+            />
           </div>
 
           {item.isQuotaAdjusted ? (
-            <p className="mt-1 text-xs text-[var(--dim)]">
+            <p className="mt-1.5 min-w-0 break-words text-xs text-[var(--dim)]">
               {tToday('adjustedQuotaNote', {
                 original: formatLatinNumber(item.originalWeeklyUser, 2),
                 unit,
@@ -306,7 +362,7 @@ export function HabitRow({
             </p>
           ) : null}
 
-          <div className="mt-2.5">
+          <div className="mt-3">
             <ProgressBar
               barWidth={item.barWidth}
               isEmpty={item.dayTotalUser <= 0}
@@ -326,7 +382,7 @@ export function HabitRow({
             name: item.action.name,
           })}
           data-testid={`habit-quick-add-${item.action.id}`}
-          className="num-iso inline-flex min-h-12 min-w-14 shrink-0 items-center justify-center rounded-xl bg-[var(--acc)] px-3.5 text-sm font-semibold text-[var(--acc-fg)] transition-opacity hover:opacity-90 disabled:opacity-50"
+          className="btn-primary-luminous num-iso inline-flex min-h-12 min-w-14 shrink-0 items-center justify-center rounded-xl px-3.5 text-sm font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card)] disabled:pointer-events-none disabled:opacity-45"
         >
           {tToday('quickAddShort', { step: stepStr })}
         </button>
@@ -334,22 +390,34 @@ export function HabitRow({
 
       {/* Linked goal badge & active exceptions badges (outside toggle button to avoid nested interactive elements) */}
       {item.linkedGoal || item.activeExceptions.length > 0 ? (
-        <div className="mt-2.5 flex flex-wrap items-center gap-2">
+        <div className="mt-3 flex min-w-0 flex-wrap items-center gap-2">
           {item.linkedGoal ? (
             <Link
               href={`/${locale}/goals/${item.linkedGoal.id}`}
-              className="inline-flex min-h-9 items-center rounded-lg border border-[var(--line)] bg-[var(--card2)] px-2.5 text-xs text-[var(--mut)] hover:border-[var(--acc)] hover:text-[var(--txt)]"
+              className="inline-flex min-h-10 max-w-full min-w-0 items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--card2)] px-3 py-1 text-xs font-medium text-[var(--mut)] break-words transition-colors hover:border-[var(--acc)]/50 hover:text-[var(--acc-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]"
             >
-              {item.linkedGoal.name}
+              <Link2
+                size={13}
+                strokeWidth={1.75}
+                aria-hidden="true"
+                className="shrink-0 text-[var(--acc-text)]"
+              />
+              <span className="min-w-0 break-words">{item.linkedGoal.name}</span>
             </Link>
           ) : null}
           {item.activeExceptions.map((ex) => (
             <span
               key={ex.id}
               data-testid={`action-exception-badge-${ex.id}`}
-              className="inline-flex items-center gap-2 rounded-lg border border-[var(--amber)] bg-[var(--card2)] px-2.5 py-1 text-xs text-[var(--amber)]"
+              className="inline-flex min-h-10 max-w-full min-w-0 flex-wrap items-center gap-2 rounded-full border border-[var(--amber)]/30 bg-[var(--amber-soft)] px-3 py-1 text-xs text-[var(--amber)]"
             >
-              <span>
+              <ShieldAlert
+                size={13}
+                strokeWidth={1.75}
+                aria-hidden="true"
+                className="shrink-0"
+              />
+              <span className="min-w-0 break-words">
                 {tToday('activeExceptionBadge', {
                   reason: tReasons(ex.reason),
                 })}
@@ -357,7 +425,7 @@ export function HabitRow({
               <button
                 type="button"
                 onClick={() => void onRemoveException(ex.id)}
-                className="underline"
+                className="inline-flex min-h-8 items-center font-semibold underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber)]"
               >
                 {tToday('removeException')}
               </button>
@@ -370,7 +438,7 @@ export function HabitRow({
       {expanded ? (
         <div
           data-testid={`habit-inline-panel-${item.action.id}`}
-          className="mt-4 space-y-4 border-t border-[var(--line)] pt-4"
+          className="mt-4 space-y-5 border-t border-[var(--line)] pt-4"
         >
           {/* Stepper + direct localized input */}
           <form
@@ -378,40 +446,48 @@ export function HabitRow({
             className="space-y-3"
           >
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
                 disabled={busy}
                 onClick={() => void handleStepAdjust('dec')}
                 data-testid={`habit-dec-${item.action.id}`}
-                className="tabular-nums inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-sm font-semibold text-[var(--txt)] hover:border-[var(--mut)]"
+                className="tabular-nums font-semibold"
               >
-                {tToday('decrementStep', { step: stepStr })}
-              </button>
+                <Minus size={14} strokeWidth={1.75} aria-hidden="true" />
+                <span>{tToday('decrementStep', { step: stepStr })}</span>
+              </Button>
 
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
                 disabled={busy}
                 onClick={() => void handleStepAdjust('inc')}
                 data-testid={`habit-inc-${item.action.id}`}
-                className="tabular-nums inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-sm font-semibold text-[var(--txt)] hover:border-[var(--mut)]"
+                className="tabular-nums font-semibold"
               >
-                {tToday('incrementStep', { step: stepStr })}
-              </button>
+                <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
+                <span>{tToday('incrementStep', { step: stepStr })}</span>
+              </Button>
 
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
                 disabled={busy}
                 onClick={() => void handleZeroDay()}
                 data-testid={`habit-zero-${item.action.id}`}
-                className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-xs font-medium text-[var(--mut)] hover:border-[var(--amber)] hover:text-[var(--amber)]"
+                className="hover:text-[var(--amber)]"
               >
-                {tToday('zeroDay')}
-              </button>
+                <RotateCcw size={14} strokeWidth={1.75} aria-hidden="true" />
+                <span>{tToday('zeroDay')}</span>
+              </Button>
             </div>
 
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-              <label className="flex flex-1 flex-col gap-1 text-xs text-[var(--mut)]">
-                <span>{tToday('directInputLabel', { unit })}</span>
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end">
+              <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-xs text-[var(--mut)]">
+                <span className="min-w-0 break-words">
+                  {tToday('directInputLabel', { unit })}
+                </span>
                 <input
                   type="text"
                   inputMode="decimal"
@@ -419,24 +495,25 @@ export function HabitRow({
                   onChange={(e) => setDirectInput(e.target.value)}
                   placeholder={tToday('directInputPlaceholder')}
                   data-testid={`habit-direct-input-${item.action.id}`}
-                  className="num-iso min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-sm text-[var(--txt)] placeholder:text-[var(--dim)]"
+                  className={cn(INPUT_CLS, 'num-iso')}
                 />
               </label>
 
-              <button
+              <Button
                 type="submit"
+                variant="primary"
                 disabled={busy}
                 data-testid={`habit-direct-apply-${item.action.id}`}
-                className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--acc)] px-5 text-sm font-semibold text-[var(--acc-fg)] disabled:opacity-50"
               >
-                {tToday('applyCorrection')}
-              </button>
+                <Check size={16} strokeWidth={1.75} aria-hidden="true" />
+                <span>{tToday('applyCorrection')}</span>
+              </Button>
             </div>
 
             {inputError ? (
               <p
                 role="alert"
-                className="text-xs text-[var(--amber)]"
+                className="min-w-0 break-words text-xs font-medium text-[var(--amber)]"
                 data-testid={`habit-inline-error-${item.action.id}`}
               >
                 {inputError}
@@ -445,7 +522,7 @@ export function HabitRow({
           </form>
 
           {/* Today's live ledger rows */}
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             <h4 className="text-xs font-semibold text-[var(--mut)]">
               {tToday('todayEntriesTitle')}
             </h4>
@@ -469,16 +546,16 @@ export function HabitRow({
                     <li
                       key={row.id}
                       data-testid={`ledger-row-${row.id}`}
-                      className="rounded-xl border border-[var(--line)] bg-[var(--card2)] p-3"
+                      className="min-w-0 rounded-xl border border-[var(--line)]/70 bg-[var(--card2)]/70 p-3"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs">
                           <span className="tabular-nums font-semibold text-[var(--txt)]">
                             {formatQuantityWithUnit(row.quantityUser, unit, 2)}
                           </span>
-                          <span className="rounded bg-[var(--card)] px-2 py-0.5 text-[var(--mut)]">
+                          <Badge variant="outline" className="bg-[var(--card)]">
                             {kindLabel}
-                          </span>
+                          </Badge>
                           {row.formattedTime ? (
                             <span className="num-iso text-[var(--dim)]">
                               {row.formattedTime}
@@ -486,9 +563,10 @@ export function HabitRow({
                           ) : null}
                         </div>
 
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button
+                            variant="secondary"
+                            size="sm"
                             onClick={() => {
                               setEditingRowId(isEditingThis ? null : row.id);
                               setRowEditValue(
@@ -496,19 +574,28 @@ export function HabitRow({
                               );
                             }}
                             data-testid={`ledger-edit-btn-${row.id}`}
-                            className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card)] px-3 text-xs text-[var(--txt)]"
                           >
-                            {tToday('editRowButton')}
-                          </button>
-                          <button
-                            type="button"
+                            <Pencil
+                              size={13}
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                            />
+                            <span>{tToday('editRowButton')}</span>
+                          </Button>
+                          <Button
+                            variant="subtle-amber"
+                            size="sm"
                             disabled={busy}
                             onClick={() => void onVoidRow(item, row.id)}
                             data-testid={`ledger-void-btn-${row.id}`}
-                            className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card)] px-3 text-xs text-[var(--amber)]"
                           >
-                            {tToday('voidRowButton')}
-                          </button>
+                            <Trash2
+                              size={13}
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                            />
+                            <span>{tToday('voidRowButton')}</span>
+                          </Button>
                         </div>
                       </div>
 
@@ -520,17 +607,25 @@ export function HabitRow({
                             value={rowEditValue}
                             onChange={(e) => setRowEditValue(e.target.value)}
                             data-testid={`ledger-edit-input-${row.id}`}
-                            className="num-iso min-h-12 flex-1 rounded-xl border border-[var(--line)] bg-[var(--card)] px-3 text-sm text-[var(--txt)]"
+                            className={cn(
+                              INPUT_CLS,
+                              'num-iso flex-1 bg-[var(--card)]',
+                            )}
                           />
-                          <button
-                            type="button"
+                          <Button
+                            variant="primary"
+                            size="sm"
                             disabled={busy}
                             onClick={() => void handleSaveRowEdit(row.id)}
                             data-testid={`ledger-edit-save-${row.id}`}
-                            className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--acc)] px-4 text-xs font-semibold text-[var(--acc-fg)]"
                           >
-                            {tToday('saveRowEdit')}
-                          </button>
+                            <Check
+                              size={14}
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                            />
+                            <span>{tToday('saveRowEdit')}</span>
+                          </Button>
                         </div>
                       ) : null}
                     </li>
@@ -541,46 +636,52 @@ export function HabitRow({
           </div>
 
           {/* Inline per-action exception form (§3.5, §10.25) */}
-          <div className="border-t border-[var(--line)] pt-3">
-            <button
-              type="button"
+          <div className="border-t border-[var(--line)] pt-3.5">
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => setShowExceptionForm((v) => !v)}
               data-testid={`habit-exception-toggle-${item.action.id}`}
-              className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 text-xs font-medium text-[var(--txt)] hover:border-[var(--amber)]"
             >
-              {tToday('exceptActionButton')}
-            </button>
+              <SlidersHorizontal
+                size={14}
+                strokeWidth={1.75}
+                aria-hidden="true"
+                className="text-[var(--amber)]"
+              />
+              <span>{tToday('exceptActionButton')}</span>
+            </Button>
 
             {showExceptionForm ? (
               <form
                 onSubmit={(e) => void handleSaveException(e)}
                 data-testid={`habit-exception-form-${item.action.id}`}
-                className="mt-3 space-y-3 rounded-xl border border-[var(--line)] bg-[var(--card2)] p-3.5"
+                className="mt-3 space-y-3 rounded-xl border border-[var(--line)]/70 bg-[var(--card2)]/70 p-4"
               >
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <label className="flex flex-col gap-1 text-xs text-[var(--mut)]">
+                  <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
                     <span>{tToday('exceptionFromLabel')}</span>
                     <input
                       type="date"
                       value={excFrom}
                       onChange={(e) => setExcFrom(e.target.value)}
                       data-testid={`habit-exception-from-${item.action.id}`}
-                      className="num-iso min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card)] px-3 text-sm text-[var(--txt)]"
+                      className={cn(INPUT_CLS, 'num-iso bg-[var(--card)]')}
                     />
                   </label>
-                  <label className="flex flex-col gap-1 text-xs text-[var(--mut)]">
+                  <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
                     <span>{tToday('exceptionToLabel')}</span>
                     <input
                       type="date"
                       value={excTo}
                       onChange={(e) => setExcTo(e.target.value)}
                       data-testid={`habit-exception-to-${item.action.id}`}
-                      className="num-iso min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card)] px-3 text-sm text-[var(--txt)]"
+                      className={cn(INPUT_CLS, 'num-iso bg-[var(--card)]')}
                     />
                   </label>
                 </div>
 
-                <label className="flex flex-col gap-1 text-xs text-[var(--mut)]">
+                <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
                   <span>{tToday('exceptionReasonLabel')}</span>
                   <select
                     value={excReason}
@@ -588,7 +689,7 @@ export function HabitRow({
                       setExcReason(e.target.value as ExceptionReason)
                     }
                     data-testid={`habit-exception-reason-${item.action.id}`}
-                    className="min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card)] px-3 text-sm text-[var(--txt)]"
+                    className={cn(INPUT_CLS, 'bg-[var(--card)]')}
                   >
                     {EXCEPTION_REASONS.map((r) => (
                       <option key={r} value={r}>
@@ -598,7 +699,7 @@ export function HabitRow({
                   </select>
                 </label>
 
-                <label className="flex flex-col gap-1 text-xs text-[var(--mut)]">
+                <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
                   <span>{tToday('exceptionNoteLabel')}</span>
                   <input
                     type="text"
@@ -607,26 +708,29 @@ export function HabitRow({
                     onChange={(e) => setExcNote(e.target.value)}
                     placeholder={tToday('exceptionNotePlaceholder')}
                     data-testid={`habit-exception-note-${item.action.id}`}
-                    className="min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card)] px-3 text-sm text-[var(--txt)] placeholder:text-[var(--dim)]"
+                    className={cn(INPUT_CLS, 'bg-[var(--card)]')}
                   />
                 </label>
 
-                <div className="flex justify-end gap-2">
-                  <button
-                    type="button"
+                <div className="flex flex-wrap justify-end gap-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={() => setShowExceptionForm(false)}
-                    className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] px-4 text-xs text-[var(--mut)]"
                   >
-                    {tCommon('cancel')}
-                  </button>
-                  <button
+                    <X size={14} strokeWidth={1.75} aria-hidden="true" />
+                    <span>{tCommon('cancel')}</span>
+                  </Button>
+                  <Button
                     type="submit"
+                    variant="primary"
+                    size="sm"
                     disabled={busy}
                     data-testid={`habit-exception-save-${item.action.id}`}
-                    className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--acc)] px-4 text-xs font-semibold text-[var(--acc-fg)]"
                   >
-                    {tToday('saveException')}
-                  </button>
+                    <Check size={14} strokeWidth={1.75} aria-hidden="true" />
+                    <span>{tToday('saveException')}</span>
+                  </Button>
                 </div>
               </form>
             ) : null}

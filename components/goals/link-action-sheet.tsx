@@ -1,11 +1,17 @@
 'use client';
 
+import { Calendar, Link2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/ui/button';
 import type { ISODate } from '@/lib/calc/date';
 import { formatLocalDate } from '@/lib/i18n/format';
 import type { AppLocale } from '@/lib/i18n/routing';
 import type { ActionRow, GoalRow } from '@/lib/supabase/types';
+import { cn } from '@/lib/utils';
+
+const INPUT_CLS =
+  'min-h-12 w-full min-w-0 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-sm text-[var(--txt)] transition-colors focus-visible:border-[var(--acc)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]/30';
 
 export interface LinkActionSheetFromActionProps {
   mode: 'from-action';
@@ -115,7 +121,7 @@ export function LinkActionSheet(props: LinkActionSheetProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-4 backdrop-blur-sm sm:items-center"
       role="dialog"
       aria-modal="true"
       aria-labelledby="link-action-sheet-title"
@@ -126,28 +132,34 @@ export function LinkActionSheet(props: LinkActionSheetProps) {
     >
       <form
         onSubmit={(e) => void handleSubmit(e)}
-        className="w-full max-w-md rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-2xl"
+        className="card-surface w-full max-w-md min-w-0 overflow-hidden rounded-2xl p-6 shadow-[var(--shadow-elevated)]"
       >
-        <div className="flex items-center justify-between gap-2">
-          <h2
-            id="link-action-sheet-title"
-            className="text-base font-semibold text-[var(--txt)]"
-          >
-            {tLink('title')}
-          </h2>
-          <button
-            type="button"
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-[var(--acc-soft)] text-[var(--acc-text)]">
+              <Link2 size={18} strokeWidth={1.75} aria-hidden="true" />
+            </span>
+            <h2
+              id="link-action-sheet-title"
+              className="min-w-0 break-words text-base font-semibold text-[var(--txt)]"
+            >
+              {tLink('title')}
+            </h2>
+          </div>
+          <Button
+            variant="secondary"
+            size="icon"
             onClick={onClose}
-            className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 text-xs text-[var(--mut)]"
+            aria-label={tCommon('close')}
           >
-            {tCommon('close')}
-          </button>
+            <X size={18} strokeWidth={1.75} aria-hidden="true" />
+          </Button>
         </div>
 
         {!hasOptions ? (
           <p
             data-testid="link-sheet-empty"
-            className="mt-4 rounded-xl border border-[var(--line)] bg-[var(--card2)] p-4 text-sm text-[var(--mut)]"
+            className="mt-4 min-w-0 break-words rounded-xl bg-[var(--card2)]/75 p-4 text-sm text-[var(--mut)]"
           >
             {props.mode === 'from-action'
               ? tLink('noMatchingGoals')
@@ -155,8 +167,8 @@ export function LinkActionSheet(props: LinkActionSheetProps) {
           </p>
         ) : (
           <div className="mt-4 space-y-4">
-            <label className="flex flex-col gap-1.5 text-xs text-[var(--mut)]">
-              <span>
+            <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
+              <span className="min-w-0 break-words">
                 {props.mode === 'from-action'
                   ? tLink('selectGoalLabel', {
                       measure: tMeasure(measureType),
@@ -171,7 +183,7 @@ export function LinkActionSheet(props: LinkActionSheetProps) {
                 value={selectedId}
                 onChange={(e) => setSelectedId(e.target.value)}
                 data-testid="link-sheet-select"
-                className="min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 text-sm text-[var(--txt)]"
+                className={INPUT_CLS}
               >
                 {props.mode === 'from-action'
                   ? props.eligibleGoals.map((g) => (
@@ -187,7 +199,7 @@ export function LinkActionSheet(props: LinkActionSheetProps) {
               </select>
             </label>
 
-            <label className="flex flex-col gap-1.5 text-xs text-[var(--mut)]">
+            <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
               <span>{tLink('fromDateLabel')}</span>
               <input
                 type="date"
@@ -195,10 +207,10 @@ export function LinkActionSheet(props: LinkActionSheetProps) {
                 min={activeFirstLogDate ?? undefined}
                 onChange={(e) => setFromDate(e.target.value)}
                 data-testid="link-sheet-from-date"
-                className="num-iso min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 text-sm text-[var(--txt)]"
+                className={cn(INPUT_CLS, 'num-iso')}
               />
               {activeFirstLogDate ? (
-                <span className="text-xs text-[var(--dim)]">
+                <span className="min-w-0 break-words text-xs text-[var(--dim)]">
                   {tLink('fromDateMinHint', {
                     date: formatLocalDate(activeFirstLogDate, locale),
                   })}
@@ -208,38 +220,45 @@ export function LinkActionSheet(props: LinkActionSheetProps) {
 
             <p
               data-testid="link-sheet-preview"
-              className="rounded-xl border border-[var(--line)] bg-[var(--card2)] p-3 text-xs text-[var(--txt)]"
+              className="flex min-w-0 items-start gap-2.5 rounded-xl border border-[var(--acc)]/25 bg-[var(--acc-soft)] p-3.5 text-xs leading-relaxed text-[var(--txt)]"
             >
-              {tLink('previewSentence', {
-                date: formatLocalDate(fromDate, locale),
-              })}
+              <Calendar
+                size={15}
+                strokeWidth={1.75}
+                aria-hidden="true"
+                className="mt-0.5 shrink-0 text-[var(--acc-text)]"
+              />
+              <span className="min-w-0 break-words">
+                {tLink('previewSentence', {
+                  date: formatLocalDate(fromDate, locale),
+                })}
+              </span>
             </p>
           </div>
         )}
 
         {errorMsg ? (
-          <p role="alert" className="mt-3 text-xs text-[var(--amber)]">
+          <p
+            role="alert"
+            className="mt-3 min-w-0 break-words text-xs font-medium text-[var(--amber)]"
+          >
             {errorMsg}
           </p>
         ) : null}
 
-        <div className="mt-5 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card2)] px-4 text-sm text-[var(--txt)]"
-          >
+        <div className="mt-6 flex flex-wrap justify-end gap-2.5">
+          <Button variant="secondary" onClick={onClose}>
             {tCommon('cancel')}
-          </button>
+          </Button>
           {hasOptions ? (
-            <button
+            <Button
               type="submit"
+              variant="primary"
               disabled={busy}
               data-testid="link-sheet-confirm-btn"
-              className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--acc)] px-5 text-sm font-semibold text-[var(--acc-fg)] disabled:opacity-50"
             >
               {tLink('confirmLink')}
-            </button>
+            </Button>
           ) : null}
         </div>
       </form>

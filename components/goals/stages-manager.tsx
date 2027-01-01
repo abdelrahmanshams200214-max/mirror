@@ -1,12 +1,27 @@
 'use client';
 
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  Plus,
+  RotateCcw,
+  X,
+} from 'lucide-react';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import type { ISODate } from '@/lib/calc/date';
 import { moveIdInList, reorderIdList } from '@/lib/data/view-models';
 import { formatShortDate } from '@/lib/i18n/format';
 import type { AppLocale } from '@/lib/i18n/routing';
 import type { StageItemRow } from '@/lib/supabase/types';
+import { cn } from '@/lib/utils';
+
+const INPUT_CLS =
+  'min-h-12 w-full min-w-0 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-sm text-[var(--txt)] placeholder:text-[var(--dim)] transition-colors focus-visible:border-[var(--acc)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]/30';
 
 export interface StagesManagerProps {
   stages: readonly StageItemRow[];
@@ -89,218 +104,234 @@ export function StagesManager({
   }
 
   return (
-    <section
-      data-testid="goal-stages-section"
-      className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 space-y-4"
-    >
-      <h2 className="text-base font-semibold text-[var(--txt)]">
-        {tStages('title')}
-      </h2>
+    <section data-testid="goal-stages-section">
+      <Card className="space-y-4 p-5 sm:p-6">
+        <h2 className="text-base font-semibold text-[var(--txt)]">
+          {tStages('title')}
+        </h2>
 
-      {/* Add stage inline form */}
-      <form
-        onSubmit={(e) => void handleAdd(e)}
-        className="flex flex-col gap-2 sm:flex-row"
-      >
-        <input
-          type="text"
-          value={newName}
-          onChange={(e) => setNewName(e.target.value)}
-          maxLength={120}
-          placeholder={tStages('addPlaceholder')}
-          aria-label={tStages('addPlaceholder')}
-          data-testid="stage-add-name-input"
-          className="min-h-12 flex-1 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 text-sm text-[var(--txt)] placeholder:text-[var(--dim)]"
-        />
-        <input
-          type="date"
-          value={newDueOn}
-          onChange={(e) => setNewDueOn(e.target.value)}
-          aria-label={tStages('duePlaceholder')}
-          data-testid="stage-add-due-input"
-          className="num-iso min-h-12 rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3 text-sm text-[var(--txt)]"
-        />
-        <button
-          type="submit"
-          disabled={busy}
-          data-testid="stage-add-btn"
-          className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--acc)] px-4 text-sm font-semibold text-[var(--acc-fg)] disabled:opacity-50"
+        {/* Add stage inline form */}
+        <form
+          onSubmit={(e) => void handleAdd(e)}
+          className="flex flex-col gap-2.5 sm:flex-row"
         >
-          {tStages('addButton')}
-        </button>
-      </form>
+          <input
+            type="text"
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            maxLength={120}
+            placeholder={tStages('addPlaceholder')}
+            aria-label={tStages('addPlaceholder')}
+            data-testid="stage-add-name-input"
+            className={cn(INPUT_CLS, 'flex-1')}
+          />
+          <input
+            type="date"
+            value={newDueOn}
+            onChange={(e) => setNewDueOn(e.target.value)}
+            aria-label={tStages('duePlaceholder')}
+            data-testid="stage-add-due-input"
+            className={cn(INPUT_CLS, 'num-iso sm:w-44')}
+          />
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={busy}
+            data-testid="stage-add-btn"
+          >
+            <Plus
+              size={15}
+              strokeWidth={2}
+              aria-hidden="true"
+              className="shrink-0"
+            />
+            <span>{tStages('addButton')}</span>
+          </Button>
+        </form>
 
-      {formError ? (
-        <p role="alert" className="text-xs text-[var(--amber)]">
-          {formError}
-        </p>
-      ) : null}
+        {formError ? (
+          <p
+            role="alert"
+            className="min-w-0 break-words text-xs font-medium text-[var(--amber)]"
+          >
+            {formError}
+          </p>
+        ) : null}
 
-      {stages.length === 0 ? (
-        <p className="text-sm text-[var(--mut)]">{tStages('empty')}</p>
-      ) : (
-        <ol className="space-y-2" data-testid="stages-list">
-          {stages.map((stage, idx) => {
-            const statusLabel =
-              stage.status === 'done'
-                ? tStages('statusDone')
-                : stage.status === 'cancelled'
-                  ? tStages('statusCancelled')
-                  : tStages('statusActive');
-            const badgeClass =
-              stage.status === 'done'
-                ? 'rounded-lg bg-[var(--acc)] px-2 py-0.5 text-xs font-semibold text-[var(--acc-fg)]'
-                : stage.status === 'cancelled'
-                  ? 'rounded-lg border border-[var(--line)] bg-[var(--card)] px-2 py-0.5 text-xs text-[var(--dim)]'
-                  : 'rounded-lg border border-[var(--line)] bg-[var(--card)] px-2 py-0.5 text-xs text-[var(--mut)]';
+        {stages.length === 0 ? (
+          <p className="text-sm text-[var(--mut)]">{tStages('empty')}</p>
+        ) : (
+          <ol className="space-y-2.5" data-testid="stages-list">
+            {stages.map((stage, idx) => {
+              const statusLabel =
+                stage.status === 'done'
+                  ? tStages('statusDone')
+                  : stage.status === 'cancelled'
+                    ? tStages('statusCancelled')
+                    : tStages('statusActive');
+              const badgeVariant =
+                stage.status === 'done'
+                  ? 'accent'
+                  : stage.status === 'cancelled'
+                    ? 'outline'
+                    : 'default';
 
-            return (
-              <li
-                key={stage.id}
-                draggable
-                onDragStart={() => setDraggingId(stage.id)}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={() => void handleDropOn(stage.id)}
-                data-testid={`stage-item-${stage.id}`}
-                data-stage-name={stage.name}
-                data-stage-status={stage.status}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--card2)] p-3"
-              >
-                <div className="min-w-0 flex-1">
+              return (
+                <li
+                  key={stage.id}
+                  draggable
+                  onDragStart={() => setDraggingId(stage.id)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={() => void handleDropOn(stage.id)}
+                  data-testid={`stage-item-${stage.id}`}
+                  data-stage-name={stage.name}
+                  data-stage-status={stage.status}
+                  className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)]/60 bg-[var(--card2)]/75 p-3.5"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      <span className="num-iso shrink-0 text-xs font-medium text-[var(--dim)]">
+                        {idx + 1}.
+                      </span>
+                      <span
+                        className={cn(
+                          'min-w-0 break-words text-sm',
+                          stage.status === 'cancelled'
+                            ? 'text-[var(--dim)] line-through'
+                            : 'font-medium text-[var(--txt)]',
+                        )}
+                      >
+                        {stage.name}
+                      </span>
+                      <Badge
+                        variant={badgeVariant}
+                        className={
+                          stage.status === 'done'
+                            ? ''
+                            : 'bg-[var(--card)]'
+                        }
+                      >
+                        {statusLabel}
+                      </Badge>
+                    </div>
+
+                    <div className="mt-1.5 flex min-w-0 flex-wrap gap-3 text-xs text-[var(--dim)]">
+                      {stage.due_on ? (
+                        <span>
+                          {tStages('dueOn', {
+                            date: formatShortDate(stage.due_on, locale),
+                          })}
+                        </span>
+                      ) : null}
+                      {stage.completed_on ? (
+                        <span>
+                          {tStages('completedOn', {
+                            date: formatShortDate(stage.completed_on, locale),
+                          })}
+                        </span>
+                      ) : null}
+                      {stage.cancelled_on ? (
+                        <span>
+                          {tStages('cancelledOn', {
+                            date: formatShortDate(stage.cancelled_on, locale),
+                          })}
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="num-iso text-xs text-[var(--dim)]">
-                      {idx + 1}.
-                    </span>
-                    <span
-                      className={
-                        stage.status === 'cancelled'
-                          ? 'text-sm text-[var(--dim)] line-through'
-                          : 'text-sm font-medium text-[var(--txt)]'
-                      }
-                    >
-                      {stage.name}
-                    </span>
-                    <span className={badgeClass}>{statusLabel}</span>
-                  </div>
-
-                  <div className="mt-1 flex flex-wrap gap-3 text-xs text-[var(--dim)]">
-                    {stage.due_on ? (
-                      <span>
-                        {tStages('dueOn', {
-                          date: formatShortDate(stage.due_on, locale),
-                        })}
-                      </span>
+                    {stage.status === 'active' ? (
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        disabled={busy}
+                        onClick={() => void onMarkDone(stage.id, today)}
+                        data-testid={`stage-done-btn-${stage.id}`}
+                      >
+                        <Check
+                          size={14}
+                          strokeWidth={2}
+                          aria-hidden="true"
+                          className="shrink-0"
+                        />
+                        <span>{tStages('markDone')}</span>
+                      </Button>
                     ) : null}
-                    {stage.completed_on ? (
-                      <span>
-                        {tStages('completedOn', {
-                          date: formatShortDate(stage.completed_on, locale),
-                        })}
-                      </span>
+
+                    {stage.status === 'done' ? (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={busy}
+                        onClick={() => void onReopen(stage.id)}
+                        data-testid={`stage-reopen-btn-${stage.id}`}
+                      >
+                        <RotateCcw
+                          size={14}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                          className="shrink-0"
+                        />
+                        <span>{tStages('reopen')}</span>
+                      </Button>
                     ) : null}
-                    {stage.cancelled_on ? (
-                      <span>
-                        {tStages('cancelledOn', {
-                          date: formatShortDate(stage.cancelled_on, locale),
-                        })}
-                      </span>
+
+                    {stage.status !== 'cancelled' ? (
+                      <Button
+                        variant="subtle-amber"
+                        size="sm"
+                        disabled={busy}
+                        onClick={() => void onCancelStage(stage.id, today)}
+                        data-testid={`stage-cancel-btn-${stage.id}`}
+                      >
+                        <X
+                          size={14}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                          className="shrink-0"
+                        />
+                        <span>{tStages('cancelStage')}</span>
+                      </Button>
                     ) : null}
-                  </div>
-                </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  {stage.status === 'active' ? (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void onMarkDone(stage.id, today)}
-                      data-testid={`stage-done-btn-${stage.id}`}
-                      className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--acc)] px-3 text-xs font-semibold text-[var(--acc-fg)]"
+                    {/* WCAG 2.5.7 keyboard & touch alternatives for drag-and-drop */}
+                    <Button
+                      variant="secondary"
+                      size="icon"
+                      disabled={busy || idx === 0}
+                      onClick={() => void handleMove(idx, 'up')}
+                      aria-label={tCommon('moveUp')}
+                      data-testid={`stage-move-up-${stage.id}`}
                     >
-                      {tStages('markDone')}
-                    </button>
-                  ) : null}
-
-                  {stage.status === 'done' ? (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void onReopen(stage.id)}
-                      data-testid={`stage-reopen-btn-${stage.id}`}
-                      className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card)] px-3 text-xs text-[var(--txt)]"
-                    >
-                      {tStages('reopen')}
-                    </button>
-                  ) : null}
-
-                  {stage.status !== 'cancelled' ? (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void onCancelStage(stage.id, today)}
-                      data-testid={`stage-cancel-btn-${stage.id}`}
-                      className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card)] px-3 text-xs text-[var(--amber)]"
-                    >
-                      {tStages('cancelStage')}
-                    </button>
-                  ) : null}
-
-                  {/* WCAG 2.5.7 keyboard & touch alternatives for drag-and-drop */}
-                  <button
-                    type="button"
-                    disabled={busy || idx === 0}
-                    onClick={() => void handleMove(idx, 'up')}
-                    aria-label={tCommon('moveUp')}
-                    data-testid={`stage-move-up-${stage.id}`}
-                    className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card)] text-xs text-[var(--txt)] disabled:opacity-35"
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      width="16"
-                      height="16"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="M12 19 V5 M6 11 L12 5 L18 11"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
+                      <ArrowUp
+                        size={16}
+                        strokeWidth={1.75}
+                        aria-hidden="true"
                       />
-                    </svg>
-                  </button>
+                    </Button>
 
-                  <button
-                    type="button"
-                    disabled={busy || idx === stages.length - 1}
-                    onClick={() => void handleMove(idx, 'down')}
-                    aria-label={tCommon('moveDown')}
-                    data-testid={`stage-move-down-${stage.id}`}
-                    className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card)] text-xs text-[var(--txt)] disabled:opacity-35"
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      width="16"
-                      height="16"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      aria-hidden="true"
+                    <Button
+                      variant="secondary"
+                      size="icon"
+                      disabled={busy || idx === stages.length - 1}
+                      onClick={() => void handleMove(idx, 'down')}
+                      aria-label={tCommon('moveDown')}
+                      data-testid={`stage-move-down-${stage.id}`}
                     >
-                      <path
-                        d="M12 5 V19 M6 13 L12 19 L18 13"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
+                      <ArrowDown
+                        size={16}
+                        strokeWidth={1.75}
+                        aria-hidden="true"
                       />
-                    </svg>
-                  </button>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-      )}
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </Card>
     </section>
   );
 }

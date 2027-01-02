@@ -17,6 +17,7 @@ import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMirrorData } from '@/components/providers/mirror-data-provider';
 import { buttonVariants } from '@/components/ui/button';
+import { goalDetailHref, weekDetailHref } from '@/lib/platform/routes';
 import {
   Card,
   CardContent,
@@ -328,7 +329,7 @@ export function ProgressView() {
             {vm.eightWeeks.map((row) => (
               <Link
                 key={row.weekStart}
-                href={`/${locale}/progress/week/${row.weekStart}`}
+                href={weekDetailHref(locale, row.weekStart)}
                 data-testid={`week-card-${row.weekStart}`}
                 aria-label={tProgress('openWeekDetailLabel', {
                   start: row.startLabel,
@@ -419,13 +420,13 @@ export function ProgressView() {
                     key={row.weekStart}
                     data-testid={`week-row-${row.weekStart}`}
                     onClick={() =>
-                      router.push(`/${locale}/progress/week/${row.weekStart}`)
+                      router.push(weekDetailHref(locale, row.weekStart))
                     }
                     className="cursor-pointer transition-colors hover:bg-[var(--card2)]/55"
                   >
                     <td className="px-2 py-2">
                       <Link
-                        href={`/${locale}/progress/week/${row.weekStart}`}
+                        href={weekDetailHref(locale, row.weekStart)}
                         onClick={(e) => e.stopPropagation()}
                         aria-label={tProgress('openWeekDetailLabel', {
                           start: row.startLabel,
@@ -945,7 +946,7 @@ export function ProgressView() {
                   className="py-3.5 first:pt-1 last:pb-0"
                 >
                   <Link
-                    href={`/${locale}/goals/${goal.goalId}`}
+                    href={goalDetailHref(locale, goal.goalId)}
                     className="group flex min-w-0 flex-col gap-2 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]"
                   >
                     <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-2">

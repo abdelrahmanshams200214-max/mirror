@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import {
   AlertCircle,
   ArrowLeft,
@@ -20,28 +21,44 @@ import {
   authEmailSchema,
 } from '@/lib/auth/redirect';
 import { formatLatinNumber } from '@/lib/i18n/format';
+import { buildAuthCallbackRedirectUrl } from '@/lib/platform/deep-link';
 
 export interface AuthViewProps {
-  initialStatus: 'invalid_link' | 'unconfigured' | null;
+  initialStatus?: 'invalid_link' | 'unconfigured' | null;
 }
 
 /**
- * Calm full-page passwordless Magic Link sign-in screen (§5.7, §6 Step 5, §11.3, ADR-19).
+ * Calm full-page passwordless Magic Link sign-in screen (§5.7, §6 Step 5, §11.3, ADR-19, ADR-21).
  * - Validates email with Zod before sending.
- * - Enforces a 60-second resend cooldown guard.
- * - Degrades calmly to local-only mode when Supabase env vars are not configured.
+ * - Reads `?status=` client-side via `useSearchParams()` for Next.js static export compatibility.
+ * - Enforces a 60-second resend cooldown guard and shows calm copy on `429` rate limits.
+ * - Routes callback URLs to `mirror://auth/callback` on Native Android and origin callback on Web.
  */
-export function AuthView({ initialStatus }: AuthViewProps) {
+export function AuthView({ initialStatus = null }: AuthViewProps) {
   const tAuth = useTranslations('auth');
   const tCommon = useTranslations('common');
   const tApp = useTranslations('app');
+  const searchParams = useSearchParams();
 
   const { locale, isOffline, auth } = useMirrorData();
+
+  const queryStatus = searchParams.get('status');
+  const effectiveStatus =
+    initialStatus ??
+    (queryStatus === 'invalid_link' || queryStatus === 'unconfigured'
+      ? queryStatus
+      : null);
 
   const [email, setEmail] = useState('');
   const [emailError, setEmailError] = useState<string | null>(null);
   const [submitState, setSubmitState] = useState<
-    'idle' | 'sending' | 'sent' | 'offline' | 'unconfigured' | 'error'
+    | 'idle'
+    | 'sending'
+    | 'sent'
+    | 'offline'
+    | 'unconfigured'
+    | 'rate_limited'
+    | 'error'
   >('idle');
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
 
@@ -76,10 +93,7 @@ export function AuthView({ initialStatus }: AuthViewProps) {
     if (cooldownSeconds > 0) return;
 
     setSubmitState('sending');
-    const origin =
-      typeof window !== 'undefined' ? window.location.origin : '';
-    const nextPath = encodeURIComponent(`/${locale}/today`);
-    const redirectTo = `${origin}/auth/callback?next=${nextPath}`;
+    const redirectTo = buildAuthCallbackRedirectUrl(locale, `/${locale}/today`);
 
     const result = await auth.sendMagicLink(parsed.data, redirectTo);
     if (result.ok) {
@@ -89,6 +103,9 @@ export function AuthView({ initialStatus }: AuthViewProps) {
       setSubmitState('unconfigured');
     } else if (result.reason === 'offline') {
       setSubmitState('offline');
+    } else if (result.reason === 'rate_limited') {
+      setSubmitState('rate_limited');
+      setCooldownSeconds(AUTH_RESEND_COOLDOWN_SECONDS);
     } else {
       setSubmitState('error');
     }
@@ -125,7 +142,7 @@ export function AuthView({ initialStatus }: AuthViewProps) {
             </div>
           </header>
 
-          {initialStatus === 'invalid_link' ? (
+          {effectiveStatus === 'invalid_link' ? (
             <div
               role="status"
               data-testid="auth-invalid-link-banner"
@@ -205,7 +222,7 @@ export function AuthView({ initialStatus }: AuthViewProps) {
             </section>
           ) : (
             <>
-              {!auth.isConfigured || initialStatus === 'unconfigured' ? (
+              {!auth.isConfigured || effectiveStatus === 'unconfigured' ? (
                 <section
                   data-testid="auth-local-only-card"
                   className="flex items-start gap-3 rounded-xl bg-[var(--card2)]/80 p-4"
@@ -313,6 +330,24 @@ export function AuthView({ initialStatus }: AuthViewProps) {
                     className="min-w-0 break-words rounded-xl bg-[var(--card2)]/80 px-4 py-3 text-xs leading-relaxed text-[var(--mut)]"
                   >
                     {tAuth('localOnlySubmitNotice')}
+                  </div>
+                ) : null}
+
+                {submitState === 'rate_limited' ? (
+                  <div
+                    role="status"
+                    data-testid="auth-rate-limited-banner"
+                    className="flex items-start gap-2.5 rounded-xl border border-[var(--amber)]/35 border-s-2 border-s-[var(--amber)] bg-[var(--amber-soft)] px-4 py-3 text-xs font-medium text-[var(--amber)]"
+                  >
+                    <AlertCircle
+                      size={16}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                      className="mt-0.5 shrink-0"
+                    />
+                    <span className="min-w-0 break-words">
+                      {tAuth('rateLimitedNotice')}
+                    </span>
                   </div>
                 ) : null}
 

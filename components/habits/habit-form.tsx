@@ -37,6 +37,7 @@ import type {
   MeasureType,
   RecurrenceType,
 } from '@/lib/supabase/types';
+import { goalDetailHref } from '@/lib/platform/routes';
 import { cn } from '@/lib/utils';
 
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6] as const;
@@ -519,7 +520,7 @@ function HabitFormInner({
       }
       await refresh();
       if (prefilledGoalId) {
-        router.push(`/${locale}/goals/${prefilledGoalId}`);
+        router.push(goalDetailHref(locale, prefilledGoalId));
       } else {
         router.push(`/${locale}/habits`);
       }
@@ -625,7 +626,7 @@ function HabitFormInner({
                 </span>
               </span>
               <Link
-                href={`/${locale}/goals/${selectedGoal.id}`}
+                href={goalDetailHref(locale, selectedGoal.id)}
                 className="inline-flex min-h-12 items-center gap-1.5 rounded-xl px-2 font-semibold text-[var(--acc-text)] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]"
               >
                 <span>{tForm('openGoalLink')}</span>

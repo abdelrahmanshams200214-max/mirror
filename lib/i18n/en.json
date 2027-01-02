@@ -709,6 +709,7 @@
     "localOnlySubmitNotice": "Sending a sign-in link is unavailable in local-only mode until cloud settings are configured.",
     "offlineNotice": "You are currently offline; try again once connected. Your local records remain saved.",
     "sendUnavailable": "Unable to send the sign-in link right now; please try again shortly.",
+    "rateLimitedNotice": "The temporary limit for sign-in link requests has been reached; wait a moment and try again.",
     "noPasswordNote": "No password required — a temporary link is emailed when requested, and the app works fully offline without an account.",
     "alreadySignedInTitle": "You are already signed in",
     "alreadySignedInBody": "Your changes sync with your account whenever a connection is available.",

@@ -56,6 +56,8 @@ const NETWORK_ERROR_RE =
   /failed to fetch|networkerror|network request|fetch failed|load failed|timeout|err_internet_disconnected|offline|aborted/i;
 const AUTH_INVALID_RE =
   /refresh_token_not_found|invalid_grant|invalid refresh token|jwt expired|session_not_found|user_not_found|bad_jwt|invalid token/i;
+const RATE_LIMIT_RE =
+  /over_email_send_rate_limit|rate[_ ]?limit|too many requests/i;
 
 function extractErrorMeta(err: unknown): {
   status: number | null;
@@ -101,6 +103,17 @@ export function isExplicitAuthRejection(err: unknown): boolean {
   const { status, code, message } = extractErrorMeta(err);
   if (status === 401 || status === 403) return true;
   if (AUTH_INVALID_RE.test(code) || AUTH_INVALID_RE.test(message)) return true;
+  return false;
+}
+
+/**
+ * Classifies whether the auth endpoint throttled requests (HTTP `429` / `over_email_send_rate_limit`).
+ */
+export function isRateLimitAuthError(err: unknown): boolean {
+  if (!err) return false;
+  const { status, code, message } = extractErrorMeta(err);
+  if (status === 429) return true;
+  if (RATE_LIMIT_RE.test(code) || RATE_LIMIT_RE.test(message)) return true;
   return false;
 }
 
@@ -403,7 +416,10 @@ export class AuthSessionManager implements SingleFlightAuthGuard {
   async sendMagicLink(
     email: string,
     emailRedirectTo: string,
-  ): Promise<{ ok: boolean; reason: 'sent' | 'unconfigured' | 'offline' | 'error' }> {
+  ): Promise<{
+    ok: boolean;
+    reason: 'sent' | 'unconfigured' | 'offline' | 'rate_limited' | 'error';
+  }> {
     if (!this.adapter) {
       return { ok: false, reason: 'unconfigured' };
     }
@@ -416,6 +432,9 @@ export class AuthSessionManager implements SingleFlightAuthGuard {
         emailRedirectTo,
       );
       if (error) {
+        if (isRateLimitAuthError(error)) {
+          return { ok: false, reason: 'rate_limited' };
+        }
         if (isNetworkAuthError(error, this.isOnlineFn())) {
           return { ok: false, reason: 'offline' };
         }
@@ -423,6 +442,9 @@ export class AuthSessionManager implements SingleFlightAuthGuard {
       }
       return { ok: true, reason: 'sent' };
     } catch (err) {
+      if (isRateLimitAuthError(err)) {
+        return { ok: false, reason: 'rate_limited' };
+      }
       if (isNetworkAuthError(err, this.isOnlineFn())) {
         return { ok: false, reason: 'offline' };
       }

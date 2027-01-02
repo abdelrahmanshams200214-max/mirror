@@ -30,6 +30,7 @@ import {
 } from '@/lib/data/view-models';
 import { formatLatinNumber } from '@/lib/i18n/format';
 import type { GoalRow, Json, MeasureType } from '@/lib/supabase/types';
+import { goalDetailHref } from '@/lib/platform/routes';
 import { cn } from '@/lib/utils';
 
 const INPUT_CLS =
@@ -419,7 +420,7 @@ function GoalFormInner({
         }
 
         await refresh();
-        router.push(`/${locale}/goals/${created.id}`);
+        router.push(goalDetailHref(locale, created.id));
       } else if (existingGoal) {
         await goalsRepository.updateDetails(
           db,
@@ -445,7 +446,7 @@ function GoalFormInner({
           { timezone },
         );
         await refresh();
-        router.push(`/${locale}/goals/${existingGoal.id}`);
+        router.push(goalDetailHref(locale, existingGoal.id));
       }
     } catch {
       setFormError(tVal('genericError'));
@@ -466,7 +467,7 @@ function GoalFormInner({
         <Link
           href={
             mode === 'edit' && existingGoal
-              ? `/${locale}/goals/${existingGoal.id}`
+              ? goalDetailHref(locale, existingGoal.id)
               : `/${locale}/goals`
           }
           className={buttonVariants({ variant: 'secondary', size: 'sm' })}
@@ -619,7 +620,11 @@ function GoalFormInner({
                   {tForm('lockedOptionCreateAlongside')}
                 </Link>
                 <Link
-                  href={`/${locale}/goals/${existingGoal?.id ?? ''}`}
+                  href={
+                    existingGoal
+                      ? goalDetailHref(locale, existingGoal.id)
+                      : `/${locale}/goals`
+                  }
                   data-testid="goal-lock-opt-stay"
                   className={buttonVariants({
                     variant: 'ghost',

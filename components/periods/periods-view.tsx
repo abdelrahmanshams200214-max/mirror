@@ -23,6 +23,7 @@ import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { Select } from '@/components/ui/select';
+import { periodEditHref } from '@/lib/platform/routes';
 import { ErrorRetryCard, PageSkeleton } from '@/components/ui/skeleton-blocks';
 import {
   goalsRepository,
@@ -373,7 +374,7 @@ export function PeriodsView() {
 
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
-                    href={`/${locale}/periods/${selected.period.id}/edit`}
+                    href={periodEditHref(locale, selected.period.id)}
                     data-testid="period-edit-btn"
                     className={buttonVariants({
                       variant: 'secondary',

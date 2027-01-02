@@ -23,6 +23,7 @@ import {
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMirrorData } from '@/components/providers/mirror-data-provider';
+import { goalEditHref } from '@/lib/platform/routes';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -467,7 +468,7 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
             </Button>
 
             <Link
-              href={`/${locale}/goals/${vm.goal.id}/edit`}
+              href={goalEditHref(locale, vm.goal.id)}
               data-testid="goal-detail-edit-btn"
               className={buttonVariants({
                 variant: 'ghost',

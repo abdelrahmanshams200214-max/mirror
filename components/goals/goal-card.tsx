@@ -13,6 +13,7 @@ import {
   formatPercent,
 } from '@/lib/i18n/format';
 import type { AppLocale } from '@/lib/i18n/routing';
+import { goalDetailHref } from '@/lib/platform/routes';
 import { cn } from '@/lib/utils';
 
 export interface GoalCardProps {
@@ -81,7 +82,7 @@ export function GoalCard({
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <Link
-              href={`/${locale}/goals/${card.goal.id}`}
+              href={goalDetailHref(locale, card.goal.id)}
               data-testid={`goal-card-link-${card.goal.id}`}
               className="min-w-0 break-words text-sm font-semibold leading-snug text-[var(--txt)] transition-colors hover:text-[var(--acc-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)] sm:text-base"
             >

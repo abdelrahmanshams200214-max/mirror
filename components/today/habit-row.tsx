@@ -23,6 +23,7 @@ import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ProgressBar } from '@/components/ui/progress-bar';
+import { goalDetailHref } from '@/lib/platform/routes';
 import { Select } from '@/components/ui/select';
 import type { ISODate } from '@/lib/calc/date';
 import type { StrugglingAdjustmentInput } from '@/lib/data/repositories';
@@ -532,7 +533,7 @@ export function HabitRow({
 
           {item.linkedGoal ? (
             <Link
-              href={`/${locale}/goals/${item.linkedGoal.id}`}
+              href={goalDetailHref(locale, item.linkedGoal.id)}
               className="inline-flex min-h-10 max-w-full min-w-0 items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--card2)] px-3 py-1 text-xs font-medium text-[var(--mut)] break-words transition-colors hover:border-[var(--acc)]/50 hover:text-[var(--acc-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]"
             >
               <Link2

@@ -23,6 +23,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
+import { weekDetailHref } from '@/lib/platform/routes';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { ErrorRetryCard, PageSkeleton } from '@/components/ui/skeleton-blocks';
 import { buildWeekDetailViewModel } from '@/lib/data/progress-view-models';
@@ -118,7 +119,7 @@ export function WeekDetailView({ weekStartParam }: { weekStartParam: string }) {
 
           <div className="flex shrink-0 items-center gap-2">
             <Link
-              href={`/${locale}/progress/week/${vm.prevWeekStart}`}
+              href={weekDetailHref(locale, vm.prevWeekStart)}
               aria-label={tDetail('prevWeek')}
               data-testid="week-detail-prev"
               className={buttonVariants({ variant: 'secondary', size: 'icon' })}
@@ -127,7 +128,7 @@ export function WeekDetailView({ weekStartParam }: { weekStartParam: string }) {
             </Link>
             {vm.canGoNext ? (
               <Link
-                href={`/${locale}/progress/week/${vm.nextWeekStart}`}
+                href={weekDetailHref(locale, vm.nextWeekStart)}
                 aria-label={tDetail('nextWeek')}
                 data-testid="week-detail-next"
                 className={buttonVariants({ variant: 'secondary', size: 'icon' })}

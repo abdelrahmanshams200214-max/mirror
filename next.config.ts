@@ -26,27 +26,39 @@ const securityHeaders = [
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
 ];
 
-const nextConfig: NextConfig = {
-  poweredByHeader: false,
-  async headers() {
-    return [
-      {
-        source: '/sw.js',
-        headers: [
-          ...securityHeaders,
-          { key: 'Service-Worker-Allowed', value: '/' },
+const isCapacitorBuild = process.env.NEXT_BUILD_TARGET === 'capacitor';
+
+const nextConfig: NextConfig = isCapacitorBuild
+  ? {
+      poweredByHeader: false,
+      output: 'export',
+      trailingSlash: true,
+      images: { unoptimized: true },
+      env: {
+        NEXT_PUBLIC_BUILD_TARGET: 'capacitor',
+      },
+    }
+  : {
+      poweredByHeader: false,
+      async headers() {
+        return [
           {
-            key: 'Cache-Control',
-            value: 'no-cache, no-store, must-revalidate',
+            source: '/sw.js',
+            headers: [
+              ...securityHeaders,
+              { key: 'Service-Worker-Allowed', value: '/' },
+              {
+                key: 'Cache-Control',
+                value: 'no-cache, no-store, must-revalidate',
+              },
+            ],
           },
-        ],
+          {
+            source: '/(.*)',
+            headers: securityHeaders,
+          },
+        ];
       },
-      {
-        source: '/(.*)',
-        headers: securityHeaders,
-      },
-    ];
-  },
-};
+    };
 
 export default withNextIntl(nextConfig);

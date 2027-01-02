@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { isNativeAndroid } from '@/lib/platform/runtime';
 
 function collectCurrentStaticUrls(): string[] {
   const urls = new Set<string>();
@@ -47,8 +48,10 @@ function collectCurrentStaticUrls(): string[] {
 }
 
 /**
- * Registers the PWA App Shell Service Worker (`/sw.js` — ADR-11) safely on the client
+ * Registers the PWA App Shell Service Worker (`/sw.js` — ADR-11) on Web/PWA
  * and warms active Next.js static chunks/fonts so offline reload works on first visit.
+ * On Native Android (Capacitor WebView — ADR-21), skips registration and unregisters
+ * any stale Service Worker to prevent cache conflicts with local assets and OTA bundles.
  */
 export function ServiceWorkerRegister() {
   useEffect(() => {
@@ -57,6 +60,23 @@ export function ServiceWorkerRegister() {
     }
 
     let cancelled = false;
+
+    if (isNativeAndroid()) {
+      void (async () => {
+        try {
+          const registrations =
+            await navigator.serviceWorker.getRegistrations();
+          await Promise.all(
+            registrations.map((registration) => registration.unregister()),
+          );
+        } catch {
+          // Ignore errors in restricted WebView contexts
+        }
+      })();
+      return () => {
+        cancelled = true;
+      };
+    }
 
     async function registerSw() {
       try {

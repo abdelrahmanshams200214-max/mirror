@@ -6,6 +6,7 @@ node_modules/
 out/
 dist/
 build/
+.capacitor-build-stash/
 next-env.d.ts
 *.tsbuildinfo
 

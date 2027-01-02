@@ -23,6 +23,7 @@ import { useTranslations } from 'next-intl';
 import { LinkActionSheet } from '@/components/goals/link-action-sheet';
 import { useMirrorData } from '@/components/providers/mirror-data-provider';
 import { Badge } from '@/components/ui/badge';
+import { habitEditHref } from '@/lib/platform/routes';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -647,7 +648,7 @@ export function HabitsListView() {
                         )}
 
                         <Link
-                          href={`/${locale}/habits/${item.action.id}/edit`}
+                          href={habitEditHref(locale, item.action.id)}
                           data-testid={`habits-edit-link-${item.action.id}`}
                           className={buttonVariants({
                             variant: 'secondary',

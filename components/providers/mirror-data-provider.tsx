@@ -102,7 +102,7 @@ export interface MirrorAuthActions extends AuthSessionSnapshot {
     redirectTo: string,
   ) => Promise<{
     ok: boolean;
-    reason: 'sent' | 'unconfigured' | 'offline' | 'error';
+    reason: 'sent' | 'unconfigured' | 'offline' | 'rate_limited' | 'error';
   }>;
   updateEmail: (
     newEmail: string,

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { buildAuthCallbackRedirectUrl } from '@/lib/platform/deep-link';
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -296,8 +297,7 @@ export function SettingsSheet() {
     }
 
     setEmailChangeStatus('sending');
-    const origin = typeof window !== 'undefined' ? window.location.origin : '';
-    const redirectTo = `${origin}/auth/callback?next=${encodeURIComponent(`/${locale}/today`)}`;
+    const redirectTo = buildAuthCallbackRedirectUrl(locale, `/${locale}/today`);
     const res = await auth.updateEmail(parsed.data, redirectTo);
     if (res.ok) {
       setEmailChangeStatus('sent');

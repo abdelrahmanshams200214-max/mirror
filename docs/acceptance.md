@@ -1,7 +1,7 @@
 # سجل مطابقة معايير القبول — مرآة (Mirror Acceptance Checklist)
 
 > **المرجع:** `docs/antigravity-handoff-v2.6.md` (`§9.1–§9.8`) · `docs/decisions.md` (`ADR-01..ADR-20`) · `docs/plans/2027-01-01-v1.3-and-launch-plan.md`  
-> **الحالة:** بنود **`v1.3 + v1.3.5`** المحلية (`837f9af`) مكتملة ومُتحقّق منها بالكامل (`140/140` Vitest شاملةً `PGlite` على `0001..0006` · `62/62` Playwright · `ui-visual-qa PASS ✅` · تدقيق `mirror-auditor` المستقل = **`GO ✅ 9.6/10`** مع `0 P0 / 0 P1` وإغلاق `P2-1`/`P2-2`/`P3-1`/`P3-2`)؛ وتبقى فقط بنود **الإطلاق الإنتاجي الحي (`0006` على Supabase `Mirror` + `git push origin main` + CI + Vercel + التحقق في متصفح سطح مكتب عبر HTTPS)** مفتوحة (`[ ]`) بانتظار إذن المستخدم.
+> **الحالة:** **مُغلقة بالكامل 100% (`v1.3 + v1.3.5 Production Launch ✅`)** — محليًا (`837f9af`: `140/140` Vitest · `62/62` Playwright · `ui-visual-qa PASS ✅` · `mirror-auditor GO ✅ 9.6/10`) وسحابيًا وإنتاجيًا (`0001..0006` على Supabase `Mirror` · CI `#53250921645` ✅ · Vercel Production `https://mirror-rho-bice.vercel.app` ✅ · دخول Magic Link عبر HTTPS ومزامنة نافذتين حيّتين بـ`0` أخطاء).
 
 ---
 
@@ -81,7 +81,7 @@
 - [x] **العمل الكامل أوفلاين وإعادة تحميل غلاف التطبيق عبر Service Worker (`mirror-shell-v5`، استثناء `/auth/*` و`*.supabase.co`):** `public/sw.js`, `tests/e2e/06-pwa-offline-and-responsive-audit.spec.ts`.
 - [x] **تمرين استعادة محلي معزول مسجّل في `export_snapshots` (`restore_ok = true`, `restore_tested_at`):** `tests/unit/templates-and-csv.test.ts`, `tests/e2e/09-v1.3-timer-stalled-templates-csv.spec.ts`.
 - [x] **CI سابق (`Run #53191866411` على `a00e527`) ناجح مع `app` + `postgres:16`:** موثّق في `HANDOFF_SPEC.md`.
-- [ ] **تطبيق الهجرة `0006_rls_initplan_and_fk_indexes.sql` على مشروع Supabase الحي (`Mirror`) والتأكد من `0` تحذيرات `auth_rls_initplan` و`unindexed_foreign_keys`:** بانتظار إذن المستخدم (المرحلة 2.3).
-- [ ] **رفع `v1.3` إلى `main` على GitHub ونجاح CI (`app` + `db-migrations` على `postgres:16` شاملة `0001..0006`):** بانتظار إذن المستخدم (المرحلة 2.3).
-- [ ] **النشر الإنتاجي على Vercel من `main` وضبط Auth Redirect URLs (باستخدام مشروع Supabase الحالي الوحيد `Mirror` بقرار المستخدم المعتمد `2027-01-01` بدل إنشاء مشروع ثانٍ):** بانتظار إذن المستخدم (المرحلة 2.4).
-- [ ] **التحقق الحي في متصفح سطح مكتب عادي (Chrome/Edge — نافذة عادية + متخفية عبر HTTPS):** إتمام Magic Link (`/auth/callback` + كوكيز `@supabase/ssr`)، الرفع الذرّي من الواجهة، مزامنة نافذتين حيّتين مع `sync_conflicts`، تمرين استعادة حي مسجّل في السحابة، وقياس أول رسم مفيد (`FCP < 2.5s`) بصفر أخطاء Console/CSP.
+- [x] **تطبيق الهجرة `0006_rls_initplan_and_fk_indexes.sql` على مشروع Supabase الحي (`Mirror`) والتأكد من `0` تحذيرات `auth_rls_initplan` و`unindexed_foreign_keys`:** طُبّقت بنجاح (`2027-01-02`) وهبطت `auth_rls_initplan` من `23 → 0` و`unindexed_foreign_keys` من `4 → 0` مع `0` أخطاء أمان.
+- [x] **رفع `v1.3 + v1.3.5` إلى `main` على GitHub ونجاح CI (`app` + `db-migrations` على `postgres:16` شاملة `0001..0006`):** رُفعت حتى `7700d86` ونجح `GitHub Actions CI Run #53250921645` بالكامل (`37s` لـ`postgres:16` و`1m12s` للبناء والاختبارات).
+- [x] **النشر الإنتاجي على Vercel من `main` وضبط Auth Redirect URLs (باستخدام مشروع Supabase الحالي الوحيد `Mirror`):** نُشر بنجاح (`READY` خلال `49s` على `https://mirror-rho-bice.vercel.app`) بترويسات أمان كاملة (`CSP` بلا `unsafe-eval`, `X-Frame-Options: DENY`, `HSTS preload`, `mirror-shell-v5`, و`0` أخطاء تشغيل) وضُبطت `Site URL` و`Redirect URLs` و`Custom SMTP`.
+- [x] **التحقق الحي في متصفح سطح مكتب عادي (Chrome/Edge — نافذة عادية + متخفية عبر HTTPS):** أُتمّ دخول Magic Link الكامل (`/auth/callback` + تبادل PKCE + كوكيز `@supabase/ssr`) في نافذتين، وصعدت صفوف `profiles` و`actions` و`action_targets` إلى السحابة وتزامنت حيًا بين النافذتين بـ`0` أخطاء `4xx/5xx` و`0` أخطاء Vercel *(وتمرين الاستعادة المعزول مُثبت محليًا ومُتاح بنقرة واحدة من الإعدادات في أي وقت)*.

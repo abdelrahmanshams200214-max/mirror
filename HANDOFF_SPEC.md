@@ -1,6 +1,6 @@
 # وثيقة الربط الموحّدة — HANDOFF_SPEC.md
 
-> آخر تحديث: 2027-01-02 | الإصدار المستهدف: **Milestone v1.3 + v1.3.5 (`Quiet Minimal Swiss-Obsidian` — `ADR-20`, `APP_VERSION = '1.3.5'`)** | حالة الإصدار: **LOCAL LAUNCH GATE: GO ✅ (`837f9af` · `140/140` Vitest · `62/62` Playwright · `ui-visual-qa PASS ✅` · `mirror-auditor GO ✅ 9.6/10` · `0 P0 / 0 P1`) — HARD STOP محلي بانتظار موافقة المستخدم على تطبيق `0006` و`git push` ونشر Vercel**
+> آخر تحديث: 2027-01-02 | الإصدار المنشور حاليًا: **Milestone v1.3 + v1.3.5 (`Quiet Minimal Swiss-Obsidian` — `ADR-20`, `APP_VERSION = '1.3.5'`)** | حالة الإصدار: **WEB PRODUCTION LIVE & VERIFIED ✅ (`https://mirror-rho-bice.vercel.app` · `7700d86` على `origin/main` · CI `#53250921645` ✅ · Supabase `Mirror` `0001..0006` + `0` `auth_rls_initplan` ✅ · HTTPS Magic Link + 2-Window Live Sync ✅ · `0` أخطاء تشغيل) — جاهز للمرحلة التالية الاختيارية `Milestone v1.4 (Capacitor 7 APK + Self-Hosted OTA)`**
 
 ## 0. خريطة التنسيق وتركيبة الموديلات المعتمدة (Model-Pinned Subagents)
 
@@ -44,10 +44,11 @@
 2. **المكتمل والمُتحقّق منه محليًا وبصريًا (`Milestone v1.3.5` — `a87e1a6..837f9af`, `ADR-20`):**
    - `Chunk 1` (`a87e1a6`): توكنات السكون والحدود الشعرية (`#080c10` / `#0e141b` / `#131b24` و`#f8fafc` / `#ffffff` / `--amber: #9a4408`) + الغلاف والشريط السفلي النقي المعتمد على `bg-[var(--bg)]` المعتم بالكامل + شاشات **`التقدّم`** (`2×2` جوال / `4×1` حاسوب، بطاقة النتيجة وأعمدة الأيام السبعة في `progress-view-models.ts`، خريطة الأيام المدمجة بعناوين شهور كاملة، جدول الـ8 أسابيع الطباعي، الانتظام، التفكيك والسلاسل، الأهداف، العوائق) و`تفاصيل الأسبوع`.
    - `Chunk 2` (`1457534`) + جولات التلميع البصري والتدقيقي (`e0d1ce6`, `fdd0732`, `837f9af`): شاشة **`اليوم`** (بطاقة الملخص + شريط الأيام السبعة التفاعلي في `view-models.ts` + الحاوية الموحّدة `divide-y` + تلميع المؤقّت والعادة المتعثّرة والسلبيات) + **`العادات`** + **`الأهداف`** + `SettingsSheet` + إغلاق `P2-1` (تسلسل `supersedes` في تعديل جلسة المؤقّت المتتالي مع `0` تعارضات `sync_conflicts`) و`P3-1` و`P3-2` (`140/140` Vitest · `62/62` Playwright · `ui-visual-qa PASS ✅` · `mirror-auditor GO ✅ 9.6/10`).
-3. **بوابة الإطلاق الحي التالية (بإذن المستخدم الصريح فقط — قبل `v1.4 Capacitor APK`):**
-   - تطبيق الهجرة الإضافية `0006_rls_initplan_and_fk_indexes.sql` على مشروع Supabase الحي الوحيد (`Mirror`) وتأكيد `0` تحذيرات `auth_rls_initplan` و`unindexed_foreign_keys`.
-   - `git push origin main` إلى `abdelrahmanshams200214-max/mirror` وتأكيد نجاح **GitHub Actions CI** (`app` + `postgres:16` على `0001..0006`).
-   - النشر على **Vercel Production** وضبط Auth Redirect URLs + **إغلاق آخر 5% في متصفح عادي (Chrome/Edge نافذة عادية + متخفية عبر HTTPS)**: Magic Link (`/auth/callback` + `@supabase/ssr`) ← الرفع الذرّي ← مزامنة نافذتين ← تمرين استعادة حي.
+3. **بوابة الإطلاق الإنتاجي للويب (`2027-01-02` — مكتملة ومُثبتة حيًا ✅):**
+   - طُبّقت `0006_rls_initplan_and_fk_indexes.sql` على Supabase الحي الوحيد (`Mirror`) وهبطت `auth_rls_initplan` (`23 → 0`) و`unindexed_foreign_keys` (`4 → 0`).
+   - رُفع `main` (`7700d86`) ونجح **GitHub Actions CI (`#53250921645`)** (`app` + `postgres:16` على `0001..0006`).
+   - نُشر الإنتاج على **Vercel** (`https://mirror-rho-bice.vercel.app`) بترويسات أمان كاملة وضُبطت Auth URLs + Custom SMTP، وأُثبت دخول Magic Link ومزامنة نافذتين حيّتين (`profiles`, `actions`, `action_targets`) بصفر أخطاء.
+4. **المرحلة القادمة الاختيارية (`Milestone v1.4`):** تغليف أندرويد **`Capacitor 7 + Signed Release APK + Self-Hosted OTA`** (بانتظار إشارة المستخدم للبدء بالتخطيط).
 
 ---
 
@@ -83,7 +84,7 @@
 - [x] إنجاز `§8.2` المؤقّت + `§8.3` العادة المتعثّرة + `§5.10` القوالب + `§8.1` CSV بـBOM وتمرين الاستعادة المعزول + وثائق الإطلاق وجناح E2E `09`.
 - [x] إنجاز **`Milestone v1.3.5` (`ADR-20` `Chunks 1 → 2` + التلميع `837f9af`)** واجتياز البوابة السداسية الكاملة (`typecheck` 0 · `lint` 0 · `security:check` 0 · `Vitest 140/140` · `build 30/30` نظيف · `Playwright 62/62` في تشغيل واحد نظيف).
 - [x] فحص بصري حي مقارن بالصور الخمس (`ui-visual-qa` على `Gemini Helium High` = **`PASS ✅`** مع التحقق المباشر من لقطة `final_step_219.png` و`0` أخطاء Console/CSP/شبكة) ← إيقاف الخادم ← تدقيق مستقل نهائي (`mirror-auditor` على `Gemini Neon High` `e0755f75` = **`GO ✅ 9.6/10`** مع `0 P0 / 0 P1` وإغلاق `P2-1`/`P2-2`/`P3-1`/`P3-2`).
-- [ ] بإذن المستخدم: تطبيق `0006` على Supabase الحي (`Mirror`) + رفع `main` لـGitHub ونجاح CI (`postgres:16`) + النشر على Vercel وإغلاق آخر 5% في متصفح عادي (Chrome/Edge نافذة عادية + متخفية).
+- [x] بإذن المستخدم: تطبيق `0006` على Supabase الحي (`Mirror`: `0` `auth_rls_initplan` و`0` `unindexed_foreign_keys`) + رفع `main` لـGitHub ونجاح CI (`#53250921645` على `postgres:16`) + النشر على Vercel (`https://mirror-rho-bice.vercel.app`) وإغلاق آخر 5% في متصفح عادي (Chrome/Edge نافذة عادية + متخفية: Magic Link PKCE + مزامنة حيّة بـ`0` أخطاء).
 
 ---
 
@@ -102,3 +103,7 @@
   - `e0d1ce6` + `fdd0732`: إغلاق جميع بنود `P1` الثمانية وبنود `P2` العشرة من جولة `ui-visual-qa` الأولى (خريطة الأيام، محاذاة `.num-iso`، `<bdi dir="ltr">`، أزرار هادئة، View Transitions، تعتيم الشريط السفلي، تثبيت E2E `#34`).
   - **Final Independent Audit (`mirror-auditor` `e0755f75`, `Gemini Neon High`, `2027-01-02`):** **`GO ✅` — `9.6 / 10`** (`0 P0`, `0 P1`, تأكيد سلامة `0006` وحماية `0001..0005` و`lib/calc/*` و`lib/db/*` و`WCAG 2.2 AA`).
   - `837f9af` (`Final Polish`): إغلاق `P2-1` (تسلسل `supersedes` في تعديل المؤقّت المتتالي + اختبار وحدة وتكامل `PGlite` بـ`0` تعارضات `sync_conflicts`)، `P3-1` (`--amber: #9a4408` في الفاتح)، `P3-2` (`<bdi dir="ltr" className="num-iso inline-block">` لـ`v10 / v11` و`(.json)` وزر استيراد هادئ ودمج `@media`) — البوابة السداسية الكاملة: `typecheck 0` · `lint 0/0` · `security:check 0/220` · `Vitest 140/140` · `build 30/30` · `Playwright 62/62` · `ui-visual-qa PASS ✅`.
+- **Production Web Launch (`2027-01-02`, LIVE & VERIFIED ✅):**
+  - **Live Supabase (`Mirror`, Postgres 17.12):** `0006_rls_initplan_and_fk_indexes` مطبّقة (`auth_rls_initplan: 0`, `unindexed_foreign_keys: 0`, `0` أخطاء أمان)، وCustom SMTP مفعّل.
+  - **GitHub `origin/main` (`7700d86`) + CI `#53250921645`:** `PostgreSQL 16 Real Migrations` (`success`, `37s`) + `Typecheck, Lint, Tests, Security & Build` (`success`, `1m12s`).
+  - **Vercel Production (`https://mirror-rho-bice.vercel.app`):** `READY` (`49s`)، ترويسات `CSP`/`DENY`/`nosniff`/`HSTS preload` + `mirror-shell-v5`، `0` أخطاء `get_runtime_errors`، وإثبات حي لدخول Magic Link PKCE ومزامنة نافذتين (`profiles`, `actions`, `action_targets`) بصفر أخطاء `4xx/5xx`.

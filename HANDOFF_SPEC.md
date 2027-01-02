@@ -1,6 +1,6 @@
 # وثيقة الربط الموحّدة — HANDOFF_SPEC.md
 
-> آخر تحديث: 2027-01-02 | الإصدار النشط للنشر: **Milestone v1.4.1 (`v1.4.1` — APK/OTA Hygiene, `-53.6%` Font Subsetting, Mirror Android Branding & Audit Hardening · `ADR-21`, `com.mirror.app`)** | حالة الإصدار: **LOCAL GO GATE PASSED — Publishing `v1.4.1` (`mirror-auditor GO ✅ 9.9/10` · `ui-visual-qa PASS ✅` · `189/189` Vitest · `62/62` Playwright · `security:check 0/281`)**
+> آخر تحديث: 2027-01-02 | الإصدار الجاهز للنشر: **Milestone v1.4.5 (`v1.4.5` — Pure Free-Text Custom Units + `habits-11h` Interaction Craft · `ADR-22`, Pure OTA `minNativeVersion: 1.4.0`)** | حالة الإصدار: **LOCAL GO GATE PASSED — Ready for Push & Pure OTA Release Approval (`mirror-auditor GO ✅ 9.86/10` · `ui-visual-qa PASS ✅ 9.1/10` · `192/192` Vitest · `65/65` Playwright · `security:check 0/286`)** | الحيّ حاليًا: `v1.4.1` (`https://mirror-rho-bice.vercel.app` · `APK 4.61 MB` · `OTA 3.06 MB`)
 
 ## 0. خريطة التنسيق وتركيبة الموديلات المعتمدة (Model-Pinned Subagents)
 
@@ -18,10 +18,10 @@
 - **التوقف المحلي الإلزامي (`HARD STOP`):** لا `git push` ولا تطبيق هجرة `0006` حية ولا نشر `Vercel` إلا بإذن مباشر من المستخدم بعد `GO ✅`.
 
 **الوثائق المرجعية الملزمة داخل `i:\Mirror` (مرتّبة بالأسبقية — ADR-17):**
-1. سجل القرارات المعمارية (`docs/decisions.md` — `ADR-01` إلى `ADR-21`).
+1. سجل القرارات المعمارية (`docs/decisions.md` — `ADR-01` إلى `ADR-22`).
 2. المواصفة المرجعية (`docs/spec-ar-v1.15.md`).
-3. البرومبت التقني التنفيذي النشط حاليًا (`v1.4`): **`docs/prompts/phase-6-v1.4-capacitor-android-ota.md`**.
-4. خطط وبرومبتات المراحل المغلقة: `docs/prompts/phase-5.5-v1.3.5-quiet-minimal-ui.md` · `docs/plans/2027-01-01-v1.3-and-launch-plan.md` · `docs/plans/2026-12-27-mirror-master-plan.md` · `docs/prompts/phase-1..4*.md` · `docs/antigravity-handoff-v2.6.md`.
+3. البرومبت التقني التنفيذي النشط حاليًا (`v1.4.5`): **`docs/prompts/phase-6.5-v1.4.5-ux-and-free-units.md`**.
+4. خطط وبرومبتات المراحل المغلقة: `docs/prompts/phase-6-v1.4-capacitor-android-ota.md` · `docs/prompts/phase-5.5-v1.3.5-quiet-minimal-ui.md` · `docs/plans/2027-01-01-v1.3-and-launch-plan.md` · `docs/plans/2026-12-27-mirror-master-plan.md` · `docs/prompts/phase-1..4*.md` · `docs/antigravity-handoff-v2.6.md`.
 5. مواثيق الوكلاء الفرعيين المحدّثة: **`docs/coordination/subagent-charters.md`**.
 6. الوثائق التشغيلية: `docs/DEPLOY.md` · `docs/restore-drill.md` · `docs/acceptance.md` · `docs/deferred.md`.
 7. مرجع السلوك فقط (محفوظ محليًا ومستبعد بـ`.gitignore` — ممنوع تعديله أو حذفه): `docs/legacy-mvp/habits-11h.html`.
@@ -54,7 +54,10 @@
    - `Chunk 4` (`3874af6`) + التثبيت النهائي بعد التدقيق (`b1df1b3`): توقيع `Release APK` من env + `R8/ProGuard` + مولّد ZIP بمسارات POSIX + `.github/workflows/android-release.yml` (مع حماية `IS_PRERELEASE`/`make_latest`) + `SystemNavBarPlugin.java` لأيقونات شريط التنقل الفاتح + `resizeOnFullScreen: false` + `resetWhenUpdate: true` + `android:allowBackup="false"` + Allowlist صارمة في `scripts/security-check.mjs` + إخفاء الاهتزاز عن الويب + تحديث `docs/DEPLOY.md`.
 5. **المكتمل والمُتحقّق منه محليًا (`v1.4.1` — `c779a6e..895a67e`, `GO ✅ 9.9/10`):**
    - `Chunk 1` (`c779a6e`): إقصاء `DebugProbesKt.bin`/`META-INF/AL2.0`/`LGPL2.1` في `android/app/build.gradle`، إخفاء `app/manifest.ts` وحذف `sw.js`/`manifest.webmanifest` ومنع `rel="manifest"` داخل `out/` مع حارس Poka-Yoke في `generate-ota-manifest.mjs`، تقليص الخطوط `-53.58%` (`28 ← 9` ملفات `.woff2` بإجمالي `278.22 KB`) وحذف `@fontsource-variable/noto-sans-arabic` غير المستخدمة، وإغلاق `P0-1` بتثبيت `MIN_NATIVE_VERSION = '1.4.0'` و`APP_VERSION = '1.4.1'` (`VERSION_CODE = 10401`) ومنع `minNativeVersion > version`.
-   - `Chunk 2` (`895a67e`): حفظ معاملات الاستعلام عند تبديل اللغة (`buildLocaleSwitchHref`)، معالجة `429` (`rate_limited`) + عدّاد `60s` في تغيير البريد (`updateEmail` / `SettingsSheet`)، استبدال شعار Capacitor الأزرق و11 ملف `splash.png` بهوية «مرآة» (`ic_mirror_foreground.xml`, `splash.xml`, 15 أيقونة `mipmap-*`)، إلغاء ازدواج مزامنة `visibilitychange` على أندرويد + تجميد الأسابيع المغلقة عند منتصف الليل بعد السحب السحابي، ترقية `actions/setup-java@v5`، و`motion-safe:animate-spin`.
+   - `Chunk 2` (`895a67e`): حفظ معاملات الاستعلام عند تبديل اللغة (`buildLocaleSwitchHref`)، معالجة `429` (`rate_limited`) + عدّاد `60s` في تغيير البريد (`updateEmail` / `SettingsSheet`)، استبدال شعار Capacitor الأزرق و11 ملف `splash.png` بهوية «مرآة» (`ic_mirror_foreground.xml`, `splash.xml`, 15 أيقونة `mipmap-*`)، إلغاء ازدواج مزامنة `visibilitychange` على أندرويد + تجميد الأسابيع المغلقة عند منتصف الليل بعد السحب السحابي، ترقية `actions/setup-java@v5`، و`motion-safe:animate-spin`. (منشورة حيًا: `CI #53291703253 ✅`, `Android Release #53291710633 ✅`, `Vercel READY ✅`, `APK 4.61 MB`, `OTA 3.06 MB`, `SHA-256 match: True`).
+6. **المكتمل والمُتحقّق منه محليًا (`Milestone v1.4.5` — `b2396bb..bb5d405`, `ADR-22`, `GO ✅ 9.86/10` — Pure OTA):**
+   - `Chunk 1` (`e2d4021`): حرية كتابة الوحدات النصية الحرّة بالكامل (`unit_key: null` بلا رقائق مقيّدة وحارس `unitTouched` ضد المسح + تنبيه `--amber` وزر تحويل لـ`count` عند `duration` غير الزمنية)، مكوّن `SegmentedPills` (`role="radiogroup"`, `≥ 44px`, أسهم RTL)، ومكوّن `DatePreviewHint` لإزالة غموض `MM/DD/YYYY`، وعزل `<bdi>` عبر الشاشات والقوالب + اختبارات `free-custom-units.test.ts` و`10-v1.4.5-free-units-and-craft.spec.ts`.
+   - `Chunk 2` (`78ba013`) + جولة التلميع البصري (`4c0851d`): السطح الغائر `--card3` والإضاءة العلوية الهادئة (`radial-gradient` مع بقاء `--bg: #080c10` لـ`system-bars.ts`)، التوسيع الموضعي في اليوم والأهداف والعادات، تجميع عادات الهدف، الشريط الزمني للفترات وقسم «العادات التي تخدمها» وربط `period-delete-sheet` بـ`registerBackOverlay`، تسميات فلاتر الأهداف الذاتية (`كل الحالات` / `كل الفترات` / `كل الوحدات`)، المثنى المجرور (`منذ يومين`)، ترقية `APP_VERSION = '1.4.5'` مع بقاء `MIN_NATIVE_VERSION = '1.4.0'` وصفر تعديلات على `android/` أو `lib/calc/*` أو `lib/db/*` أو الهجرات.
 
 ---
 
@@ -93,7 +96,9 @@
 - [x] إنجاز **`v1.4 Chunk 4`** (`3874af6`) وتثبيت التدقيق (`b1df1b3`): توقيع `Release APK` عبر env + `R8/ProGuard` + `android-release.yml` + `SystemNavBarPlugin.java` + `resizeOnFullScreen: false` + `resetWhenUpdate: true` + `allowBackup="false"` + Allowlist صارمة في `security:check` + `docs/DEPLOY.md` + البوابة السداسية الكاملة (`185/185` Vitest · `62/62` Playwright · `0/280` `security:check` · `build:capacitor` · `cap sync android` · `generate-ota-manifest --dry-run`).
 - [x] جولة `ui-visual-qa` على الويب (`53bd42f6`, `Gemini Helium High` = **`PASS ✅`** مع `0 P0 / 0 P1`) ← إيقاف الخادم ← جولة `mirror-auditor` النهائية (`d91e217e`, `Gemini Neon High` = **`GO ✅ 9.7/10`** مع `0 P0 / 0 P1 / 0 P2`).
 - [x] بإذن المستخدم: `git push origin main` (`CI #53278372436` ✅ + `Vercel READY` ✅) + اختبار `dry_run=true` (`#53278402628` ✅) + إعداد الأسرار الـ6 ودفع الوسم **`v1.4.0`** (`Android Release #53284844249` ✅ — نشر `mirror-v1.4.0-release.apk` الموقّع `5.09 MB` + `mirror-ota-v1.4.0.zip` `3.38 MB` + `ota-manifest.json` بتطابق `SHA-256` حي 100%).
-- [x] إصدار التحسين والتثبيت **`v1.4.1`** (`c779a6e`, `895a67e`): إغلاق جميع ملاحظات تقييم APK الحقيقية وجميع بنود التدقيق الشامل (`P0-1`, `P1-1..P1-5`, `P2-1..P2-3`, `P3-1`) + `ui-visual-qa PASS ✅` (`9/9` خطوط `200`, `0` أخطاء Console/CSP) + `mirror-auditor GO ✅ 9.9/10` (`189/189` Vitest · `62/62` Playwright · `security:check 0/281`).
+- [x] إصدار التحسين والتثبيت **`v1.4.1`** (`30f1dbd`): نُشر حيًا (`CI #53291703253 ✅` · `Android Release #53291710633 ✅` · `Vercel READY ✅` · `APK 4.61 MB` بنظافة `DebugProbesKt=0 / sw.js=0 / woff2=9 / splash.png=0` · `OTA 3.06 MB` بتطابق `SHA-256 = True`).
+- [x] **`Milestone v1.4.5` (`ADR-22`, `b2396bb..bb5d405`, LOCAL GO GATE PASSED ✅):** حرية الوحدات النصية الحرّة + `SegmentedPills` + التوسيع الموضعي (`--card3`) + تجميع العادات + الشريط الزمني للفترات + `DatePreviewHint` + Pure OTA (`APP_VERSION = '1.4.5'`, `MIN_NATIVE_VERSION = '1.4.0'`, `0` تعديلات على `android/`). البوابة الكاملة: `192/192` Vitest · `65/65` Playwright · `security:check 0/286` · `ui-visual-qa PASS ✅ (9.1/10, 0 P0 / 0 P1)` · `mirror-auditor GO ✅ (9.86/10, 0 P0 / 0 P1)`.
+- [ ] **بوابة إذن المستخدم (`HARD STOP`):** دفع `origin/main` (تحديث Vercel Production + CI) وإطلاق وسم **`v1.4.5`** (بناء ونشر حزمة OTA النقية + APK المحدّث على GitHub Releases).
 
 ---
 
@@ -133,4 +138,11 @@
   - `c779a6e` (`Chunk 1`): Gradle `DebugProbesKt.bin`/`AL2.0`/`LGPL2.1` excludes، حذف `sw.js`/`manifest.webmanifest`/`rel="manifest"` من `out/` وOTA، تقليص الخطوط `-53.58%` (`28 ← 9` ملفات `.woff2`, `278.22 KB`) وحذف `noto-sans-arabic`، و`MIN_NATIVE_VERSION = '1.4.0'` + `APP_VERSION = '1.4.1'` (`188/188` Vitest).
   - `895a67e` (`Chunk 2`): `buildLocaleSwitchHref` لحفظ معاملات الاستعلام، `updateEmail` `429` (`rate_limited`) + `60s` cooldown، هوية «مرآة» الكاملة في أيقونات و`splash.xml` أندرويد (حذف 11 `splash.png` وشعار Capacitor الأزرق)، إلغاء ازدواج مزامنة `visibilitychange` على أندرويد + تجميد منتصف الليل بعد السحب، `setup-java@v5`، و`motion-safe:animate-spin` (`189/189` Vitest · `62/62` Playwright · `security:check 0/281`).
   - **Live Font & Web `ui-visual-qa` (`6260feb5`, `Gemini Helium High`):** **`PASS ✅`** (`9/9` خطوط `.woff2` بـ `200`, `0` Console/CSP errors, تأكيد حفظ `?date=2026-12-26` عند تبديل اللغة وعرض الإصدار `1.4.1`).
-  - **Final Re-Audit (`mirror-auditor` `737ff42c`, `Gemini Neon High`):** **`GO ✅ — 9.9 / 10`** (`0 P0 / 0 P1 / 0 P2` · جاهز فورًا للدفع وإطلاق وسم `v1.4.1`).
+  - **Final Re-Audit (`mirror-auditor` `737ff42c`, `Gemini Neon High`):** **`GO ✅ — 9.9 / 10`** (`0 P0 / 0 P1 / 0 P2`) ← نُشرت حيًا (`30f1dbd`, `CI #53291703253 ✅`, `Android Release #53291710633 ✅`, `Vercel READY ✅`, `mirror-v1.4.1-release.apk 4.61 MB`, `mirror-ota-v1.4.1.zip 3.06 MB`, `SHA-256 match: True`).
+- **Milestone v1.4.5 — Pure Free-Text Custom Units + `habits-11h` Interaction Craft (`ADR-22`, `2027-01-02`, `GO ✅ 9.86/10` LOCAL LAUNCH GATE):**
+  - `b2396bb` + `bb5d405`: تثبيت `ADR-22` ومواصفة `docs/prompts/phase-6.5-v1.4.5-ux-and-free-units.md` (مع مواءمة `§3.5` لأسباب `action_exceptions` الأربعة).
+  - `e2d4021` (`Chunk 1`): `SegmentedPills`, `DatePreviewHint`, إزالة رقائق الوحدات الجاهزة, `unitTouched`, تنبيه `duration` + زر `count`, عزل `<bdi>`, `free-custom-units.test.ts` و`10-v1.4.5-free-units-and-craft.spec.ts` (`191/191` Vitest · `42/42` E2E).
+  - `78ba013` (`Chunk 2`): `--card3` والإضاءة العلوية الهادئة, التوسيع الموضعي في اليوم والأهداف والعادات, تجميع العادات, الشريط الزمني وتفاصيل الفترة (`servingActions`, `?periodId=`, `registerBackOverlay`), `APP_VERSION = '1.4.5'` مع `MIN_NATIVE_VERSION = '1.4.0'` (`192/192` Vitest · `65/65` Playwright · `build:capacitor WOFF2=9 / 0 PWA` · `ota dry-run 1.4.5/1.4.0`).
+  - `4c0851d` (`Visual QA Polish`): إغلاق `1 P1` (تسميات فلاتر الأهداف الذاتية) + `5 P2` (منع كسر `Consistency` على `320px`, ترتيب BiDi الصريح, المثنى المجرور `منذ يومين`, منع تكرار شارة الهدف في العادات, توحيد `SegmentedPills` الأفقية في `goal-form` ومنع التفاف المعادلة اليتيم).
+  - **Live Two-Track `ui-visual-qa` (`06c5e6eb`, `Gemini Helium High`):** **`PASS ✅`** (`0 P0 / 0 P1` · `UI Critic 9.1 / 10` · `0` أخطاء Console/CSP/404 · `0` `<select>` أصلي · `0` تجاوز أفقي حتى `320px`).
+  - **Final Independent Audit (`mirror-auditor` `14351dd4`, `Gemini Neon High`):** **`GO ✅ — 9.86 / 10`** (`0 P0 / 0 P1` · `10/10` Pure OTA وحماية المناطق المحمية · `10/10` الأمن و`Zero Math in UI` · `10/10` حرية الوحدات · متوقف محليًا بانتظار إذن الدفع والنشر).

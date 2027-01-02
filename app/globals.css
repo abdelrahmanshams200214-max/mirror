@@ -2,6 +2,8 @@
 
 :root,
 html[data-theme="dark"] {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
   --bg: #080c10;
   --card: #0e141b;
   --card2: #131b24;
@@ -98,6 +100,8 @@ html {
   background-color: var(--bg);
   color: var(--txt);
   -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
 }
 
 html[lang="ar"],
@@ -129,11 +133,21 @@ body {
   min-height: 100dvh;
   background-color: var(--bg);
   color: var(--txt);
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
   padding-left: env(safe-area-inset-left, 0px);
   padding-right: env(safe-area-inset-right, 0px);
+  overscroll-behavior-y: none;
   overflow-x: clip;
+}
+
+button,
+[role="button"],
+nav a {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+html[data-keyboard-open="true"] [data-mobile-bottom-nav="true"] {
+  display: none;
 }
 
 .card-surface {

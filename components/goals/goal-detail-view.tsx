@@ -23,7 +23,9 @@ import {
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMirrorData } from '@/components/providers/mirror-data-provider';
+import { openExternalUrl } from '@/lib/platform/file-io';
 import { goalEditHref } from '@/lib/platform/routes';
+import { isNativeAndroid } from '@/lib/platform/runtime';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -1084,6 +1086,12 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
                       href={lnk.url}
                       target="_blank"
                       rel="noopener noreferrer"
+                      onClick={(e) => {
+                        if (isNativeAndroid()) {
+                          e.preventDefault();
+                          void openExternalUrl(lnk.url);
+                        }
+                      }}
                       className="inline-flex min-h-10 min-w-0 flex-1 items-center gap-2 text-sm font-medium text-[var(--acc-text)] underline underline-offset-4 hover:opacity-85"
                     >
                       <ExternalLink

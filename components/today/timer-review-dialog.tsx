@@ -1,11 +1,12 @@
 'use client';
 
 import { AlertTriangle, ArrowLeftRight, Check, Play, Trash2, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMirrorData } from '@/components/providers/mirror-data-provider';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { registerBackOverlay } from '@/lib/platform/back-handler';
 import {
   formatClockDuration,
   parseUserDurationToIntegerSeconds,
@@ -232,18 +233,30 @@ export function TimerReviewDialog() {
   } = useMirrorData();
 
   const [switchBusy, setSwitchBusy] = useState(false);
+  const dismissRef = useRef(dismissTimerDialog);
+  useEffect(() => {
+    dismissRef.current = dismissTimerDialog;
+  }, [dismissTimerDialog]);
+
+  const isDialogOpen = Boolean(timerDialogState);
 
   useEffect(() => {
-    if (!timerDialogState) return;
+    if (!isDialogOpen) return;
+    const unregisterBack = registerBackOverlay('timer-review-dialog', 1, () => {
+      dismissRef.current();
+    });
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        dismissTimerDialog();
+        dismissRef.current();
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [timerDialogState, dismissTimerDialog]);
+    return () => {
+      unregisterBack();
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isDialogOpen]);
 
   if (!timerDialogState) return null;
 

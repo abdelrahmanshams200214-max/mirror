@@ -36,6 +36,7 @@ import {
   type ExecuteV11ImportResult,
   type V11VerificationReport,
 } from '@/lib/import/v11-verify';
+import { exportTextFile } from '@/lib/platform/file-io';
 import { cn } from '@/lib/utils';
 
 export function V11ImportView() {
@@ -211,15 +212,12 @@ export function V11ImportView() {
     const filename =
       execResult?.reportFilename ?? 'mirror-migration-report.md';
 
-    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = filename;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    URL.revokeObjectURL(url);
+    void exportTextFile({
+      filename,
+      content: md,
+      mimeType: 'text/markdown;charset=utf-8',
+      shareTitle: t('downloadReportBtn'),
+    });
   }
 
   const hasWarnings =

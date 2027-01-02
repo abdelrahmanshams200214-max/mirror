@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
+import { registerBackOverlay } from '@/lib/platform/back-handler';
 import { Button } from './button';
 
 export interface ConfirmDialogProps {
@@ -35,17 +36,28 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   const tCommon = useTranslations('common');
 
+  const onCancelRef = useRef(onCancel);
+  useEffect(() => {
+    onCancelRef.current = onCancel;
+  }, [onCancel]);
+
   useEffect(() => {
     if (!open) return;
+    const unregisterBack = registerBackOverlay('confirm-dialog', 1, () => {
+      onCancelRef.current();
+    });
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        onCancel();
+        onCancelRef.current();
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onCancel]);
+    return () => {
+      unregisterBack();
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
 
   if (!open) return null;
 

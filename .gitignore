@@ -27,3 +27,15 @@ Thumbs.db
 
 # Legacy prototype kept locally only (excluded from public repo per ADR-17)
 docs/legacy-mvp/
+
+# Capacitor Android generated artifacts & signing secrets (ADR-21)
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+android/capacitor-cordova-android-plugins/
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+*.jks
+*.keystore
+keystore.properties

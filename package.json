@@ -16,6 +16,17 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/app": "^7.1.2",
+    "@capacitor/browser": "^7.0.5",
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/filesystem": "^7.1.9",
+    "@capacitor/haptics": "^7.0.5",
+    "@capacitor/keyboard": "^7.0.6",
+    "@capacitor/share": "^7.0.4",
+    "@capacitor/splash-screen": "^7.0.5",
+    "@capacitor/status-bar": "^7.0.6",
+    "@capawesome/capacitor-android-edge-to-edge-support": "^7.2.3",
     "@fontsource-variable/inter": "^6.0.0",
     "@fontsource-variable/noto-sans-arabic": "^6.0.0",
     "@fontsource/ibm-plex-sans-arabic": "^6.0.1",
@@ -32,6 +43,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@capacitor/cli": "^7.6.11",
     "@electric-sql/pglite": "^0.6.4",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.3.5",

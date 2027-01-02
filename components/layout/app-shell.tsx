@@ -149,7 +149,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Main content column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="glass-bar sticky top-0 z-30 border-b border-[var(--line)]">
+        <header
+          style={{ paddingTop: 'var(--safe-top)' }}
+          className="glass-bar sticky top-0 z-30 border-b border-[var(--line)]"
+        >
           <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-2 px-4 py-2.5 sm:px-6 md:justify-end">
             <Link
               href={`/${locale}/today`}
@@ -276,8 +279,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       <nav
         aria-label={tNav('mainNavigation')}
         data-testid="mobile-bottom-nav"
+        data-mobile-bottom-nav="true"
         style={{
-          paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+          paddingBottom: 'max(var(--safe-bottom), 8px)',
         }}
         className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--line)] bg-[var(--bg)] md:hidden"
       >

@@ -59,6 +59,7 @@ import {
   type SyncTransport,
 } from '@/lib/db/sync-transport';
 import type { AppLocale } from '@/lib/i18n/routing';
+import { triggerMediumHaptic } from '@/lib/platform/haptics';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 
 export const FIRST_LOG_NOTICE_META_KEY = 'first_log_notice_shown';
@@ -138,6 +139,7 @@ export interface MirrorDataContextValue {
   openSettings: () => void;
   closeSettings: () => void;
   refresh: () => Promise<AppLocalState | null>;
+  onAppResume: () => Promise<void>;
   undoState: UndoState | null;
   showUndo: (message: string, onUndo: () => Promise<void>) => void;
   triggerUndo: () => Promise<void>;
@@ -657,6 +659,53 @@ export function MirrorDataProvider({
     await refresh();
   }, [refresh]);
 
+  const onAppResume = useCallback(async () => {
+    try {
+      let current = await loadAppState(db);
+      const resumedGoals = await goalsRepository.autoResumeExpiredPausedGoals(
+        db,
+        current.ctx.today,
+        { timezone: current.ctx.timezone },
+      );
+      const resumedActions =
+        await actionsRepository.autoResumeExpiredPausedActions(
+          db,
+          current.ctx.today,
+          { timezone: current.ctx.timezone },
+        );
+      if (resumedGoals.length > 0) {
+        setAutoResumedGoalNames(resumedGoals.map((g) => g.name));
+      }
+      if (resumedGoals.length > 0 || resumedActions.length > 0) {
+        current = await loadAppState(db);
+      }
+
+      setState(current);
+      setError(false);
+      setLoading(false);
+      maybeOpenRecoveryDialog(current);
+
+      const isOnlineNow =
+        typeof navigator === 'undefined' ? true : navigator.onLine;
+      if (isOnlineNow) {
+        const snap = sessionManager.getSnapshot();
+        if (snap.status === 'authenticated') {
+          await sessionManager.ensureValidAccessToken();
+        } else if (snap.isConfigured) {
+          await sessionManager.start();
+        }
+        const engine = syncEngineRef.current;
+        if (engine) {
+          await engine.syncAll();
+          const syncedState = await refresh();
+          if (syncedState) maybeOpenRecoveryDialog(syncedState);
+        }
+      }
+    } catch {
+      // Keep existing local state intact on transient resume errors
+    }
+  }, [db, maybeOpenRecoveryDialog, refresh, sessionManager]);
+
   const retryCloudUpload = useCallback(async () => {
     const transport = transportRef.current;
     const engine = syncEngineRef.current;
@@ -779,6 +828,7 @@ export function MirrorDataProvider({
         { action_id: action.id, log_date: state.ctx.today },
         { timezone: state.ctx.timezone },
       );
+      void triggerMediumHaptic();
       await refresh();
     },
     [activeTimer, db, refresh, state],
@@ -845,6 +895,7 @@ export function MirrorDataProvider({
         ? (state?.timerSessions.find((s) => s.id === sessionId) ?? null)
         : activeTimer;
       if (!target || target.status !== 'running') return;
+      void triggerMediumHaptic();
       const elapsed = computeElapsedSeconds(target.started_at, Date.now());
       const classification = classifyTimerDuration(elapsed);
       if (classification !== 'normal') {
@@ -1015,6 +1066,7 @@ export function MirrorDataProvider({
       openSettings: () => setIsSettingsOpen(true),
       closeSettings: () => setIsSettingsOpen(false),
       refresh,
+      onAppResume,
       undoState,
       showUndo,
       triggerUndo,
@@ -1049,6 +1101,7 @@ export function MirrorDataProvider({
       sync,
       isSettingsOpen,
       refresh,
+      onAppResume,
       undoState,
       showUndo,
       triggerUndo,

@@ -16,6 +16,7 @@ import {
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { MirrorDataProvider } from '@/components/providers/mirror-data-provider';
+import { NativeBridgeProvider } from '@/components/providers/native-bridge-provider';
 import { ThemeProvider } from '@/components/providers/theme-provider';
 import { ServiceWorkerRegister } from '@/components/pwa/service-worker-register';
 import { routing, type AppLocale } from '@/lib/i18n/routing';
@@ -73,7 +74,10 @@ export default async function LocaleLayout({
         <NextIntlClientProvider locale={locale} messages={messages}>
           <ServiceWorkerRegister />
           <MirrorDataProvider locale={typedLocale}>
-            <ThemeProvider>{children}</ThemeProvider>
+            <ThemeProvider>
+              {children}
+              <NativeBridgeProvider locale={typedLocale} />
+            </ThemeProvider>
           </MirrorDataProvider>
         </NextIntlClientProvider>
       </body>

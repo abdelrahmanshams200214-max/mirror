@@ -23,6 +23,7 @@ import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ProgressBar } from '@/components/ui/progress-bar';
+import { triggerLightHaptic } from '@/lib/platform/haptics';
 import { goalDetailHref } from '@/lib/platform/routes';
 import { Select } from '@/components/ui/select';
 import type { ISODate } from '@/lib/calc/date';
@@ -326,7 +327,10 @@ export function HabitRow({
         <button
           type="button"
           disabled={busy}
-          onClick={() => void onQuickAdd(item)}
+          onClick={() => {
+            void triggerLightHaptic();
+            void onQuickAdd(item);
+          }}
           aria-label={tToday('quickAddLabel', {
             step: stepStr,
             unit,

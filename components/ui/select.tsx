@@ -12,6 +12,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { registerBackOverlay } from '@/lib/platform/back-handler';
 import { cn } from '@/lib/utils';
 
 export interface SelectOption {
@@ -222,6 +223,13 @@ export function Select({
       listboxEl.scrollTop = optBottom - listboxEl.clientHeight;
     }
   }, [open, activeIndex]);
+
+  useEffect(() => {
+    if (!open) return;
+    return registerBackOverlay(`select-${baseId}`, 1, () => {
+      closePopover(true);
+    });
+  }, [baseId, closePopover, open]);
 
   useEffect(() => {
     if (!open) return;

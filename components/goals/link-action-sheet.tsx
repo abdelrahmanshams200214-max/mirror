@@ -1,13 +1,14 @@
 'use client';
 
 import { Calendar, Link2, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import type { ISODate } from '@/lib/calc/date';
 import { formatLocalDate } from '@/lib/i18n/format';
 import type { AppLocale } from '@/lib/i18n/routing';
+import { registerBackOverlay } from '@/lib/platform/back-handler';
 import type { ActionRow, GoalRow } from '@/lib/supabase/types';
 import { cn } from '@/lib/utils';
 
@@ -61,17 +62,28 @@ export function LinkActionSheet(props: LinkActionSheetProps) {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
   useEffect(() => {
     if (!open) return;
+    const unregisterBack = registerBackOverlay('link-action-sheet', 2, () => {
+      onCloseRef.current();
+    });
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        onClose();
+        onCloseRef.current();
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+    return () => {
+      unregisterBack();
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
 
   if (!open) return null;
 

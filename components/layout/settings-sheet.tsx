@@ -3,6 +3,12 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { buildAuthCallbackRedirectUrl } from '@/lib/platform/deep-link';
+import { registerBackOverlay } from '@/lib/platform/back-handler';
+import { exportTextFile } from '@/lib/platform/file-io';
+import {
+  isHapticsEnabled,
+  setHapticsEnabled,
+} from '@/lib/platform/haptics';
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -125,6 +131,9 @@ export function SettingsSheet() {
   const [exportReminderOptimistic, setExportReminderOptimistic] = useState<
     boolean | null
   >(null);
+  const [hapticsOptimistic, setHapticsOptimistic] = useState<boolean | null>(
+    null,
+  );
   const [exportMessage, setExportMessage] = useState<string | null>(null);
   const [csvMessage, setCsvMessage] = useState<string | null>(null);
   const [busyDrill, setBusyDrill] = useState(false);
@@ -158,9 +167,16 @@ export function SettingsSheet() {
   >('idle');
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const closeSettingsRef = useRef(closeSettings);
+  useEffect(() => {
+    closeSettingsRef.current = closeSettings;
+  }, [closeSettings]);
 
   useEffect(() => {
     if (!isSettingsOpen) return;
+    const unregisterBack = registerBackOverlay('settings-sheet', 2, () => {
+      closeSettingsRef.current();
+    });
     const prevBodyOverflow = document.body.style.overflow;
     const prevHtmlOverflow = document.documentElement.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -168,16 +184,17 @@ export function SettingsSheet() {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        closeSettings();
+        closeSettingsRef.current();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
+      unregisterBack();
       document.body.style.overflow = prevBodyOverflow;
       document.documentElement.style.overflow = prevHtmlOverflow;
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [isSettingsOpen, closeSettings]);
+  }, [isSettingsOpen]);
 
   const filteredTimezones = useMemo(() => {
     if (!isSettingsOpen) return [];
@@ -195,6 +212,7 @@ export function SettingsSheet() {
   const showRate = showRateOptimistic ?? profile?.show_rate ?? true;
   const exportReminder =
     exportReminderOptimistic ?? profile?.export_reminder ?? true;
+  const hapticsEnabled = hapticsOptimistic ?? isHapticsEnabled();
   const snapshots = state?.exportSnapshots ?? [];
   const personalTemplates = state?.templates ?? [];
   const pendingOutboxCount = state?.pendingOutboxCount ?? 0;
@@ -331,15 +349,13 @@ export function SettingsSheet() {
       note: forReset ? 'pre-reset-export' : 'manual-export',
     });
 
-    const blob = new Blob([result.jsonText], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = result.filename;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    URL.revokeObjectURL(url);
+    const exported = await exportTextFile({
+      filename: result.filename,
+      content: result.jsonText,
+      mimeType: 'application/json',
+      shareTitle: tSettings('exportNowBtn'),
+    });
+    if (!exported.ok) return;
 
     setExportMessage(
       tSettings('exportSuccess', { hash: result.sha256.slice(0, 12) }),
@@ -353,17 +369,13 @@ export function SettingsSheet() {
   async function handleExportCsv() {
     setCsvMessage(null);
     const result = await exportLocalCsv(db, { timezone: currentTimezone });
-    const blob = new Blob([result.csvText], {
-      type: 'text/csv;charset=utf-8',
+    const exported = await exportTextFile({
+      filename: result.filename,
+      content: result.csvText,
+      mimeType: 'text/csv;charset=utf-8',
+      shareTitle: tSettings('exportCsvBtn'),
     });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = result.filename;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    URL.revokeObjectURL(url);
+    if (!exported.ok) return;
 
     setCsvMessage(
       tSettings('exportCsvSuccess', {
@@ -1272,6 +1284,28 @@ export function SettingsSheet() {
                   );
                 }}
                 data-testid="settings-toggle-export-reminder"
+                className="size-5 shrink-0 cursor-pointer accent-[var(--acc)]"
+              />
+            </label>
+
+            <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-xl bg-[var(--card2)] px-4 py-3 transition-colors hover:bg-[var(--card2)]/80">
+              <span className="min-w-0 flex-1 space-y-0.5">
+                <span className="block break-words text-sm text-[var(--txt)]">
+                  {tSettings('hapticsToggleLabel')}
+                </span>
+                <span className="block break-words text-xs text-[var(--dim)]">
+                  {tSettings('hapticsToggleHint')}
+                </span>
+              </span>
+              <input
+                type="checkbox"
+                checked={hapticsEnabled}
+                onChange={(e) => {
+                  const next = e.target.checked;
+                  setHapticsEnabled(next);
+                  setHapticsOptimistic(next);
+                }}
+                data-testid="settings-toggle-haptics"
                 className="size-5 shrink-0 cursor-pointer accent-[var(--acc)]"
               />
             </label>

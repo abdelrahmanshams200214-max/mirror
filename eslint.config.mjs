@@ -8,6 +8,8 @@ const eslintConfig = [
       '.next/**',
       'node_modules/**',
       'out/**',
+      'android/**',
+      '.capacitor-build-stash/**',
       'coverage/**',
       'playwright-report/**',
       'test-results/**',

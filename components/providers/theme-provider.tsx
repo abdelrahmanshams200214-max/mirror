@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { useMirrorData } from '@/components/providers/mirror-data-provider';
 import { snapshotsRepository } from '@/lib/data/repositories';
+import { syncSystemBarsFromCss } from '@/lib/platform/system-bars';
 import {
   applyThemeToDocument,
   parseThemePreference,
@@ -116,6 +117,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!initialized) return;
     applyThemeToDocument(resolvedTheme);
+    void syncSystemBarsFromCss(resolvedTheme);
   }, [initialized, resolvedTheme]);
 
   const setPreference = useCallback(
@@ -126,6 +128,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       writeStoredThemePreference(safeNext);
       const nextResolved = resolveTheme(safeNext, getSystemPrefersDark());
       applyThemeToDocument(nextResolved);
+      void syncSystemBarsFromCss(nextResolved);
       void snapshotsRepository.setMeta(db, THEME_META_KEY, safeNext).catch(() => {
         // Ignore non-critical meta persistence failure in restricted contexts
       });

@@ -345,7 +345,7 @@ export function HabitsListView() {
     safeDraftWeight,
   );
 
-  function renderHabitRow(item: HabitListItemVM) {
+  function renderHabitRow(item: HabitListItemVM, showGoalBadge = true) {
     const idx = visibleIds.indexOf(item.action.id);
     const isExpanded = expandedId === item.action.id;
 
@@ -383,7 +383,7 @@ export function HabitsListView() {
                 {item.action.name}
               </span>
 
-              {item.goalName ? (
+              {showGoalBadge && item.goalName ? (
                 <Badge variant="outline" className="text-[11px]">
                   {item.goalName}
                 </Badge>
@@ -501,7 +501,15 @@ export function HabitsListView() {
                   unit: item.action.unit,
                   weight: formatLatinNumber(safeDraftWeight, 2),
                   points: formatLatinNumber(draftWeeklyPointsPreview, 2),
-                  bdi: (chunks) => <bdi>{chunks}</bdi>,
+                  bdi: (chunks) => <bdi dir="auto">{chunks}</bdi>,
+                  nowrap: (chunks) => (
+                    <span className="whitespace-nowrap">{chunks}</span>
+                  ),
+                  eq: (chunks) => (
+                    <span dir="ltr" className="num-iso whitespace-nowrap">
+                      {chunks}
+                    </span>
+                  ),
                 })}
               </p>
 
@@ -1039,7 +1047,7 @@ export function HabitsListView() {
               </div>
 
               <ol className="divide-y divide-[var(--line)]">
-                {group.items.map((item) => renderHabitRow(item))}
+                {group.items.map((item) => renderHabitRow(item, false))}
               </ol>
             </section>
           ))}
@@ -1064,7 +1072,7 @@ export function HabitsListView() {
 
               <ol className="divide-y divide-[var(--line)]">
                 {vm.groupedHabits.standaloneItems.map((item) =>
-                  renderHabitRow(item),
+                  renderHabitRow(item, true),
                 )}
               </ol>
             </section>

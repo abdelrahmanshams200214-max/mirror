@@ -81,14 +81,26 @@ export function GoalCard({
   const celebrateCompleted = card.isCompleted && showProgress;
   const pace = card.paceSummary;
 
-  function renderDurationText(weeks: number, days: number, absDays: number) {
+  function renderDurationText(
+    weeks: number,
+    days: number,
+    absDays: number,
+    genitive = false,
+  ) {
     if (weeks >= 2 && days > 0) {
-      return tCommon('weeksAndDays', { weeks, days });
+      return tCommon(genitive ? 'weeksAndDaysGenitive' : 'weeksAndDays', {
+        weeks,
+        days,
+      });
     }
     if (weeks >= 2 && days === 0) {
-      return tCommon('weeksCount', { count: weeks });
+      return tCommon(genitive ? 'weeksCountGenitive' : 'weeksCount', {
+        count: weeks,
+      });
     }
-    return tCommon('daysCount', { count: absDays });
+    return tCommon(genitive ? 'daysCountGenitive' : 'daysCount', {
+      count: absDays,
+    });
   }
 
   function statusLabel(status: GoalStatus): string {
@@ -306,17 +318,20 @@ export function GoalCard({
                 <p className="text-[11px] leading-tight text-[var(--dim)]">
                   {tDetail('remainingLabel')}
                 </p>
-                <p className="tabular-nums mt-0.5 min-w-0 break-words text-xs font-medium leading-snug text-[var(--txt)]">
+                <p
+                  dir={locale === 'ar' ? 'rtl' : 'ltr'}
+                  className="tabular-nums mt-0.5 min-w-0 break-words text-xs font-medium leading-snug text-[var(--txt)]"
+                >
                   {card.exceededByUser > 0
                     ? tGoals.rich('exceededText', {
                         amount: formatLatinNumber(card.exceededByUser, 2),
                         unit,
-                        bdi: (chunks) => <bdi>{chunks}</bdi>,
+                        bdi: (chunks) => <bdi dir="auto">{chunks}</bdi>,
                       })
                     : tGoals.rich('remainingText', {
                         amount: formatLatinNumber(card.remainingUser, 2),
                         unit,
-                        bdi: (chunks) => <bdi>{chunks}</bdi>,
+                        bdi: (chunks) => <bdi dir="auto">{chunks}</bdi>,
                       })}
                 </p>
               </div>
@@ -333,6 +348,7 @@ export function GoalCard({
                             card.timeRemaining.weeks,
                             card.timeRemaining.days,
                             card.timeRemaining.absDays,
+                            true,
                           ),
                         })
                       : tGoals('deadlineRemainingDays', {
@@ -367,35 +383,35 @@ export function GoalCard({
               <p className="text-[11px] text-[var(--dim)]">
                 {tDetail('metricDone')}
               </p>
-              <p className="tabular-nums mt-0.5 min-w-0 break-words text-xs font-semibold text-[var(--txt)]">
-                <bdi>
-                  <span className="num-iso">
-                    {formatLatinNumber(card.achievedUser, 2)}
-                  </span>
-                  {' / '}
-                  <span className="num-iso">
-                    {formatLatinNumber(card.totalUser, 2)}
-                  </span>
-                  {' '}
-                  <bdi>{unit}</bdi>
-                </bdi>
+              <p
+                dir={locale === 'ar' ? 'rtl' : 'ltr'}
+                className="tabular-nums mt-0.5 min-w-0 break-words text-xs font-semibold text-[var(--txt)]"
+              >
+                <span dir="ltr" className="num-iso inline-block">
+                  {formatLatinNumber(card.achievedUser, 2)} /{' '}
+                  {formatLatinNumber(card.totalUser, 2)}
+                </span>{' '}
+                <bdi dir="auto">{unit}</bdi>
               </p>
             </div>
             <div className="min-w-0 rounded-xl border border-[var(--line)] bg-[var(--card)]/75 px-3 py-2">
               <p className="text-[11px] text-[var(--dim)]">
                 {tDetail('remainingLabel')}
               </p>
-              <p className="tabular-nums mt-0.5 min-w-0 break-words text-xs font-semibold text-[var(--txt)]">
+              <p
+                dir={locale === 'ar' ? 'rtl' : 'ltr'}
+                className="tabular-nums mt-0.5 min-w-0 break-words text-xs font-semibold text-[var(--txt)]"
+              >
                 {card.exceededByUser > 0
                   ? tGoals.rich('exceededText', {
                       amount: formatLatinNumber(card.exceededByUser, 2),
                       unit,
-                      bdi: (chunks) => <bdi>{chunks}</bdi>,
+                      bdi: (chunks) => <bdi dir="auto">{chunks}</bdi>,
                     })
                   : tGoals.rich('remainingText', {
                       amount: formatLatinNumber(card.remainingUser, 2),
                       unit,
-                      bdi: (chunks) => <bdi>{chunks}</bdi>,
+                      bdi: (chunks) => <bdi dir="auto">{chunks}</bdi>,
                     })}
               </p>
             </div>
@@ -411,6 +427,7 @@ export function GoalCard({
                           card.timeRemaining.weeks,
                           card.timeRemaining.days,
                           card.timeRemaining.absDays,
+                          true,
                         ),
                       })
                     : tGoals('deadlineRemainingDays', {
@@ -527,14 +544,14 @@ export function GoalCard({
                       <p className="min-w-0 break-words text-xs font-semibold text-[var(--txt)]">
                         {la.name}
                       </p>
-                      <p className="tabular-nums text-[11px] text-[var(--dim)]">
-                        <bdi>
-                          <span className="num-iso">
-                            {formatLatinNumber(la.totalAmount, 2)}
-                          </span>
-                          {' '}
-                          <bdi>{la.unit}</bdi>
-                        </bdi>
+                      <p
+                        dir={locale === 'ar' ? 'rtl' : 'ltr'}
+                        className="tabular-nums text-[11px] text-[var(--dim)]"
+                      >
+                        <span dir="ltr" className="num-iso inline-block">
+                          {formatLatinNumber(la.totalAmount, 2)}
+                        </span>{' '}
+                        <bdi dir="auto">{la.unit}</bdi>
                       </p>
                     </div>
                     {onUnlinkAction ? (

@@ -673,20 +673,31 @@ function GoalFormInner({
             </div>
           ) : null}
 
-          <SegmentedPills<MeasureType>
-            value={measureType}
-            disabled={isMeasureLocked}
-            onValueChange={handleMeasureChange}
-            testId="goal-measure-group"
-            optionTestIdPrefix="goal-measure"
-            ariaLabel={tForm('measureLabel')}
-            columns={3}
-            options={(['count', 'duration', 'stages'] as const).map((mType) => ({
-              value: mType,
-              label: tMeasure(mType),
-              hint: tMeasure(`${mType}Hint`),
-            }))}
-          />
+          <div className="space-y-1.5">
+            <SegmentedPills<MeasureType>
+              value={measureType}
+              disabled={isMeasureLocked}
+              onValueChange={handleMeasureChange}
+              testId="goal-measure-group"
+              optionTestIdPrefix="goal-measure"
+              ariaLabel={tForm('measureLabel')}
+              columns={3}
+              className="grid-cols-3"
+              pillClassName="px-2.5 text-xs sm:px-3.5 sm:text-sm"
+              options={(['count', 'duration', 'stages'] as const).map(
+                (mType) => ({
+                  value: mType,
+                  label: tMeasure(mType),
+                }),
+              )}
+            />
+            <p
+              data-testid="goal-measure-selected-hint"
+              className="min-w-0 break-words text-xs leading-relaxed text-[var(--dim)]"
+            >
+              {tMeasure(`${measureType}Hint`)}
+            </p>
+          </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">

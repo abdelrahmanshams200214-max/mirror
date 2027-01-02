@@ -634,11 +634,11 @@ export function TodayView() {
     summaryTileCount === 2
       ? 'grid grid-cols-2 gap-2'
       : summaryTileCount === 3
-        ? 'grid grid-cols-3 gap-2'
+        ? 'grid grid-cols-2 gap-2 min-[360px]:grid-cols-3 [&>*:last-child]:col-span-2 min-[360px]:[&>*:last-child]:col-span-1'
         : 'grid grid-cols-2 gap-2 sm:grid-cols-4';
 
   const summaryTileClass =
-    'flex min-w-0 flex-col justify-between gap-0.5 rounded-xl border border-[var(--line)] bg-[var(--bg)]/55 px-3 py-2.5';
+    'flex min-w-0 flex-col justify-between gap-0.5 rounded-xl border border-[var(--line)] bg-[var(--bg)]/55 px-2.5 py-2 sm:px-3 sm:py-2.5';
 
   return (
     <div className="space-y-4" data-testid="today-screen">
@@ -678,7 +678,7 @@ export function TodayView() {
 
         <div className={summaryGridClass}>
           <div data-testid="summary-today-done" className={summaryTileClass}>
-            <span className="min-w-0 break-words text-[11px] leading-tight text-[var(--mut)]">
+            <span className="min-w-0 break-normal text-[11px] leading-tight text-[var(--mut)]">
               {tToday('loggedTodayShort')}
             </span>
             <span className="tabular-nums min-w-0 break-words text-sm font-semibold leading-snug text-[var(--txt)] sm:text-base">
@@ -690,7 +690,7 @@ export function TodayView() {
           </div>
 
           <div data-testid="summary-consistency" className={summaryTileClass}>
-            <span className="min-w-0 break-words text-[11px] leading-tight text-[var(--mut)]">
+            <span className="min-w-0 break-normal text-[11px] leading-tight text-[var(--mut)]">
               {tToday('consistencyShort')}
             </span>
             <p className="min-w-0 text-start text-sm font-semibold leading-snug text-[var(--txt)] sm:text-base">
@@ -706,7 +706,7 @@ export function TodayView() {
 
           {vm.streaks.days !== null ? (
             <div data-testid="streak-slot-days" className={summaryTileClass}>
-              <span className="min-w-0 break-words text-[11px] leading-tight text-[var(--mut)]">
+              <span className="min-w-0 break-normal text-[11px] leading-tight text-[var(--mut)]">
                 {tToday('streakDays')}
               </span>
               <span className="tabular-nums min-w-0 break-words text-sm font-semibold leading-snug text-[var(--txt)] sm:text-base">
@@ -717,7 +717,7 @@ export function TodayView() {
 
           {vm.streaks.weeks !== null ? (
             <div data-testid="streak-slot-weeks" className={summaryTileClass}>
-              <span className="min-w-0 break-words text-[11px] leading-tight text-[var(--mut)]">
+              <span className="min-w-0 break-normal text-[11px] leading-tight text-[var(--mut)]">
                 {tToday('streakWeeks')}
               </span>
               <span className="tabular-nums min-w-0 break-words text-sm font-semibold leading-snug text-[var(--txt)] sm:text-base">
@@ -728,7 +728,7 @@ export function TodayView() {
 
           {vm.streaks.cycles !== null ? (
             <div data-testid="streak-slot-cycles" className={summaryTileClass}>
-              <span className="min-w-0 break-words text-[11px] leading-tight text-[var(--mut)]">
+              <span className="min-w-0 break-normal text-[11px] leading-tight text-[var(--mut)]">
                 {tToday('streakCycles')}
               </span>
               <p className="min-w-0 text-start text-sm font-semibold leading-snug text-[var(--txt)] sm:text-base">

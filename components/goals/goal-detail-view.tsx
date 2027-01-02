@@ -138,14 +138,26 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
   const unit = vm.goal.unit;
   const effectiveNote = noteDraft !== null ? noteDraft : (vm.goal.note ?? '');
 
-  function renderDurationText(weeks: number, days: number, absDays: number) {
+  function renderDurationText(
+    weeks: number,
+    days: number,
+    absDays: number,
+    genitive = false,
+  ) {
     if (weeks >= 2 && days > 0) {
-      return tCommon('weeksAndDays', { weeks, days });
+      return tCommon(genitive ? 'weeksAndDaysGenitive' : 'weeksAndDays', {
+        weeks,
+        days,
+      });
     }
     if (weeks >= 2 && days === 0) {
-      return tCommon('weeksCount', { count: weeks });
+      return tCommon(genitive ? 'weeksCountGenitive' : 'weeksCount', {
+        count: weeks,
+      });
     }
-    return tCommon('daysCount', { count: absDays });
+    return tCommon(genitive ? 'daysCountGenitive' : 'daysCount', {
+      count: absDays,
+    });
   }
 
   async function handlePauseConfirm(input: {
@@ -663,6 +675,7 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
                         vm.timeRemaining.weeks,
                         vm.timeRemaining.days,
                         vm.timeRemaining.absDays,
+                        true,
                       ),
                     })
                   : tGoals('deadlineRemainingDays', {

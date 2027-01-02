@@ -336,7 +336,7 @@ export function GoalsListView() {
               className="min-w-0 sm:w-auto sm:min-w-[8.25rem]"
               triggerClassName="bg-[var(--card)] px-2.5 text-xs"
               options={[
-                { value: 'all', label: tCommon('all') },
+                { value: 'all', label: tGoals('filterAllStatuses') },
                 { value: 'active', label: tGoals('filterActive') },
                 {
                   value: 'paused',
@@ -369,7 +369,7 @@ export function GoalsListView() {
               className="min-w-0 sm:w-auto sm:min-w-[8.25rem]"
               triggerClassName="bg-[var(--card)] px-2.5 text-xs"
               options={[
-                { value: 'all', label: tCommon('all') },
+                { value: 'all', label: tGoals('filterAllPeriods') },
                 {
                   value: 'none',
                   label: tGoals('withoutPeriodSection'),
@@ -408,7 +408,7 @@ export function GoalsListView() {
               className="min-w-0 sm:w-auto sm:min-w-[7.5rem]"
               triggerClassName="bg-[var(--card)] px-2.5 text-xs"
               options={[
-                { value: 'all', label: tCommon('all') },
+                { value: 'all', label: tGoals('filterAllUnits') },
                 ...vm.availableUnits.map((u) => ({
                   value: u,
                   label: u,

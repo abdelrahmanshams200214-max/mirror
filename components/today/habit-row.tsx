@@ -423,46 +423,44 @@ export function HabitRow({
             />
 
             <p className="tabular-nums min-w-0 break-words text-[11px] leading-tight text-[var(--dim)]">
-              <bdi>
+              <span dir={locale === 'ar' ? 'rtl' : 'ltr'}>
                 {tToday.rich('habitMetaLine', {
                   weight: formatLatinNumber(item.weight, 2),
                   target: formatLatinNumber(item.adjustedWeeklyUser, 2),
                   unit,
-                  bdi: (chunks) => <bdi>{chunks}</bdi>,
+                  bdi: (chunks) => <bdi dir="auto">{chunks}</bdi>,
                 })}
-              </bdi>
+              </span>
               {item.status === 'partial' ? ` · ${statusText}` : ''}
             </p>
 
             {item.isQuotaAdjusted ? (
               <p className="min-w-0 break-words text-[11px] leading-tight text-[var(--dim)]">
-                <bdi>
+                <span dir={locale === 'ar' ? 'rtl' : 'ltr'}>
                   {tToday.rich('adjustedQuotaNote', {
                     original: formatLatinNumber(item.originalWeeklyUser, 2),
                     unit,
                     adjusted: formatLatinNumber(item.adjustedWeeklyUser, 2),
                     available: formatLatinNumber(item.availableDays, 0),
                     expected: formatLatinNumber(item.expectedDays, 0),
-                    bdi: (chunks) => <bdi>{chunks}</bdi>,
+                    bdi: (chunks) => <bdi dir="auto">{chunks}</bdi>,
                   })}
-                </bdi>
+                </span>
               </p>
             ) : null}
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5">
-            <div className="flex flex-col items-end leading-tight">
+          <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
+            <div className="flex flex-col items-end whitespace-nowrap leading-tight">
               <strong
+                dir={locale === 'ar' ? 'rtl' : 'ltr'}
                 data-testid={`habit-day-total-${item.action.id}`}
                 className="tabular-nums whitespace-nowrap text-xs font-semibold text-[var(--txt)] sm:text-sm"
               >
-                <bdi>
-                  <span className="num-iso">
-                    {formatLatinNumber(item.dayTotalUser, 2)}
-                  </span>
-                  {' '}
-                  <bdi>{unit}</bdi>
-                </bdi>
+                <span dir="ltr" className="num-iso inline-block">
+                  {formatLatinNumber(item.dayTotalUser, 2)}
+                </span>{' '}
+                <bdi dir="auto">{unit}</bdi>
               </strong>
               <span className="num-iso whitespace-nowrap text-[11px] text-[var(--dim)]">
                 / {formatLatinNumber(item.dailyQuotaUser, 2)}
@@ -766,14 +764,14 @@ export function HabitRow({
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs">
-                          <span className="tabular-nums font-semibold text-[var(--txt)]">
-                            <bdi>
-                              <span className="num-iso">
-                                {formatLatinNumber(row.quantityUser, 2)}
-                              </span>
-                              {' '}
-                              <bdi>{unit}</bdi>
-                            </bdi>
+                          <span
+                            dir={locale === 'ar' ? 'rtl' : 'ltr'}
+                            className="tabular-nums font-semibold text-[var(--txt)]"
+                          >
+                            <span dir="ltr" className="num-iso inline-block">
+                              {formatLatinNumber(row.quantityUser, 2)}
+                            </span>{' '}
+                            <bdi dir="auto">{unit}</bdi>
                           </span>
                           <Badge variant="outline" className="bg-[var(--card)]">
                             {kindLabel}

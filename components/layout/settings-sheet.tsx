@@ -1682,7 +1682,13 @@ export function SettingsSheet() {
             {/* Legacy v10/v11 Migration Importer (§11.5) */}
             <div className="space-y-2.5 border-t border-[var(--line)] pt-5">
               <p className="text-sm font-semibold text-[var(--txt)]">
-                {tSettings('v11ImportLinkTitle')}
+                {tSettings.rich('v11ImportLinkTitle', {
+                  ver: (chunks) => (
+                    <bdi dir="ltr" className="num-iso">
+                      {chunks}
+                    </bdi>
+                  ),
+                })}
               </p>
               <p className="min-w-0 break-words text-xs text-[var(--mut)]">
                 {tSettings('v11ImportLinkBody')}
@@ -1696,7 +1702,15 @@ export function SettingsSheet() {
                   'w-full',
                 )}
               >
-                <span>{tSettings('v11ImportLinkBtn')}</span>
+                <span>
+                  {tSettings.rich('v11ImportLinkBtn', {
+                    ver: (chunks) => (
+                      <bdi dir="ltr" className="num-iso">
+                        {chunks}
+                      </bdi>
+                    ),
+                  })}
+                </span>
                 <ArrowUpRight
                   size={16}
                   strokeWidth={1.75}

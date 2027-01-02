@@ -279,7 +279,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         style={{
           paddingBottom: 'env(safe-area-inset-bottom, 0px)',
         }}
-        className="glass-bar fixed inset-x-0 bottom-0 z-30 border-t border-[var(--line)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--line)] bg-[var(--bg)] md:hidden"
       >
         <div className="mx-auto grid max-w-xl grid-cols-5 gap-0.5 px-1.5 py-1.5">
           {NAV_TABS.map((tab) => {

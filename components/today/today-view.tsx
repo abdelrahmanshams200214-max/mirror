@@ -982,8 +982,8 @@ export function TodayView() {
         />
       ) : (
         <section className="space-y-2" data-testid="today-due-section">
-          <div className="flex items-center justify-between gap-2 px-1">
-            <h2 className="min-w-0 break-words text-xs font-semibold text-[var(--mut)]">
+          <div className="flex flex-nowrap items-center justify-between gap-2 px-1">
+            <h2 className="min-w-0 truncate text-xs font-semibold text-[var(--mut)]">
               {tToday('dueSectionTitle')}
             </h2>
             <span className="tabular-nums shrink-0 whitespace-nowrap text-[11px] text-[var(--dim)]">

@@ -197,6 +197,7 @@ test.describe('Periods (§5.8) & Unified Habits (§5.9)', () => {
       await page.getByTestId('habit-form-name').fill(title);
       await page.getByTestId('habit-form-weekly-target').fill('7');
       await page.getByTestId('habit-form-submit').click();
+      await expect(page).toHaveURL(/\/ar\/habits$/);
     }
 
     const firstRow = page.locator('[data-testid^="habits-row-"]').first();

@@ -247,7 +247,13 @@ export function V11ImportView() {
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 space-y-1">
           <h1 className="min-w-0 break-words text-xl font-bold text-[var(--txt)]">
-            {t('title')}
+            {t.rich('title', {
+              ver: (chunks) => (
+                <bdi dir="ltr" className="num-iso">
+                  {chunks}
+                </bdi>
+              ),
+            })}
           </h1>
           <p className="min-w-0 break-words text-sm leading-relaxed text-[var(--mut)]">
             {t('subtitle')}
@@ -278,7 +284,13 @@ export function V11ImportView() {
           </span>
           <div className="min-w-0 space-y-1">
             <h2 className="min-w-0 break-words text-sm font-semibold text-[var(--txt)]">
-              {t('step1Title')}
+              {t.rich('step1Title', {
+                ver: (chunks) => (
+                  <bdi dir="ltr" className="num-iso">
+                    {chunks}
+                  </bdi>
+                ),
+              })}
             </h2>
             <p className="min-w-0 break-words text-xs leading-relaxed text-[var(--mut)]">
               {t('fileHint')}
@@ -299,7 +311,15 @@ export function V11ImportView() {
               aria-hidden="true"
               className="shrink-0"
             />
-            <span>{t('chooseFileBtn')}</span>
+            <span>
+              {t.rich('chooseFileBtn', {
+                ver: (chunks) => (
+                  <bdi dir="ltr" className="num-iso">
+                    {chunks}
+                  </bdi>
+                ),
+              })}
+            </span>
             <input
               ref={fileInputRef}
               type="file"

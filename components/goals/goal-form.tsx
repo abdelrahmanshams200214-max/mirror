@@ -96,6 +96,16 @@ function GoalFormInner({
   const searchParams = useSearchParams();
   const copyActionsFromId =
     mode === 'create' ? searchParams.get('copyActionsFrom') : null;
+  const periodIdParam =
+    mode === 'create' ? searchParams.get('periodId') : null;
+  const validPeriodIdParam =
+    periodIdParam &&
+    state.ctx.periods.some(
+      (p) =>
+        p.id === periodIdParam && p.deleted_at === null && !p.is_archived,
+    )
+      ? periodIdParam
+      : '';
 
   const tForm = useTranslations('goals.form');
   const tMeasure = useTranslations('measure');
@@ -142,7 +152,7 @@ function GoalFormInner({
 
   const [name, setName] = useState<string>(() => existingGoal?.name ?? '');
   const [periodId, setPeriodId] = useState<string>(
-    () => existingGoal?.period_id ?? '',
+    () => existingGoal?.period_id ?? validPeriodIdParam,
   );
   const [measureType, setMeasureType] = useState<MeasureType>(
     () => existingGoal?.measure_type ?? 'count',

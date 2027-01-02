@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { afterEach, describe, expect, it } from 'vitest';
+import { APP_VERSION, MIN_NATIVE_VERSION } from '@/lib/data/constants';
 import { parseOtaManifest } from '@/lib/native/ota-updater';
 import {
   buildDeterministicZip,
@@ -234,8 +235,8 @@ describe('OTA Bundle & Manifest Generator (pure Node POSIX ZIP + SHA-256)', () =
     delete process.env.MIRROR_MIN_NATIVE_VERSION;
     try {
       // Real repo constants verification
-      expect(readAppVersion(process.cwd())).toBe('1.4.1');
-      expect(readMinNativeVersion(process.cwd())).toBe('1.4.0');
+      expect(readAppVersion(process.cwd())).toBe(APP_VERSION);
+      expect(readMinNativeVersion(process.cwd())).toBe(MIN_NATIVE_VERSION);
 
       const root = createTempFixtureDir();
       const outDir = path.join(root, 'out');

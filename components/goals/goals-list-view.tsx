@@ -26,9 +26,12 @@ import type { ISODate } from '@/lib/calc/date';
 import {
   actionGoalLinksRepository,
   goalsRepository,
+  templatesRepository,
 } from '@/lib/data/repositories';
+import { buildGoalTemplatePayload } from '@/lib/data/template-helpers';
 import {
   buildGoalsListViewModel,
+  type GoalCardLinkedActionVM,
   type GoalsListFilters,
   type GoalsSortBy,
   type GoalsViewMode,
@@ -40,8 +43,11 @@ import {
   formatPercent,
   formatQuantityWithUnit,
 } from '@/lib/i18n/format';
+import type { GoalRow, GoalStatus, Json } from '@/lib/supabase/types';
 import { cn } from '@/lib/utils';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { GoalCard } from './goal-card';
+import { GoalPauseSheet } from './goal-pause-sheet';
 import { LinkActionSheet } from './link-action-sheet';
 
 const INPUT_CLS =
@@ -50,6 +56,7 @@ const INPUT_CLS =
 export function GoalsListView() {
   const tGoals = useTranslations('goals');
   const tCommon = useTranslations('common');
+  const tDetail = useTranslations('goals.detail');
   const tRec = useTranslations('recurrence');
   const tToday = useTranslations('today');
 
@@ -69,6 +76,12 @@ export function GoalsListView() {
   const [abandonedOpen, setAbandonedOpen] = useState(false);
   const [linkingAction, setLinkingAction] =
     useState<StandaloneActionVM | null>(null);
+  const [pauseTarget, setPauseTarget] = useState<GoalRow | null>(null);
+  const [unlinkTarget, setUnlinkTarget] = useState<{
+    goal: GoalRow;
+    linked: GoalCardLinkedActionVM;
+  } | null>(null);
+  const [busyCardOp, setBusyCardOp] = useState(false);
 
   const vm = useMemo(() => {
     if (!state) return null;
@@ -109,6 +122,80 @@ export function GoalsListView() {
     await goalsRepository.resume(db, goalId, { timezone });
     await refresh();
   }
+
+  async function handleGoalStatusChange(
+    goalId: string,
+    nextStatus: GoalStatus,
+  ) {
+    if (nextStatus === 'active') {
+      await goalsRepository.resume(db, goalId, { timezone });
+    } else if (nextStatus === 'archived') {
+      await goalsRepository.archive(db, goalId, { timezone });
+    } else if (nextStatus === 'abandoned') {
+      await goalsRepository.abandon(db, goalId, { timezone });
+    }
+    await refresh();
+  }
+
+  async function handleSaveGoalTemplate(
+    goal: GoalRow,
+  ): Promise<'saved' | 'duplicate'> {
+    const savedName = goal.name.trim().slice(0, 80);
+    const exists = state!.templates.some(
+      (t) =>
+        t.deleted_at === null &&
+        t.kind === 'goal' &&
+        t.name.trim().toLowerCase() === savedName.toLowerCase(),
+    );
+    if (exists) return 'duplicate';
+    const payload = buildGoalTemplatePayload(
+      {
+        name: goal.name,
+        measure_type: goal.measure_type,
+        unit: goal.unit,
+        unit_key: goal.unit_key,
+        total_target: goal.total_target,
+        deadline: goal.deadline,
+      },
+      today,
+    );
+    await templatesRepository.create(
+      db,
+      {
+        name: savedName,
+        kind: 'goal',
+        payload: payload as unknown as Json,
+      },
+      { timezone },
+    );
+    await refresh();
+    return 'saved';
+  }
+
+  async function handleConfirmUnlinkAction() {
+    if (!unlinkTarget) return;
+    setBusyCardOp(true);
+    try {
+      await actionGoalLinksRepository.unlinkActionFromGoal(
+        db,
+        { actionId: unlinkTarget.linked.id, toDate: today },
+        { timezone },
+      );
+      setUnlinkTarget(null);
+      await refresh();
+    } finally {
+      setBusyCardOp(false);
+    }
+  }
+
+  const cardActionProps = {
+    onToggleFavorite: handleToggleFavorite,
+    onStatusChange: handleGoalStatusChange,
+    onPauseRequest: (goal: GoalRow) => setPauseTarget(goal),
+    onUnlinkAction: (goal: GoalRow, linked: GoalCardLinkedActionVM) =>
+      setUnlinkTarget({ goal, linked }),
+    onSaveTemplate: handleSaveGoalTemplate,
+  };
 
   async function handleLinkStandalone(goalId: string, fromDate: ISODate) {
     if (!linkingAction) return;
@@ -234,156 +321,127 @@ export function GoalsListView() {
           </div>
         </div>
 
-        <div className="grid min-w-0 grid-cols-1 gap-2 lg:grid-cols-[3fr_2fr] lg:items-end">
-          <div className="grid min-w-0 grid-cols-3 gap-1.5 sm:gap-2">
-            <div className="flex min-w-0 flex-col gap-1">
-              <label
-                htmlFor="goals-filter-status"
-                className="min-w-0 break-words px-0.5 text-[11px] font-medium text-[var(--dim)]"
-              >
-                {tGoals('filterStatus')}
-              </label>
-              <Select
-                id="goals-filter-status"
-                size="sm"
-                value={statusFilter}
-                onValueChange={(next) =>
-                  setStatusFilter(next as GoalsListFilters['statusFilter'])
-                }
-                ariaLabel={tGoals('filterStatus')}
-                testId="goals-filter-status"
-                triggerClassName="bg-[var(--card)] px-2 text-xs sm:px-3"
-                options={[
-                  { value: 'all', label: tCommon('all') },
-                  { value: 'active', label: tGoals('filterActive') },
-                  {
-                    value: 'paused',
-                    label: tGoals('pausedSectionTitle', {
-                      count: vm.pausedGoals.length,
-                    }),
-                  },
-                  {
-                    value: 'archived',
-                    label: tGoals('archivedSectionTitle', {
-                      count: vm.archivedGoals.length,
-                    }),
-                  },
-                  {
-                    value: 'abandoned',
-                    label: tGoals('abandonedSectionTitle', {
-                      count: vm.abandonedGoals.length,
-                    }),
-                  },
-                ]}
-              />
-            </div>
-
-            <div className="flex min-w-0 flex-col gap-1">
-              <label
-                htmlFor="goals-filter-period"
-                className="min-w-0 break-words px-0.5 text-[11px] font-medium text-[var(--dim)]"
-              >
-                {tGoals('filterPeriod')}
-              </label>
-              <Select
-                id="goals-filter-period"
-                size="sm"
-                value={periodFilter}
-                onValueChange={setPeriodFilter}
-                ariaLabel={tGoals('filterPeriod')}
-                testId="goals-filter-period"
-                triggerClassName="bg-[var(--card)] px-2 text-xs sm:px-3"
-                options={[
-                  { value: 'all', label: tCommon('all') },
-                  {
-                    value: 'none',
-                    label: tGoals('withoutPeriodSection'),
-                  },
-                  ...vm.availablePeriods.map((p) => ({
-                    value: p.id,
-                    label: p.name,
-                  })),
-                ]}
-              />
-            </div>
-
-            <div className="flex min-w-0 flex-col gap-1">
-              <label
-                htmlFor="goals-filter-unit"
-                className="min-w-0 break-words px-0.5 text-[11px] font-medium text-[var(--dim)]"
-              >
-                {tGoals('filterUnit')}
-              </label>
-              <Select
-                id="goals-filter-unit"
-                size="sm"
-                value={unitFilter}
-                onValueChange={setUnitFilter}
-                ariaLabel={tGoals('filterUnit')}
-                testId="goals-filter-unit"
-                triggerClassName="bg-[var(--card)] px-2 text-xs sm:px-3"
-                options={[
-                  { value: 'all', label: tCommon('all') },
-                  ...vm.availableUnits.map((u) => ({
-                    value: u,
-                    label: u,
-                  })),
-                ]}
-              />
-            </div>
-          </div>
-
-          <div className="grid min-w-0 grid-cols-2 items-end gap-1.5 sm:gap-2">
-            <div className="flex min-w-0 flex-col gap-1">
-              <label
-                htmlFor="goals-sort-select"
-                className="min-w-0 break-words px-0.5 text-[11px] font-medium text-[var(--dim)]"
-              >
-                {tGoals('sortBy')}
-              </label>
-              <Select
-                id="goals-sort-select"
-                size="sm"
-                value={sortBy}
-                onValueChange={(next) => setSortBy(next as GoalsSortBy)}
-                ariaLabel={tGoals('sortBy')}
-                testId="goals-sort-select"
-                triggerClassName="bg-[var(--card)] px-2 text-xs sm:px-3"
-                options={[
-                  { value: 'manual', label: tGoals('sortManual') },
-                  { value: 'deadline', label: tGoals('sortDeadline') },
-                  { value: 'pct', label: tGoals('sortPct') },
-                  { value: 'updated', label: tGoals('sortUpdated') },
-                ]}
-              />
-            </div>
-
-            <Button
-              variant={favoritesOnly ? 'subtle-amber' : 'ghost'}
+        {/* Compact merged filter row without redundant stacked label lines (ADR-22) */}
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <div className="grid min-w-0 flex-1 grid-cols-2 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2">
+            <Select
+              id="goals-filter-status"
               size="sm"
-              onClick={() => setFavoritesOnly((v) => !v)}
-              aria-pressed={favoritesOnly}
-              data-testid="goals-favorites-only-btn"
-              className={cn(
-                'w-full whitespace-nowrap no-underline text-xs',
-                favoritesOnly
-                  ? ''
-                  : 'border border-[var(--line)] bg-[var(--card)] text-[var(--mut)] hover:text-[var(--txt)]',
-              )}
-            >
-              <Star
-                size={14}
-                strokeWidth={1.75}
-                fill={favoritesOnly ? 'currentColor' : 'none'}
-                aria-hidden="true"
-                className={cn(
-                  'shrink-0',
-                  favoritesOnly ? '' : 'text-[var(--amber)]',
-                )}
-              />
-              <span>{tGoals('favoritesOnly')}</span>
-            </Button>
+              value={statusFilter}
+              onValueChange={(next) =>
+                setStatusFilter(next as GoalsListFilters['statusFilter'])
+              }
+              ariaLabel={tGoals('filterStatus')}
+              testId="goals-filter-status"
+              className="min-w-0 sm:w-auto sm:min-w-[8.25rem]"
+              triggerClassName="bg-[var(--card)] px-2.5 text-xs"
+              options={[
+                { value: 'all', label: tCommon('all') },
+                { value: 'active', label: tGoals('filterActive') },
+                {
+                  value: 'paused',
+                  label: tGoals('pausedSectionTitle', {
+                    count: vm.pausedGoals.length,
+                  }),
+                },
+                {
+                  value: 'archived',
+                  label: tGoals('archivedSectionTitle', {
+                    count: vm.archivedGoals.length,
+                  }),
+                },
+                {
+                  value: 'abandoned',
+                  label: tGoals('abandonedSectionTitle', {
+                    count: vm.abandonedGoals.length,
+                  }),
+                },
+              ]}
+            />
+
+            <Select
+              id="goals-filter-period"
+              size="sm"
+              value={periodFilter}
+              onValueChange={setPeriodFilter}
+              ariaLabel={tGoals('filterPeriod')}
+              testId="goals-filter-period"
+              className="min-w-0 sm:w-auto sm:min-w-[8.25rem]"
+              triggerClassName="bg-[var(--card)] px-2.5 text-xs"
+              options={[
+                { value: 'all', label: tCommon('all') },
+                {
+                  value: 'none',
+                  label: tGoals('withoutPeriodSection'),
+                },
+                ...vm.availablePeriods.map((p) => ({
+                  value: p.id,
+                  label: p.name,
+                })),
+              ]}
+            />
+
+            <Select
+              id="goals-sort-select"
+              size="sm"
+              value={sortBy}
+              onValueChange={(next) => setSortBy(next as GoalsSortBy)}
+              ariaLabel={tGoals('sortBy')}
+              testId="goals-sort-select"
+              className="min-w-0 sm:w-auto sm:min-w-[8.25rem]"
+              triggerClassName="bg-[var(--card)] px-2.5 text-xs"
+              options={[
+                { value: 'manual', label: tGoals('sortManual') },
+                { value: 'deadline', label: tGoals('sortDeadline') },
+                { value: 'pct', label: tGoals('sortPct') },
+                { value: 'updated', label: tGoals('sortUpdated') },
+              ]}
+            />
+
+            <Select
+              id="goals-filter-unit"
+              size="sm"
+              value={unitFilter}
+              onValueChange={setUnitFilter}
+              ariaLabel={tGoals('filterUnit')}
+              testId="goals-filter-unit"
+              className="min-w-0 sm:w-auto sm:min-w-[7.5rem]"
+              triggerClassName="bg-[var(--card)] px-2.5 text-xs"
+              options={[
+                { value: 'all', label: tCommon('all') },
+                ...vm.availableUnits.map((u) => ({
+                  value: u,
+                  label: u,
+                })),
+              ]}
+            />
           </div>
+
+          <Button
+            variant={favoritesOnly ? 'subtle-amber' : 'ghost'}
+            size="sm"
+            onClick={() => setFavoritesOnly((v) => !v)}
+            aria-pressed={favoritesOnly}
+            data-testid="goals-favorites-only-btn"
+            className={cn(
+              'w-full shrink-0 whitespace-nowrap no-underline text-xs sm:w-auto',
+              favoritesOnly
+                ? ''
+                : 'border border-[var(--line)] bg-[var(--card)] text-[var(--mut)] hover:text-[var(--txt)]',
+            )}
+          >
+            <Star
+              size={14}
+              strokeWidth={1.75}
+              fill={favoritesOnly ? 'currentColor' : 'none'}
+              aria-hidden="true"
+              className={cn(
+                'shrink-0',
+                favoritesOnly ? '' : 'text-[var(--amber)]',
+              )}
+            />
+            <span>{tGoals('favoritesOnly')}</span>
+          </Button>
         </div>
       </div>
 
@@ -407,7 +465,7 @@ export function GoalsListView() {
                 key={card.goal.id}
                 card={card}
                 locale={locale}
-                onToggleFavorite={handleToggleFavorite}
+                {...cardActionProps}
                 subtitle={card.periodName ?? undefined}
               />
             ))}
@@ -481,7 +539,7 @@ export function GoalsListView() {
                       card={card}
                       locale={locale}
                       flat
-                      onToggleFavorite={handleToggleFavorite}
+                      {...cardActionProps}
                     />
                   ))}
                 </div>
@@ -501,7 +559,7 @@ export function GoalsListView() {
                     key={card.goal.id}
                     card={card}
                     locale={locale}
-                    onToggleFavorite={handleToggleFavorite}
+                    {...cardActionProps}
                   />
                 ))}
               </section>
@@ -615,6 +673,7 @@ export function GoalsListView() {
                   locale={locale}
                   flat
                   showProgress={false}
+                  {...cardActionProps}
                   subtitle={`${tGoals('pausedFromLabel', {
                     date: formatLocalDate(pg.pausedFrom, locale),
                   })} · ${
@@ -683,6 +742,7 @@ export function GoalsListView() {
                   locale={locale}
                   flat
                   showProgress={true}
+                  {...cardActionProps}
                   extraAction={{
                     label: tGoals('reactivateButton'),
                     onClick: () => void handleResumeGoal(ag.goal.id),
@@ -742,6 +802,7 @@ export function GoalsListView() {
                   locale={locale}
                   flat
                   showProgress={false}
+                  {...cardActionProps}
                   extraAction={{
                     label: tGoals('reactivateButton'),
                     onClick: () => void handleResumeGoal(ab.goal.id),
@@ -768,6 +829,53 @@ export function GoalsListView() {
           onClose={() => setLinkingAction(null)}
         />
       ) : null}
+
+      {pauseTarget ? (
+        <GoalPauseSheet
+          key={pauseTarget.id}
+          open={true}
+          goal={pauseTarget}
+          today={today}
+          onConfirm={async (input) => {
+            await goalsRepository.pause(db, pauseTarget.id, input, {
+              timezone,
+            });
+            await refresh();
+          }}
+          onClose={() => setPauseTarget(null)}
+        />
+      ) : null}
+
+      <ConfirmDialog
+        open={Boolean(unlinkTarget)}
+        testId="goals-card-unlink-confirm"
+        title={tDetail('unlinkConfirmTitle')}
+        description={
+          unlinkTarget?.linked.unlinkPreview
+            ? unlinkTarget.linked.unlinkPreview.willDrop
+              ? tDetail('unlinkImpactDrop', {
+                  from: formatLatinNumber(
+                    unlinkTarget.linked.unlinkPreview.currentPct,
+                    0,
+                  ),
+                  to: formatLatinNumber(
+                    unlinkTarget.linked.unlinkPreview.afterUnlinkPct,
+                    0,
+                  ),
+                })
+              : tDetail('unlinkImpactKeep', {
+                  from: formatLatinNumber(
+                    unlinkTarget.linked.unlinkPreview.currentPct,
+                    0,
+                  ),
+                })
+            : ''
+        }
+        confirmLabel={tDetail('unlinkConfirmAction')}
+        busy={busyCardOp}
+        onConfirm={() => void handleConfirmUnlinkAction()}
+        onCancel={() => setUnlinkTarget(null)}
+      />
     </div>
   );
 }

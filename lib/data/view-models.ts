@@ -85,6 +85,25 @@ export function computeSteppedUserValue(
   return Math.max(0, r4(currentUserValue + delta));
 }
 
+/**
+ * Pure weekly points preview (`weeklyTarget * pointsWeight`) without any cap (`ADR-22`).
+ * Used by inline habit quick-edit panels so UI components perform zero arithmetic.
+ */
+export function computeWeeklyPointsPreview(
+  weeklyTarget: number,
+  pointsWeight: number,
+): number {
+  if (
+    !Number.isFinite(weeklyTarget) ||
+    !Number.isFinite(pointsWeight) ||
+    weeklyTarget < 0 ||
+    pointsWeight < 0
+  ) {
+    return 0;
+  }
+  return r2(weeklyTarget * pointsWeight);
+}
+
 /** Shifts a list index by -1 (up) or +1 (down) cleanly outside UI components. */
 export function reorderIdList(
   ids: readonly string[],
@@ -151,6 +170,7 @@ export interface TodayActionVM {
   dayTotalUser: number;
   originalWeeklyUser: number;
   adjustedWeeklyUser: number;
+  thisWeekAmountUser: number;
   isQuotaAdjusted: boolean;
   availableDays: number;
   expectedDays: number;
@@ -251,6 +271,7 @@ function buildTodayActionItem(
   const adjCanon = Calc.expectedDays.adjustedTarget(ctx, action, weekStart);
   const dailyQuotaCanon = Calc.expectedDays.dailyQuota(ctx, action, weekStart);
   const dayTotalCanon = Calc.dayTotal(ctx.logs, action.id, selectedDate);
+  const thisWeekCanon = Calc.points.actionWeekAmount(ctx, action.id, weekStart);
   const weight = Calc.snap.weight(ctx, action.id, weekStart);
 
   const originalWeeklyUser = r2(
@@ -258,6 +279,14 @@ function buildTodayActionItem(
   );
   const adjustedWeeklyUser = r2(
     toUserUnits(adjCanon, action.measure_type, action.unit_key, action.unit),
+  );
+  const thisWeekAmountUser = r2(
+    toUserUnits(
+      thisWeekCanon,
+      action.measure_type,
+      action.unit_key,
+      action.unit,
+    ),
   );
   const dailyQuotaUser = r2(
     toUserUnits(
@@ -362,6 +391,7 @@ function buildTodayActionItem(
     dayTotalUser,
     originalWeeklyUser,
     adjustedWeeklyUser,
+    thisWeekAmountUser,
     isQuotaAdjusted,
     availableDays,
     expectedDays,
@@ -574,6 +604,27 @@ export interface TimeRemainingVM {
   days: number;
 }
 
+export interface GoalPaceSummaryVM {
+  state: ReturnType<typeof Calc.rate.of>['state'];
+  hiddenBySetting: boolean;
+  shouldDisplay: boolean;
+  rateUserUnitsPerDay: number | null;
+  elapsedDays: number;
+  daysNeeded: number | null;
+  durationParts: { totalDays: number; weeks: number; days: number };
+  etaDate: ISODate | null;
+  deadlineDate: ISODate | null;
+}
+
+export interface GoalCardLinkedActionVM {
+  id: string;
+  name: string;
+  totalAmount: number;
+  unit: string;
+  measureType: MeasureType;
+  unlinkPreview: UnlinkImpactPreview;
+}
+
 export interface GoalCardVM {
   goal: GoalRow;
   periodName: string | null;
@@ -588,6 +639,8 @@ export interface GoalCardVM {
   isCompleted: boolean;
   excludedChildrenCount: number;
   timeRemaining: TimeRemainingVM;
+  paceSummary: GoalPaceSummaryVM;
+  linkedActions: GoalCardLinkedActionVM[];
   childrenCards: GoalCardVM[];
 }
 
@@ -725,6 +778,77 @@ function buildPeriodBarVM(ctx: CalcContext, period: PeriodRow): PeriodBarVM {
   };
 }
 
+function buildGoalPaceSummaryVM(
+  ctx: CalcContext,
+  goal: GoalRow,
+): GoalPaceSummaryVM {
+  const rateRaw = Calc.rate.of(ctx, goal);
+  const rateDurationParts = splitDaysToWeeks(rateRaw.daysNeeded ?? 0);
+  const shouldDisplay =
+    !rateRaw.hiddenBySetting &&
+    goal.status === 'active' &&
+    rateRaw.state !== 'no_deadline' &&
+    rateRaw.state !== 'no_actions' &&
+    rateRaw.state !== 'done';
+
+  return {
+    state: rateRaw.state,
+    hiddenBySetting: rateRaw.hiddenBySetting,
+    shouldDisplay,
+    rateUserUnitsPerDay: rateRaw.rateUserUnitsPerDay,
+    elapsedDays: rateRaw.elapsedDays,
+    daysNeeded: rateRaw.daysNeeded,
+    durationParts: rateDurationParts,
+    etaDate: rateRaw.etaDate,
+    deadlineDate: goal.deadline,
+  };
+}
+
+function computeActionTotalForGoalUser(
+  ctx: CalcContext,
+  goal: GoalRow,
+  action: ActionRow,
+): number {
+  const links = ctx.actionGoalLinks.filter(
+    (l) => l.goal_id === goal.id && l.action_id === action.id,
+  );
+  if (links.length === 0) return 0;
+
+  const seenDates = new Set<ISODate>();
+  let totalCanon = 0;
+
+  for (const log of ctx.logs) {
+    if (
+      log.action_id !== action.id ||
+      log.voided ||
+      log.deleted_at !== null ||
+      log.log_date > ctx.today
+    ) {
+      continue;
+    }
+    const inWindow = links.some((l) => {
+      const to = l.to_date ?? ctx.today;
+      return log.log_date >= l.from_date && log.log_date <= to;
+    });
+    if (!inWindow || seenDates.has(log.log_date)) continue;
+    seenDates.add(log.log_date);
+
+    const dayQty = Calc.dayTotal(ctx.logs, action.id, log.log_date);
+    if (dayQty > EPSILON) {
+      totalCanon = r4(totalCanon + dayQty);
+    }
+  }
+
+  return r2(
+    toUserUnits(
+      totalCanon,
+      action.measure_type,
+      action.unit_key,
+      action.unit,
+    ),
+  );
+}
+
 export function buildGoalCardVM(
   ctx: CalcContext,
   goal: GoalRow,
@@ -745,6 +869,18 @@ export function buildGoalCardVM(
     toUserUnits(ratio.exceededBy, goal.measure_type, goal.unit_key, goal.unit),
   );
 
+  const linkedActions: GoalCardLinkedActionVM[] = ctx.actions
+    .filter((a) => a.goal_id === goal.id && a.deleted_at === null)
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map((action) => ({
+      id: action.id,
+      name: action.name,
+      totalAmount: computeActionTotalForGoalUser(ctx, goal, action),
+      unit: action.unit,
+      measureType: action.measure_type,
+      unlinkPreview: computeUnlinkImpactPreview(ctx, goal, action.id),
+    }));
+
   return {
     goal,
     periodName: goal.period_id ? (periodNameById.get(goal.period_id) ?? null) : null,
@@ -759,6 +895,8 @@ export function buildGoalCardVM(
     isCompleted: ratio.isCompleted,
     excludedChildrenCount: ratio.excludedChildrenCount,
     timeRemaining: buildTimeRemainingVM(goal.deadline, ctx.today),
+    paceSummary: buildGoalPaceSummaryVM(ctx, goal),
+    linkedActions,
     childrenCards,
   };
 }
@@ -1226,14 +1364,7 @@ export function buildGoalDetailViewModel(
       : 0;
   const afterPeriodParts = splitDaysToWeeks(daysAfterPeriodEnd);
 
-  const rateRaw = Calc.rate.of(ctx, goal);
-  const rateDurationParts = splitDaysToWeeks(rateRaw.daysNeeded ?? 0);
-  const shouldDisplayRate =
-    !rateRaw.hiddenBySetting &&
-    goal.status === 'active' &&
-    rateRaw.state !== 'no_deadline' &&
-    rateRaw.state !== 'no_actions' &&
-    rateRaw.state !== 'done';
+  const paceSummary = buildGoalPaceSummaryVM(ctx, goal);
 
   // Children summary (§7.9)
   const rawChildren = ctx.goals
@@ -1353,17 +1484,7 @@ export function buildGoalDetailViewModel(
       weeksAfterPeriodEnd: afterPeriodParts.weeks,
       remDaysAfterPeriodEnd: afterPeriodParts.days,
     },
-    rate: {
-      state: rateRaw.state,
-      hiddenBySetting: rateRaw.hiddenBySetting,
-      shouldDisplay: shouldDisplayRate,
-      rateUserUnitsPerDay: rateRaw.rateUserUnitsPerDay,
-      elapsedDays: rateRaw.elapsedDays,
-      daysNeeded: rateRaw.daysNeeded,
-      durationParts: rateDurationParts,
-      etaDate: rateRaw.etaDate,
-      deadlineDate: goal.deadline,
-    },
+    rate: paceSummary,
     childrenSummary: {
       show:
         rawChildren.length > 0 &&
@@ -1410,11 +1531,24 @@ export function buildGoalDetailViewModel(
 /*  Periods Screen View Model (§5.8)                                          */
 /* -------------------------------------------------------------------------- */
 
+export interface PeriodServingActionVM {
+  id: string;
+  name: string;
+  goalId: string;
+  goalName: string;
+  unit: string;
+  weeklyTargetUser: number;
+  thisWeekAmountUser: number;
+}
+
 export interface PeriodDetailVM {
   period: PeriodRow;
   isEnded: boolean;
   isCurrent: boolean;
   mainGoal: GoalRow | null;
+  mainGoalCard: GoalCardVM | null;
+  subGoals: GoalCardVM[];
+  servingActions: PeriodServingActionVM[];
   progress: PeriodBarVM;
   goals: GoalCardVM[];
   allGoalsCount: number;
@@ -1432,6 +1566,7 @@ export function buildPeriodsViewModel(
   ctx: CalcContext,
   selectedPeriodId: string | null,
 ): PeriodsViewModel {
+  const currentWs = weekStartOf(ctx.today, ctx.weekStart);
   const nonDeleted = ctx.periods
     .filter((p) => p.deleted_at === null)
     .sort((a, b) => a.starts_on.localeCompare(b.starts_on));
@@ -1443,12 +1578,66 @@ export function buildPeriodsViewModel(
     const periodGoals = ctx.goals
       .filter((g) => g.period_id === period.id && g.deleted_at === null)
       .sort((a, b) => a.sort_order - b.sort_order);
+    const goalById = new Map<string, GoalRow>(periodGoals.map((g) => [g.id, g]));
     const activeGoalCards = periodGoals
       .filter((g) => g.status === 'active')
       .map((g) => buildGoalCardVM(ctx, g, periodNameById));
     const mainGoal = period.main_goal_id
       ? (periodGoals.find((g) => g.id === period.main_goal_id) ?? null)
       : null;
+    const mainGoalCard = mainGoal
+      ? (activeGoalCards.find((c) => c.goal.id === mainGoal.id) ??
+        buildGoalCardVM(ctx, mainGoal, periodNameById))
+      : null;
+    const subGoals = mainGoal
+      ? activeGoalCards.filter((c) => c.goal.id !== mainGoal.id)
+      : activeGoalCards;
+
+    const servingActions: PeriodServingActionVM[] = ctx.actions
+      .filter(
+        (a) =>
+          a.deleted_at === null &&
+          !a.is_archived &&
+          a.goal_id !== null &&
+          goalById.has(a.goal_id),
+      )
+      .sort(
+        (a, b) =>
+          a.sort_order - b.sort_order ||
+          a.created_at.localeCompare(b.created_at),
+      )
+      .map((action) => {
+        const linkedGoal = goalById.get(action.goal_id!)!;
+        const weeklyCanon = Calc.snap.target(ctx, action.id, currentWs);
+        const thisWeekCanon = Calc.points.actionWeekAmount(
+          ctx,
+          action.id,
+          currentWs,
+        );
+        return {
+          id: action.id,
+          name: action.name,
+          goalId: linkedGoal.id,
+          goalName: linkedGoal.name,
+          unit: action.unit,
+          weeklyTargetUser: r2(
+            toUserUnits(
+              weeklyCanon,
+              action.measure_type,
+              action.unit_key,
+              action.unit,
+            ),
+          ),
+          thisWeekAmountUser: r2(
+            toUserUnits(
+              thisWeekCanon,
+              action.measure_type,
+              action.unit_key,
+              action.unit,
+            ),
+          ),
+        };
+      });
 
     return {
       period,
@@ -1456,6 +1645,9 @@ export function buildPeriodsViewModel(
       isCurrent:
         ctx.today >= period.starts_on && ctx.today <= period.ends_on,
       mainGoal,
+      mainGoalCard,
+      subGoals,
+      servingActions,
       progress: buildPeriodBarVM(ctx, period),
       goals: activeGoalCards,
       allGoalsCount: periodGoals.length,
@@ -1508,6 +1700,7 @@ export interface HabitListItemVM {
   goalId: string | null;
   weeklyTargetUser: number;
   weight: number;
+  weeklyPointsPreview: number;
   inputStepUser: number;
   thisWeekAmountUser: number;
   exceptions: ActionExceptionRow[];
@@ -1520,8 +1713,21 @@ export interface HabitListItemVM {
   canMoveDown: boolean;
 }
 
+export interface HabitGoalGroupVM {
+  goalId: string;
+  goalName: string;
+  goalPct: number | null;
+  items: HabitListItemVM[];
+}
+
+export interface HabitsGroupedVM {
+  linkedGroups: HabitGoalGroupVM[];
+  standaloneItems: HabitListItemVM[];
+}
+
 export interface HabitsListViewModel {
   items: HabitListItemVM[];
+  groupedHabits: HabitsGroupedVM;
   totalCount: number;
   countsByFilter: Record<HabitsFilterMode, number>;
 }
@@ -1598,19 +1804,21 @@ export function buildHabitsListViewModel(
           l.action_id === action.id && !l.voided && l.deleted_at === null,
       );
 
+    const weeklyTargetUser = r2(
+      toUserUnits(
+        weeklyCanon,
+        action.measure_type,
+        action.unit_key,
+        action.unit,
+      ),
+    );
     return {
       action,
       goalName: goal?.name ?? null,
       goalId: goal?.id ?? null,
-      weeklyTargetUser: r2(
-        toUserUnits(
-          weeklyCanon,
-          action.measure_type,
-          action.unit_key,
-          action.unit,
-        ),
-      ),
+      weeklyTargetUser,
       weight,
+      weeklyPointsPreview: computeWeeklyPointsPreview(weeklyTargetUser, weight),
       inputStepUser: r4(
         toUserUnits(
           action.input_step,
@@ -1640,8 +1848,35 @@ export function buildHabitsListViewModel(
     };
   });
 
+  const groupMap = new Map<string, HabitGoalGroupVM>();
+  const standaloneItems: HabitListItemVM[] = [];
+
+  for (const item of items) {
+    if (item.goalId && item.goalName) {
+      let group = groupMap.get(item.goalId);
+      if (!group) {
+        const goalRow = goalById.get(item.goalId) ?? null;
+        const goalPct = goalRow ? Calc.ratio.detail(ctx, goalRow).pct : null;
+        group = {
+          goalId: item.goalId,
+          goalName: item.goalName,
+          goalPct,
+          items: [],
+        };
+        groupMap.set(item.goalId, group);
+      }
+      group.items.push(item);
+    } else {
+      standaloneItems.push(item);
+    }
+  }
+
   return {
     items,
+    groupedHabits: {
+      linkedGroups: Array.from(groupMap.values()),
+      standaloneItems,
+    },
     totalCount: allNonDeleted.length,
     countsByFilter,
   };

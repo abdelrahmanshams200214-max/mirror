@@ -22,10 +22,11 @@ import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { DatePreviewHint } from '@/components/ui/date-preview-hint';
 import { ProgressBar } from '@/components/ui/progress-bar';
+import { SegmentedPills } from '@/components/ui/segmented-pills';
 import { triggerLightHaptic } from '@/lib/platform/haptics';
 import { goalDetailHref } from '@/lib/platform/routes';
-import { Select } from '@/components/ui/select';
 import type { ISODate } from '@/lib/calc/date';
 import type { StrugglingAdjustmentInput } from '@/lib/data/repositories';
 import {
@@ -364,6 +365,19 @@ export function HabitRow({
         >
           <div className="min-w-0 flex-1 space-y-1.5">
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              <span
+                aria-hidden="true"
+                data-testid={`habit-status-dot-${item.action.id}`}
+                data-status={item.status}
+                className={cn(
+                  'size-2.5 shrink-0 rounded-full border transition-colors duration-150',
+                  item.status === 'done'
+                    ? 'border-[var(--acc)] bg-[var(--acc)]'
+                    : item.status === 'partial'
+                      ? 'border-[var(--acc)] bg-[var(--acc-soft)] ring-1 ring-[var(--acc)]/35'
+                      : 'border-[var(--line-strong)] bg-transparent',
+                )}
+              />
               <h3 className="min-w-0 break-words text-sm font-semibold leading-snug text-[var(--txt)] sm:text-base">
                 {item.action.name}
               </h3>
@@ -618,79 +632,98 @@ export function HabitRow({
       {expanded ? (
         <div
           data-testid={`habit-inline-panel-${item.action.id}`}
-          className="mt-4 space-y-5 border-t border-[var(--line)] pt-4"
+          className="mt-3.5 space-y-4 rounded-2xl border border-[var(--line)] bg-[var(--card3)] p-3.5 sm:p-4"
         >
-          {/* Stepper + direct localized input */}
+          {/* Wide stepper + direct localized input + weekly total */}
           <form
             onSubmit={(e) => void handleApplyDirect(e)}
             className="space-y-3"
           >
-            <div className="flex flex-wrap items-center gap-2">
+            <label
+              htmlFor={`habit-direct-input-${item.action.id}`}
+              className="block min-w-0 break-words text-xs font-medium text-[var(--mut)]"
+            >
+              {tToday.rich('directInputLabel', {
+                unit,
+                bdi: (chunks) => <bdi>{chunks}</bdi>,
+              })}
+            </label>
+
+            <div className="flex min-w-0 items-center gap-2">
               <Button
                 variant="secondary"
-                size="sm"
                 disabled={busy}
                 onClick={() => void handleStepAdjust('dec')}
+                aria-label={tToday('decrementStep', { step: stepStr })}
                 data-testid={`habit-dec-${item.action.id}`}
-                className="tabular-nums font-semibold"
+                className="min-h-12 min-w-12 shrink-0 bg-[var(--card)] px-3 font-semibold"
               >
-                <Minus size={14} strokeWidth={1.75} aria-hidden="true" />
-                <span>{tToday('decrementStep', { step: stepStr })}</span>
+                <Minus size={18} strokeWidth={2} aria-hidden="true" />
               </Button>
+
+              <input
+                id={`habit-direct-input-${item.action.id}`}
+                type="text"
+                inputMode="decimal"
+                value={directInput}
+                onChange={(e) => setDirectInput(e.target.value)}
+                placeholder={tToday('directInputPlaceholder')}
+                data-testid={`habit-direct-input-${item.action.id}`}
+                className={cn(
+                  INPUT_CLS,
+                  'num-iso flex-1 bg-[var(--card)] text-center text-base font-semibold',
+                )}
+              />
 
               <Button
                 variant="secondary"
-                size="sm"
                 disabled={busy}
                 onClick={() => void handleStepAdjust('inc')}
+                aria-label={tToday('incrementStep', { step: stepStr })}
                 data-testid={`habit-inc-${item.action.id}`}
-                className="tabular-nums font-semibold"
+                className="min-h-12 min-w-12 shrink-0 bg-[var(--card)] px-3 font-semibold"
               >
-                <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
-                <span>{tToday('incrementStep', { step: stepStr })}</span>
-              </Button>
-
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={busy}
-                onClick={() => void handleZeroDay()}
-                data-testid={`habit-zero-${item.action.id}`}
-                className="hover:text-[var(--amber)]"
-              >
-                <RotateCcw size={14} strokeWidth={1.75} aria-hidden="true" />
-                <span>{tToday('zeroDay')}</span>
+                <Plus size={18} strokeWidth={2} aria-hidden="true" />
               </Button>
             </div>
 
-            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end">
-              <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-xs text-[var(--mut)]">
-                <span className="min-w-0 break-words">
-                  {tToday.rich('directInputLabel', {
-                    unit,
-                    bdi: (chunks) => <bdi>{chunks}</bdi>,
-                  })}
-                </span>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  value={directInput}
-                  onChange={(e) => setDirectInput(e.target.value)}
-                  placeholder={tToday('directInputPlaceholder')}
-                  data-testid={`habit-direct-input-${item.action.id}`}
-                  className={cn(INPUT_CLS, 'num-iso')}
-                />
-              </label>
-
-              <Button
-                type="submit"
-                variant="primary"
-                disabled={busy}
-                data-testid={`habit-direct-apply-${item.action.id}`}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p
+                data-testid={`habit-weekly-total-${item.action.id}`}
+                className="tabular-nums min-w-0 break-words text-xs text-[var(--mut)]"
               >
-                <Check size={16} strokeWidth={1.75} aria-hidden="true" />
-                <span>{tToday('applyCorrection')}</span>
-              </Button>
+                {tToday.rich('weeklyTotalLine', {
+                  logged: formatLatinNumber(item.thisWeekAmountUser, 2),
+                  target: formatLatinNumber(item.adjustedWeeklyUser, 2),
+                  unit,
+                  bdi: (chunks) => <bdi>{chunks}</bdi>,
+                })}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => void handleZeroDay()}
+                  data-testid={`habit-zero-${item.action.id}`}
+                  className="hover:text-[var(--amber)]"
+                >
+                  <RotateCcw size={14} strokeWidth={1.75} aria-hidden="true" />
+                  <span>{tToday('zeroDay')}</span>
+                </Button>
+
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="sm"
+                  disabled={busy}
+                  data-testid={`habit-direct-apply-${item.action.id}`}
+                >
+                  <Check size={16} strokeWidth={1.75} aria-hidden="true" />
+                  <span>{tToday('applyCorrection')}</span>
+                </Button>
+              </div>
             </div>
 
             {inputError ? (
@@ -857,6 +890,11 @@ export function HabitRow({
                       data-testid={`habit-exception-from-${item.action.id}`}
                       className={cn(INPUT_CLS, 'num-iso bg-[var(--card)]')}
                     />
+                    <DatePreviewHint
+                      value={excFrom}
+                      locale={locale}
+                      testId={`habit-exception-from-preview-${item.action.id}`}
+                    />
                   </label>
                   <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
                     <span>{tToday('exceptionToLabel')}</span>
@@ -867,22 +905,22 @@ export function HabitRow({
                       data-testid={`habit-exception-to-${item.action.id}`}
                       className={cn(INPUT_CLS, 'num-iso bg-[var(--card)]')}
                     />
+                    <DatePreviewHint
+                      value={excTo}
+                      locale={locale}
+                      testId={`habit-exception-to-preview-${item.action.id}`}
+                    />
                   </label>
                 </div>
 
                 <div className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
-                  <label htmlFor={`habit-exception-reason-${item.action.id}`}>
-                    {tToday('exceptionReasonLabel')}
-                  </label>
-                  <Select
-                    id={`habit-exception-reason-${item.action.id}`}
+                  <span>{tToday('exceptionReasonLabel')}</span>
+                  <SegmentedPills<ExceptionReason>
                     value={excReason}
-                    onValueChange={(next) =>
-                      setExcReason(next as ExceptionReason)
-                    }
+                    onValueChange={setExcReason}
                     testId={`habit-exception-reason-${item.action.id}`}
                     ariaLabel={tToday('exceptionReasonLabel')}
-                    triggerClassName="bg-[var(--card)]"
+                    columns={4}
                     options={EXCEPTION_REASONS.map((r) => ({
                       value: r,
                       label: tReasons(r),

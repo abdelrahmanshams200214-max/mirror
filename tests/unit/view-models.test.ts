@@ -14,8 +14,11 @@ import {
 import {
   buildGoalDetailViewModel,
   buildGoalsListViewModel,
+  buildHabitsListViewModel,
+  buildPeriodsViewModel,
   buildTodayViewModel,
   computeUnlinkImpactPreview,
+  computeWeeklyPointsPreview,
 } from '@/lib/data/view-models';
 import { createMirrorDatabase, type MirrorDatabase } from '@/lib/db/schema';
 
@@ -580,5 +583,196 @@ describe('v1.0 View-Models & Repository Rules (Today, Goals, Stages ADR-01, Paus
     expect(pastVm.weekStripDays[0]?.isToday).toBe(false);
     expect(pastVm.weekStripDays[4]?.isSelected).toBe(false);
     expect(pastVm.weekStripDays[4]?.isToday).toBe(true);
+  });
+
+  it('computes pure Chunk 2 view-models: computeWeeklyPointsPreview, groupedHabits, servingActions, GoalCard linkedActions & paceSummary, Today thisWeekAmountUser (ADR-22)', async () => {
+    expect(computeWeeklyPointsPreview(7, 2)).toBe(14);
+    expect(computeWeeklyPointsPreview(10, 1.5)).toBe(15);
+    expect(computeWeeklyPointsPreview(100, 3)).toBe(300); // uncapped
+    expect(computeWeeklyPointsPreview(14, 0)).toBe(0);
+    expect(computeWeeklyPointsPreview(-5, 2)).toBe(0);
+    expect(computeWeeklyPointsPreview(Number.NaN, 2)).toBe(0);
+
+    const db = createTestDb();
+    const tz = 'Africa/Cairo';
+    const now = new Date('2026-04-15T10:00:00.000Z');
+    const today = '2026-04-15';
+
+    const period = await periodsRepository.create(
+      db,
+      {
+        name: 'فترة الربيع',
+        starts_on: '2026-04-01',
+        ends_on: '2026-06-30',
+      },
+      { now, timezone: tz },
+    );
+    const mainGoal = await goalsRepository.create(
+      db,
+      {
+        name: 'ختم كتاب التفسير',
+        period_id: period.id,
+        measure_type: 'count',
+        unit: 'جزء',
+        total_target: 30,
+        deadline: '2026-06-30',
+      },
+      { now, timezone: tz },
+    );
+    const subGoal = await goalsRepository.create(
+      db,
+      {
+        name: 'حفظ أبيات',
+        period_id: period.id,
+        measure_type: 'count',
+        unit: 'بيت',
+        total_target: 100,
+      },
+      { now, timezone: tz },
+    );
+    await periodsRepository.setMainGoal(db, period.id, mainGoal.id, {
+      now,
+      timezone: tz,
+    });
+
+    const { action: linkedA } = await actionsRepository.create(
+      db,
+      {
+        goal_id: mainGoal.id,
+        name: 'ورد التفسير',
+        measure_type: 'count',
+        unit: 'جزء',
+        recurrence: 'daily',
+        starts_on: '2026-04-11',
+        weekly_target: 7,
+        points_weight: 2,
+        input_step: 1,
+        sort_order: 0,
+      },
+      { now, timezone: tz },
+    );
+    const { action: linkedB } = await actionsRepository.create(
+      db,
+      {
+        goal_id: subGoal.id,
+        name: 'حفظ يومي',
+        measure_type: 'count',
+        unit: 'بيت',
+        recurrence: 'daily',
+        starts_on: '2026-04-11',
+        weekly_target: 14,
+        points_weight: 1.5,
+        input_step: 2,
+        sort_order: 1,
+      },
+      { now, timezone: tz },
+    );
+    await actionsRepository.create(
+      db,
+      {
+        goal_id: null,
+        name: 'عادة مستقلة',
+        measure_type: 'count',
+        unit: 'مرة',
+        recurrence: 'daily',
+        starts_on: '2026-04-11',
+        weekly_target: 7,
+        points_weight: 1,
+        input_step: 1,
+        sort_order: 2,
+      },
+      { now, timezone: tz },
+    );
+
+    await logsRepository.addEntry(
+      db,
+      { action_id: linkedA.id, log_date: '2026-04-12', quantity: 2 },
+      { now, timezone: tz },
+    );
+    await logsRepository.addEntry(
+      db,
+      { action_id: linkedA.id, log_date: today, quantity: 1 },
+      { now, timezone: tz },
+    );
+    await logsRepository.addEntry(
+      db,
+      { action_id: linkedB.id, log_date: today, quantity: 4 },
+      { now, timezone: tz },
+    );
+
+    const state = await loadAppState(db, { now, todayOverride: today });
+
+    // 1. GoalCardVM.linkedActions & paceSummary
+    const goalsVm = buildGoalsListViewModel(state.ctx, {
+      search: '',
+      statusFilter: 'all',
+      periodFilter: 'all',
+      unitFilter: 'all',
+      sortBy: 'manual',
+      favoritesOnly: false,
+      viewMode: 'all',
+    });
+    const mainCard = goalsVm.allFilteredActiveGoals.find(
+      (c) => c.goal.id === mainGoal.id,
+    )!;
+    expect(mainCard.linkedActions).toHaveLength(1);
+    expect(mainCard.linkedActions[0]).toMatchObject({
+      id: linkedA.id,
+      name: 'ورد التفسير',
+      totalAmount: 3,
+      unit: 'جزء',
+      measureType: 'count',
+    });
+    expect(mainCard.linkedActions[0]!.unlinkPreview.currentPct).toBe(10);
+    expect(mainCard.linkedActions[0]!.unlinkPreview.afterUnlinkPct).toBe(0);
+    expect(mainCard.paceSummary.state).toBe('young');
+    expect(mainCard.paceSummary.shouldDisplay).toBe(true);
+
+    // 2. TodayActionVM.thisWeekAmountUser
+    const todayVm = buildTodayViewModel(state.ctx, today, 'ar');
+    const todayLinkedA = todayVm.dueActions.find(
+      (a) => a.action.id === linkedA.id,
+    )!;
+    expect(todayLinkedA.thisWeekAmountUser).toBe(3);
+
+    // 3. Habits groupedHabits & weeklyPointsPreview
+    const habitsVm = buildHabitsListViewModel(state.ctx, {
+      search: '',
+      filter: 'all',
+    });
+    expect(habitsVm.groupedHabits.linkedGroups).toHaveLength(2);
+    const mainGroup = habitsVm.groupedHabits.linkedGroups.find(
+      (g) => g.goalId === mainGoal.id,
+    )!;
+    expect(mainGroup.goalName).toBe('ختم كتاب التفسير');
+    expect(mainGroup.goalPct).toBe(10);
+    expect(mainGroup.items.map((i) => i.action.id)).toEqual([linkedA.id]);
+    expect(mainGroup.items[0]!.weeklyPointsPreview).toBe(14);
+    expect(habitsVm.groupedHabits.standaloneItems).toHaveLength(1);
+    expect(habitsVm.groupedHabits.standaloneItems[0]!.action.name).toBe(
+      'عادة مستقلة',
+    );
+
+    // 4. PeriodDetailVM.servingActions, mainGoalCard & subGoals
+    const periodsVm = buildPeriodsViewModel(state.ctx, period.id);
+    const sel = periodsVm.selectedPeriod!;
+    expect(sel.mainGoalCard?.goal.id).toBe(mainGoal.id);
+    expect(sel.subGoals.map((c) => c.goal.id)).toEqual([subGoal.id]);
+    expect(sel.servingActions).toHaveLength(2);
+    expect(sel.servingActions.map((s) => s.id)).toEqual([linkedA.id, linkedB.id]);
+    expect(sel.servingActions[0]).toMatchObject({
+      goalId: mainGoal.id,
+      goalName: 'ختم كتاب التفسير',
+      unit: 'جزء',
+      weeklyTargetUser: 7,
+      thisWeekAmountUser: 3,
+    });
+    expect(sel.servingActions[1]).toMatchObject({
+      goalId: subGoal.id,
+      goalName: 'حفظ أبيات',
+      unit: 'بيت',
+      weeklyTargetUser: 14,
+      thisWeekAmountUser: 4,
+    });
   });
 });

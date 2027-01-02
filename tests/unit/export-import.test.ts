@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   ALL_PUBLIC_TABLES,
+  APP_VERSION,
   CURRENT_SCHEMA_VERSION,
   LOCAL_USER_ID,
   MAX_IMPORT_BYTES,
@@ -58,7 +59,7 @@ describe('Export / Import JSON with canonical SHA-256, Zod path errors & Reset (
     const exp1 = await exportLocalBackup(db, { now: fixedNow });
     expect(exp1.sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(exp1.backup.schema_version).toBe(CURRENT_SCHEMA_VERSION);
-    expect(exp1.backup.app_version).toBe('1.4.1');
+    expect(exp1.backup.app_version).toBe(APP_VERSION);
     expect(Object.keys(exp1.backup.tables).sort()).toEqual(
       [...ALL_PUBLIC_TABLES].sort(),
     );

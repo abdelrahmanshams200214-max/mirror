@@ -1,6 +1,6 @@
 {
   "name": "mirror",
-  "version": "1.4.1",
+  "version": "1.4.5",
   "private": true,
   "description": "Mirror (مرآة) — Bilingual (AR RTL / EN LTR), offline-first goal and habit commitment tracker",
   "scripts": {

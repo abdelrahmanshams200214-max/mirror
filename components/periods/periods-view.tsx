@@ -23,6 +23,7 @@ import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { Select } from '@/components/ui/select';
+import { registerBackOverlay } from '@/lib/platform/back-handler';
 import { periodEditHref } from '@/lib/platform/routes';
 import { ErrorRetryCard, PageSkeleton } from '@/components/ui/skeleton-blocks';
 import {
@@ -68,6 +69,9 @@ export function PeriodsView() {
 
   useEffect(() => {
     if (!deleteSheetOpen) return;
+    const unregisterBack = registerBackOverlay('period-delete-sheet', 2, () => {
+      setDeleteSheetOpen(false);
+    });
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -75,7 +79,10 @@ export function PeriodsView() {
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      unregisterBack();
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [deleteSheetOpen]);
 
   if (loading) return <PageSkeleton />;
@@ -267,7 +274,7 @@ export function PeriodsView() {
         </form>
       </Card>
 
-      {/* Period switcher timeline bar */}
+      {/* Period linear timeline + hairline container + refined detail view */}
       {vm.activePeriods.length === 0 && vm.archivedPeriods.length === 0 ? (
         <EmptyState
           testId="periods-empty-state"
@@ -285,25 +292,121 @@ export function PeriodsView() {
               <h2 className="min-w-0 break-words text-xs font-semibold text-[var(--mut)]">
                 {tPeriods('activePeriodsTitle')}
               </h2>
-              <div
-                data-testid="periods-active-strip"
-                className="flex flex-wrap gap-2"
-              >
-                {vm.activePeriods.map((item) => {
-                  const isSel = selected?.period.id === item.period.id;
-                  return (
-                    <Button
-                      key={item.period.id}
-                      variant={isSel ? 'outline-accent' : 'secondary'}
-                      size="sm"
-                      onClick={() => setSelectedPeriodId(item.period.id)}
-                      data-testid={`period-pill-${item.period.id}`}
-                      className={cn(isSel && 'font-semibold')}
-                    >
-                      {item.period.name}
-                    </Button>
-                  );
-                })}
+
+              {/* Horizontal linear timeline (exact button count === activePeriods.length per E2E 04:46, 146) */}
+              <div className="relative overflow-x-auto pb-1 [scrollbar-width:none]">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-3 top-2.5 h-px bg-[var(--line-strong)]"
+                />
+                <div
+                  data-testid="periods-active-strip"
+                  className="relative flex min-w-max items-stretch gap-2"
+                >
+                  {vm.activePeriods.map((item) => {
+                    const isSel = selected?.period.id === item.period.id;
+                    const highlight = isSel || item.isCurrent;
+                    return (
+                      <button
+                        key={item.period.id}
+                        type="button"
+                        aria-pressed={isSel}
+                        onClick={() => setSelectedPeriodId(item.period.id)}
+                        data-testid={`period-pill-${item.period.id}`}
+                        className={cn(
+                          'flex min-h-[48px] min-w-[7.5rem] shrink-0 flex-col items-center gap-1.5 rounded-xl border px-3 py-2 text-center transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]',
+                          isSel
+                            ? 'border-[var(--acc-border)] bg-[var(--acc-soft)] text-[var(--txt)]'
+                            : item.isCurrent
+                              ? 'border-[var(--acc)]/30 bg-[var(--card)] text-[var(--txt)] hover:border-[var(--acc-border)]'
+                              : 'border-[var(--line)] bg-[var(--card)] text-[var(--mut)] hover:border-[var(--line-strong)] hover:text-[var(--txt)]',
+                        )}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            'size-2 shrink-0 rounded-full border transition-colors',
+                            highlight
+                              ? 'border-[var(--acc)] bg-[var(--acc)]'
+                              : 'border-[var(--line-strong)] bg-[var(--card2)]',
+                          )}
+                        />
+                        <span
+                          className={cn(
+                            'whitespace-nowrap text-xs leading-tight',
+                            isSel
+                              ? 'font-semibold text-[var(--acc-text)]'
+                              : 'font-medium',
+                          )}
+                        >
+                          {item.period.name}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Unified hairline-divided periods list beneath timeline */}
+              <div className="overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--card)]">
+                <ul className="divide-y divide-[var(--line)]">
+                  {vm.activePeriods.map((item) => {
+                    const isSel = selected?.period.id === item.period.id;
+                    return (
+                      <li
+                        key={item.period.id}
+                        className={cn(
+                          'flex min-w-0 items-center justify-between gap-2 px-3.5 py-2 transition-colors',
+                          isSel && 'bg-[var(--acc-soft)]/45',
+                        )}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setSelectedPeriodId(item.period.id)}
+                          className="min-h-[44px] min-w-0 flex-1 rounded-xl px-1 py-1 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]"
+                        >
+                          <div className="flex min-w-0 flex-wrap items-center gap-2">
+                            <span
+                              className={cn(
+                                'min-w-0 break-words text-sm',
+                                isSel
+                                  ? 'font-semibold text-[var(--acc-text)]'
+                                  : 'font-medium text-[var(--txt)]',
+                              )}
+                            >
+                              {item.period.name}
+                            </span>
+                            {item.isCurrent ? (
+                              <Badge variant="accent" className="text-[11px]">
+                                {tPeriods('currentPeriodBadge')}
+                              </Badge>
+                            ) : null}
+                            {item.isEnded ? (
+                              <Badge variant="outline" className="text-[11px]">
+                                {tGoals('periodEndedBadge')}
+                              </Badge>
+                            ) : null}
+                          </div>
+                          <p className="tabular-nums mt-0.5 text-[11px] text-[var(--dim)]">
+                            {formatLocalDate(item.period.starts_on, locale)}
+                            {' — '}
+                            {formatLocalDate(item.period.ends_on, locale)}
+                          </p>
+                        </button>
+
+                        <Link
+                          href={periodEditHref(locale, item.period.id)}
+                          aria-label={tPeriods('editPeriodAria', {
+                            name: item.period.name,
+                          })}
+                          className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-[var(--dim)] transition-colors hover:bg-[var(--card2)] hover:text-[var(--txt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]"
+                        >
+                          <Pencil size={15} strokeWidth={1.75} aria-hidden="true" />
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
             </section>
           ) : null}
@@ -339,46 +442,52 @@ export function PeriodsView() {
             </section>
           ) : null}
 
-          {/* Selected period detail */}
+          {/* Selected period detail card (centered header -> main goal -> sub-goals -> serving habits -> primary add button) */}
           {selected ? (
             <Card
               data-testid="period-detail-card"
               className="space-y-5 p-5 sm:p-6"
             >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex min-w-0 flex-wrap items-center gap-2">
-                    <h2
-                      data-testid="period-detail-name"
-                      className="min-w-0 break-words text-lg font-bold leading-snug text-[var(--txt)]"
-                    >
-                      {selected.period.name}
-                    </h2>
-                    {selected.isEnded ? (
-                      <Badge variant="default">
-                        {tGoals('periodEndedBadge')}
-                      </Badge>
-                    ) : null}
-                  </div>
-                  <p className="min-w-0 break-words tabular-nums text-xs text-[var(--dim)]">
-                    {formatLocalDate(selected.period.starts_on, locale)}
-                    {' — '}
-                    {formatLocalDate(selected.period.ends_on, locale)}
-                  </p>
-                  {selected.period.note ? (
-                    <p className="min-w-0 break-words pt-1 text-xs leading-relaxed text-[var(--mut)]">
-                      {selected.period.note}
-                    </p>
+              <div className="space-y-3 text-center">
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <h2
+                    data-testid="period-detail-name"
+                    className="min-w-0 break-words text-lg font-bold leading-snug text-[var(--txt)]"
+                  >
+                    {selected.period.name}
+                  </h2>
+                  {selected.isCurrent ? (
+                    <Badge variant="accent">
+                      {tPeriods('currentPeriodBadge')}
+                    </Badge>
+                  ) : null}
+                  {selected.isEnded ? (
+                    <Badge variant="default">
+                      {tGoals('periodEndedBadge')}
+                    </Badge>
                   ) : null}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <p className="min-w-0 break-words tabular-nums text-xs text-[var(--dim)]">
+                  {formatLocalDate(selected.period.starts_on, locale)}
+                  {' — '}
+                  {formatLocalDate(selected.period.ends_on, locale)}
+                </p>
+
+                {selected.period.note ? (
+                  <p className="mx-auto max-w-md min-w-0 break-words text-xs leading-relaxed text-[var(--mut)]">
+                    {selected.period.note}
+                  </p>
+                ) : null}
+
+                <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                   <Link
                     href={periodEditHref(locale, selected.period.id)}
                     data-testid="period-edit-btn"
                     className={buttonVariants({
                       variant: 'secondary',
                       size: 'sm',
+                      className: 'min-h-[44px]',
                     })}
                   >
                     <Pencil
@@ -396,7 +505,7 @@ export function PeriodsView() {
                       size="sm"
                       onClick={() => void handleUnarchive()}
                       data-testid="period-unarchive-btn"
-                      className="border border-[var(--acc-border)] bg-[var(--acc-soft)]"
+                      className="min-h-[44px] border border-[var(--acc-border)] bg-[var(--acc-soft)]"
                     >
                       <Archive
                         size={14}
@@ -418,6 +527,7 @@ export function PeriodsView() {
                       setDeleteSheetOpen(true);
                     }}
                     data-testid="period-delete-btn"
+                    className="min-h-[44px]"
                   >
                     <Trash2
                       size={14}
@@ -462,14 +572,14 @@ export function PeriodsView() {
                 </p>
               ) : null}
 
-              {/* Main goal (display only — zero calculation effect per §3.1) */}
-              <div className="space-y-2.5 rounded-xl bg-[var(--card2)]/75 p-4">
+              {/* 1. Main goal section (display only — zero calculation effect per §3.1) */}
+              <div className="space-y-3 rounded-xl border border-[var(--line)] bg-[var(--card3)] p-4">
                 <div className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
                   <label
                     htmlFor="period-main-goal-select"
-                    className="min-w-0 break-words font-medium"
+                    className="min-w-0 break-words font-semibold text-[var(--txt)]"
                   >
-                    {tPeriods('mainGoalLabel')}
+                    {tPeriods('mainGoalSectionTitle')}
                   </label>
                   <Select
                     id="period-main-goal-select"
@@ -504,20 +614,35 @@ export function PeriodsView() {
                     </span>
                   </Badge>
                 ) : null}
+                {selected.mainGoalCard ? (
+                  <GoalCard
+                    card={selected.mainGoalCard}
+                    locale={locale}
+                    flat
+                    onToggleFavorite={async (goalId) => {
+                      await goalsRepository.toggleFavorite(db, goalId, {
+                        timezone,
+                      });
+                      await refresh();
+                    }}
+                  />
+                ) : null}
               </div>
 
-              {/* Goals belonging to selected period */}
+              {/* 2. Goals under main goal (with count) */}
               <div className="space-y-3 border-t border-[var(--line)] pt-4">
                 <h3 className="min-w-0 break-words text-sm font-semibold text-[var(--txt)]">
-                  {tPeriods('goalsInPeriodTitle')}
+                  {tPeriods('subGoalsSectionTitle', {
+                    count: formatLatinNumber(selected.subGoals.length, 0),
+                  })}
                 </h3>
-                {selected.goals.length === 0 ? (
+                {selected.subGoals.length === 0 ? (
                   <p className="min-w-0 break-words text-sm text-[var(--mut)]">
                     {tPeriods('noGoalsInPeriod')}
                   </p>
                 ) : (
                   <div className="space-y-3">
-                    {selected.goals.map((card) => (
+                    {selected.subGoals.map((card) => (
                       <GoalCard
                         key={card.goal.id}
                         card={card}
@@ -533,15 +658,78 @@ export function PeriodsView() {
                   </div>
                 )}
               </div>
+
+              {/* 3. Habits serving this period (from ViewModel servingActions) */}
+              <div
+                data-testid="period-serving-actions"
+                className="space-y-3 border-t border-[var(--line)] pt-4"
+              >
+                <h3 className="min-w-0 break-words text-sm font-semibold text-[var(--txt)]">
+                  {tPeriods('servingActionsTitle', {
+                    count: formatLatinNumber(selected.servingActions.length, 0),
+                  })}
+                </h3>
+                {selected.servingActions.length === 0 ? (
+                  <p className="min-w-0 break-words text-xs text-[var(--dim)]">
+                    {tPeriods('noServingActions')}
+                  </p>
+                ) : (
+                  <ul className="divide-y divide-[var(--line)] rounded-xl border border-[var(--line)] bg-[var(--card3)]">
+                    {selected.servingActions.map((act) => (
+                      <li
+                        key={act.id}
+                        className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-3.5 py-2.5"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="min-w-0 break-words text-sm font-medium text-[var(--txt)]">
+                            {act.name}
+                          </p>
+                          <p className="min-w-0 break-words text-[11px] text-[var(--dim)]">
+                            {act.goalName}
+                          </p>
+                        </div>
+                        <span className="tabular-nums shrink-0 text-xs font-medium text-[var(--mut)]">
+                          <bdi>
+                            <span className="num-iso">
+                              {formatLatinNumber(act.thisWeekAmountUser, 2)}
+                            </span>
+                            {' / '}
+                            <span className="num-iso">
+                              {formatLatinNumber(act.weeklyTargetUser, 2)}
+                            </span>
+                            {' '}
+                            <bdi>{act.unit}</bdi>
+                          </bdi>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              {/* 4. Single wide primary CTA linking to new goal pre-bound to this period */}
+              <div className="border-t border-[var(--line)] pt-4">
+                <Link
+                  href={`/${locale}/goals/new?periodId=${encodeURIComponent(selected.period.id)}`}
+                  data-testid="period-add-goal-btn"
+                  className={buttonVariants({
+                    variant: 'primary',
+                    size: 'lg',
+                    className: 'w-full',
+                  })}
+                >
+                  <span>{tPeriods('addGoalToPeriodBtn')}</span>
+                </Link>
+              </div>
             </Card>
           ) : null}
         </>
       )}
 
-      {/* 3-Option Period Deletion Sheet (§5.8) */}
+      {/* 3-Option Period Deletion Sheet (§5.8 — registered in Android Back stack) */}
       {deleteSheetOpen && selected ? (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 p-4 backdrop-blur-sm sm:items-center"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 p-4 pb-[max(var(--safe-bottom),16px)] backdrop-blur-sm sm:items-center"
           role="dialog"
           aria-modal="true"
           aria-labelledby="period-delete-sheet-title"

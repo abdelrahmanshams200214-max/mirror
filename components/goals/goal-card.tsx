@@ -1,25 +1,48 @@
 'use client';
 
 import Link from 'next/link';
-import { CheckCircle2, ChevronDown, Star } from 'lucide-react';
+import {
+  Archive,
+  BookmarkPlus,
+  CheckCircle2,
+  ChevronDown,
+  ExternalLink,
+  Pencil,
+  Star,
+  Unlink,
+} from 'lucide-react';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { ProgressBar } from '@/components/ui/progress-bar';
-import type { GoalCardVM } from '@/lib/data/view-models';
+import { SegmentedPills } from '@/components/ui/segmented-pills';
+import type { GoalCardLinkedActionVM, GoalCardVM } from '@/lib/data/view-models';
 import {
   formatLatinNumber,
+  formatLocalDate,
   formatPercent,
 } from '@/lib/i18n/format';
 import type { AppLocale } from '@/lib/i18n/routing';
-import { goalDetailHref } from '@/lib/platform/routes';
+import { goalDetailHref, goalEditHref } from '@/lib/platform/routes';
+import type { GoalRow, GoalStatus } from '@/lib/supabase/types';
 import { cn } from '@/lib/utils';
+
+const GOAL_STATUSES: readonly GoalStatus[] = [
+  'active',
+  'paused',
+  'abandoned',
+  'archived',
+] as const;
 
 export interface GoalCardProps {
   card: GoalCardVM;
   locale: AppLocale;
   onToggleFavorite?: (goalId: string) => Promise<void>;
+  onStatusChange?: (goalId: string, nextStatus: GoalStatus) => Promise<void>;
+  onPauseRequest?: (goal: GoalRow) => void;
+  onUnlinkAction?: (goal: GoalRow, linked: GoalCardLinkedActionVM) => void;
+  onSaveTemplate?: (goal: GoalRow) => Promise<'saved' | 'duplicate'>;
   showProgress?: boolean;
   flat?: boolean;
   extraAction?: {
@@ -34,6 +57,10 @@ export function GoalCard({
   card,
   locale,
   onToggleFavorite,
+  onStatusChange,
+  onPauseRequest,
+  onUnlinkAction,
+  onSaveTemplate,
   showProgress = true,
   flat = false,
   extraAction,
@@ -44,9 +71,15 @@ export function GoalCard({
   const tMeasure = useTranslations('measure');
   const tCommon = useTranslations('common');
   const [childrenOpen, setChildrenOpen] = useState(false);
+  const [inlineOpen, setInlineOpen] = useState(false);
+  const [busyStatus, setBusyStatus] = useState(false);
+  const [templateNotice, setTemplateNotice] = useState<
+    'saved' | 'duplicate' | null
+  >(null);
 
   const unit = card.goal.unit;
   const celebrateCompleted = card.isCompleted && showProgress;
+  const pace = card.paceSummary;
 
   function renderDurationText(weeks: number, days: number, absDays: number) {
     if (weeks >= 2 && days > 0) {
@@ -58,6 +91,19 @@ export function GoalCard({
     return tCommon('daysCount', { count: absDays });
   }
 
+  function statusLabel(status: GoalStatus): string {
+    switch (status) {
+      case 'active':
+        return tGoals('statusPillActive');
+      case 'paused':
+        return tGoals('statusPillPaused');
+      case 'abandoned':
+        return tGoals('statusPillAbandoned');
+      case 'archived':
+        return tGoals('statusPillArchived');
+    }
+  }
+
   const statusPillLabel =
     card.goal.status === 'paused'
       ? tGoals('statusPillPaused')
@@ -66,6 +112,35 @@ export function GoalCard({
         : card.goal.status === 'archived'
           ? tGoals('statusPillArchived')
           : null;
+
+  async function handleSelectStatus(nextStatus: GoalStatus) {
+    if (nextStatus === card.goal.status) return;
+    if (nextStatus === 'paused' && onPauseRequest) {
+      onPauseRequest(card.goal);
+      return;
+    }
+    if (!onStatusChange) return;
+    setBusyStatus(true);
+    try {
+      await onStatusChange(card.goal.id, nextStatus);
+    } finally {
+      setBusyStatus(false);
+    }
+  }
+
+  async function handleSaveTemplateClick() {
+    if (!onSaveTemplate) return;
+    setBusyStatus(true);
+    setTemplateNotice(null);
+    try {
+      const outcome = await onSaveTemplate(card.goal);
+      setTemplateNotice(outcome);
+    } finally {
+      setBusyStatus(false);
+    }
+  }
+
+  const canChangeStatus = Boolean(onStatusChange || onPauseRequest);
 
   return (
     <article
@@ -119,7 +194,7 @@ export function GoalCard({
           ) : null}
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1">
           {onToggleFavorite ? (
             <Button
               variant={card.goal.is_favorite ? 'subtle-amber' : 'ghost'}
@@ -147,6 +222,28 @@ export function GoalCard({
               />
             </Button>
           ) : null}
+
+          <button
+            type="button"
+            onClick={() => setInlineOpen((v) => !v)}
+            aria-expanded={inlineOpen}
+            aria-label={tGoals('expandCardAria', { name: card.goal.name })}
+            data-testid={`goal-card-expand-${card.goal.id}`}
+            className={cn(
+              'inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-transparent text-[var(--dim)] transition-colors duration-150 hover:bg-[var(--card2)] hover:text-[var(--txt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]',
+              inlineOpen && 'bg-[var(--card2)] text-[var(--acc-text)]',
+            )}
+          >
+            <ChevronDown
+              size={16}
+              strokeWidth={1.75}
+              aria-hidden="true"
+              className={cn(
+                'transition-transform duration-200',
+                inlineOpen ? 'rotate-180' : '',
+              )}
+            />
+          </button>
 
           {extraAction ? (
             <Button
@@ -253,6 +350,279 @@ export function GoalCard({
         </div>
       ) : null}
 
+      {/* Inline recessed preview & calm quick actions panel (ADR-22 — zero red delete button) */}
+      {inlineOpen ? (
+        <div
+          data-testid={`goal-card-inline-panel-${card.goal.id}`}
+          className="mt-3.5 space-y-4 rounded-2xl border border-[var(--line)] bg-[var(--card3)] p-3.5 sm:p-4"
+        >
+          {/* 3-metric inline snapshot */}
+          <div
+            className={cn(
+              'grid gap-2',
+              card.timeRemaining.hasDeadline ? 'grid-cols-3' : 'grid-cols-2',
+            )}
+          >
+            <div className="min-w-0 rounded-xl border border-[var(--line)] bg-[var(--card)]/75 px-3 py-2">
+              <p className="text-[11px] text-[var(--dim)]">
+                {tDetail('metricDone')}
+              </p>
+              <p className="tabular-nums mt-0.5 min-w-0 break-words text-xs font-semibold text-[var(--txt)]">
+                <bdi>
+                  <span className="num-iso">
+                    {formatLatinNumber(card.achievedUser, 2)}
+                  </span>
+                  {' / '}
+                  <span className="num-iso">
+                    {formatLatinNumber(card.totalUser, 2)}
+                  </span>
+                  {' '}
+                  <bdi>{unit}</bdi>
+                </bdi>
+              </p>
+            </div>
+            <div className="min-w-0 rounded-xl border border-[var(--line)] bg-[var(--card)]/75 px-3 py-2">
+              <p className="text-[11px] text-[var(--dim)]">
+                {tDetail('remainingLabel')}
+              </p>
+              <p className="tabular-nums mt-0.5 min-w-0 break-words text-xs font-semibold text-[var(--txt)]">
+                {card.exceededByUser > 0
+                  ? tGoals.rich('exceededText', {
+                      amount: formatLatinNumber(card.exceededByUser, 2),
+                      unit,
+                      bdi: (chunks) => <bdi>{chunks}</bdi>,
+                    })
+                  : tGoals.rich('remainingText', {
+                      amount: formatLatinNumber(card.remainingUser, 2),
+                      unit,
+                      bdi: (chunks) => <bdi>{chunks}</bdi>,
+                    })}
+              </p>
+            </div>
+            {card.timeRemaining.hasDeadline ? (
+              <div className="min-w-0 rounded-xl border border-[var(--line)] bg-[var(--card)]/75 px-3 py-2">
+                <p className="text-[11px] text-[var(--dim)]">
+                  {tDetail('timeRemainingLabel')}
+                </p>
+                <p className="tabular-nums mt-0.5 min-w-0 break-words text-xs font-semibold text-[var(--txt)]">
+                  {card.timeRemaining.isPast
+                    ? tGoals('deadlinePassedDays', {
+                        text: renderDurationText(
+                          card.timeRemaining.weeks,
+                          card.timeRemaining.days,
+                          card.timeRemaining.absDays,
+                        ),
+                      })
+                    : tGoals('deadlineRemainingDays', {
+                        text: renderDurationText(
+                          card.timeRemaining.weeks,
+                          card.timeRemaining.days,
+                          card.timeRemaining.absDays,
+                        ),
+                      })}
+                </p>
+              </div>
+            ) : null}
+          </div>
+
+          {/* Arrival pace line from pure ViewModel */}
+          {pace.shouldDisplay ? (
+            <p className="tabular-nums min-w-0 break-words text-xs leading-relaxed text-[var(--mut)]">
+              {pace.state === 'nodata'
+                ? tDetail('rateNoData')
+                : pace.state === 'young'
+                  ? tDetail('rateYoung', {
+                      days: tCommon('daysCount', { count: pace.elapsedDays }),
+                    })
+                  : pace.state === 'ok' &&
+                      pace.rateUserUnitsPerDay !== null &&
+                      pace.etaDate
+                    ? tDetail.rich('rateOk', {
+                        rate: formatLatinNumber(pace.rateUserUnitsPerDay, 2),
+                        unit,
+                        duration: renderDurationText(
+                          pace.durationParts.weeks,
+                          pace.durationParts.days,
+                          pace.durationParts.totalDays,
+                        ),
+                        eta: formatLocalDate(pace.etaDate, locale),
+                        bdi: (chunks) => <bdi>{chunks}</bdi>,
+                      })
+                    : null}
+            </p>
+          ) : null}
+
+          {/* 4 status pills */}
+          {canChangeStatus ? (
+            <div className="space-y-1.5">
+              <p className="text-xs font-medium text-[var(--mut)]">
+                {tGoals('statusRowLabel')}
+              </p>
+              <SegmentedPills<GoalStatus>
+                value={card.goal.status}
+                disabled={busyStatus}
+                onValueChange={(next) => void handleSelectStatus(next)}
+                testId={`goal-card-status-${card.goal.id}`}
+                ariaLabel={tGoals('statusRowLabel')}
+                columns={4}
+                pillClassName="text-xs px-2.5"
+                options={GOAL_STATUSES.map((st) => ({
+                  value: st,
+                  label: statusLabel(st),
+                }))}
+              />
+            </div>
+          ) : null}
+
+          {/* Quiet save as template button */}
+          {onSaveTemplate ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="quiet-accent"
+                size="sm"
+                disabled={busyStatus}
+                onClick={() => void handleSaveTemplateClick()}
+                data-testid={`goal-card-save-template-${card.goal.id}`}
+                className="min-h-[44px] border border-[var(--line)] bg-[var(--card)]"
+              >
+                <BookmarkPlus
+                  size={14}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                  className="shrink-0"
+                />
+                <span>{tDetail('saveAsTemplateBtn')}</span>
+              </Button>
+              {templateNotice ? (
+                <span className="min-w-0 break-words text-xs text-[var(--acc-text)]">
+                  {templateNotice === 'duplicate'
+                    ? tDetail('templateAlreadyExistsNotice', {
+                        name: card.goal.name,
+                      })
+                    : tDetail('templateSavedNotice', { name: card.goal.name })}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
+
+          {/* Linked actions preview with quiet emerald unlink */}
+          <div className="space-y-2 border-t border-[var(--line)] pt-3">
+            <p className="text-xs font-medium text-[var(--mut)]">
+              {tGoals('linkedActionsCompact', {
+                count: formatLatinNumber(card.linkedActions.length, 0),
+              })}
+            </p>
+            {card.linkedActions.length === 0 ? (
+              <p className="text-xs text-[var(--dim)]">
+                {tGoals('noLinkedActionsCompact')}
+              </p>
+            ) : (
+              <ul className="divide-y divide-[var(--line)] rounded-xl border border-[var(--line)] bg-[var(--card)]/70">
+                {card.linkedActions.map((la) => (
+                  <li
+                    key={la.id}
+                    className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-3 py-2"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="min-w-0 break-words text-xs font-semibold text-[var(--txt)]">
+                        {la.name}
+                      </p>
+                      <p className="tabular-nums text-[11px] text-[var(--dim)]">
+                        <bdi>
+                          <span className="num-iso">
+                            {formatLatinNumber(la.totalAmount, 2)}
+                          </span>
+                          {' '}
+                          <bdi>{la.unit}</bdi>
+                        </bdi>
+                      </p>
+                    </div>
+                    {onUnlinkAction ? (
+                      <Button
+                        variant="quiet-accent"
+                        size="sm"
+                        disabled={busyStatus}
+                        onClick={() => onUnlinkAction(card.goal, la)}
+                        data-testid={`goal-card-unlink-${la.id}`}
+                        className="min-h-[44px] px-2.5 text-xs"
+                      >
+                        <Unlink
+                          size={13}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                          className="shrink-0"
+                        />
+                        <span>{tDetail('unlinkBtn')}</span>
+                      </Button>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {/* Bottom actions bar: Edit, Full Details, Quiet Archive (zero delete button) */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--line)] pt-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href={goalEditHref(locale, card.goal.id)}
+                data-testid={`goal-card-edit-${card.goal.id}`}
+                className={buttonVariants({
+                  variant: 'secondary',
+                  size: 'sm',
+                  className: 'min-h-[44px] bg-[var(--card)] text-xs',
+                })}
+              >
+                <Pencil
+                  size={13}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                  className="shrink-0"
+                />
+                <span>{tGoals('editShortBtn')}</span>
+              </Link>
+
+              <Link
+                href={goalDetailHref(locale, card.goal.id)}
+                data-testid={`goal-card-full-details-${card.goal.id}`}
+                className={buttonVariants({
+                  variant: 'outline-accent',
+                  size: 'sm',
+                  className: 'min-h-[44px] text-xs',
+                })}
+              >
+                <ExternalLink
+                  size={13}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                  className="shrink-0"
+                />
+                <span>{tGoals('fullDetailsBtn')}</span>
+              </Link>
+            </div>
+
+            {onStatusChange && card.goal.status !== 'archived' ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={busyStatus}
+                onClick={() => void handleSelectStatus('archived')}
+                data-testid={`goal-card-archive-${card.goal.id}`}
+                className="min-h-[44px] px-2.5 text-xs text-[var(--mut)] hover:text-[var(--txt)]"
+              >
+                <Archive
+                  size={13}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                  className="shrink-0"
+                />
+                <span>{tDetail('archiveBtn')}</span>
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
       {/* Collapsible nested child goals (§5.2 #5) */}
       {card.childrenCards.length > 0 ? (
         <div className="relative mt-3 border-t border-[var(--line)] pt-2">
@@ -287,6 +657,10 @@ export function GoalCard({
                   locale={locale}
                   flat
                   onToggleFavorite={onToggleFavorite}
+                  onStatusChange={onStatusChange}
+                  onPauseRequest={onPauseRequest}
+                  onUnlinkAction={onUnlinkAction}
+                  onSaveTemplate={onSaveTemplate}
                 />
               ))}
             </div>

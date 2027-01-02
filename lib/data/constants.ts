@@ -12,7 +12,7 @@ export const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
 export const MAX_IMPORT_ROWS = 50_000 as const;
 export const CURRENT_SCHEMA_VERSION = 1 as const;
 export const APP_VERSION = '1.4.5' as const;
-export const MIN_NATIVE_VERSION = '1.4.0' as const;
+export const MIN_NATIVE_VERSION = '1.4.5' as const;
 
 export const ALL_PUBLIC_TABLES: readonly PublicTableName[] = [
   'profiles',

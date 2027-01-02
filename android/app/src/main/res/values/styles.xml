@@ -15,7 +15,6 @@
     <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
-        <item name="android:background">@color/mirror_splash_bg</item>
         <item name="android:windowBackground">@color/mirror_splash_bg</item>
         <item name="android:statusBarColor">@color/mirror_splash_bg</item>
         <item name="android:navigationBarColor">@color/mirror_splash_bg</item>
@@ -26,7 +25,6 @@
         <item name="windowSplashScreenBackground">@color/mirror_splash_bg</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_mirror_foreground</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
-        <item name="android:background">@color/mirror_splash_bg</item>
         <item name="android:windowBackground">@drawable/splash</item>
         <item name="android:statusBarColor">@color/mirror_splash_bg</item>
         <item name="android:navigationBarColor">@color/mirror_splash_bg</item>

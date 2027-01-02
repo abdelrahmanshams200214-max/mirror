@@ -24,6 +24,17 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SystemNavBarPlugin.class);
         super.onCreate(savedInstanceState);
 
+        if (bridge != null) {
+            bridge.setWebViewClient(new MirrorStaticWebViewClient(bridge));
+            WebView webView = bridge.getWebView();
+            if (webView != null) {
+                // Posting ensures the initial /ar/ load runs through MirrorStaticWebViewClient
+                // after Bridge.load() setup without racing Capgo OTA serverBasePath or
+                // interfering with mirror://auth/callback deep links via bridge.getIntentUri().
+                webView.post(() -> webView.loadUrl(bridge.getAppUrl() + "/ar/"));
+            }
+        }
+
         Window window = getWindow();
         WindowCompat.setDecorFitsSystemWindows(window, false);
         int bgColor = ContextCompat.getColor(this, R.color.mirror_splash_bg);

@@ -1,5 +1,40 @@
 apply plugin: 'com.android.application'
 
+def resolvedVersionName = System.getenv("ANDROID_VERSION_NAME")?.trim()
+if (!resolvedVersionName) {
+    resolvedVersionName = "1.4.0"
+}
+def cleanSemver = resolvedVersionName.startsWith("v") ? resolvedVersionName.substring(1) : resolvedVersionName
+def semverParts = cleanSemver.split("\\.")
+def computedVersionCode = 10400
+if (semverParts.length >= 3) {
+    def majorPart = semverParts[0].replaceAll(/[^0-9].*$/, "")
+    def minorPart = semverParts[1].replaceAll(/[^0-9].*$/, "")
+    def patchPart = semverParts[2].replaceAll(/[^0-9].*$/, "")
+    if (majorPart.isInteger() && minorPart.isInteger() && patchPart.isInteger()) {
+        computedVersionCode = majorPart.toInteger() * 10000 + minorPart.toInteger() * 100 + patchPart.toInteger()
+    }
+}
+def envVersionCode = System.getenv("ANDROID_VERSION_CODE")?.trim()
+def resolvedVersionCode = (envVersionCode && envVersionCode.isInteger() && envVersionCode.toInteger() > 0)
+    ? envVersionCode.toInteger()
+    : Math.max(1, computedVersionCode)
+
+def keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")?.trim()
+def keystorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+def keyAliasName = System.getenv("ANDROID_KEY_ALIAS")?.trim()
+def keyPasswordValue = System.getenv("ANDROID_KEY_PASSWORD")
+def hasReleaseSigning = (
+    keystorePath &&
+    !keystorePath.isEmpty() &&
+    keystorePassword != null &&
+    !keystorePassword.trim().isEmpty() &&
+    keyAliasName &&
+    !keyAliasName.isEmpty() &&
+    keyPasswordValue != null &&
+    !keyPasswordValue.trim().isEmpty()
+)
+
 android {
     namespace "com.mirror.app"
     compileSdk rootProject.ext.compileSdkVersion
@@ -7,8 +42,8 @@ android {
         applicationId "com.mirror.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode resolvedVersionCode
+        versionName resolvedVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,10 +51,24 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile file(keystorePath)
+                storePassword keystorePassword
+                keyAlias keyAliasName
+                keyPassword keyPasswordValue
+            }
+        }
+    }
     buildTypes {
         release {
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 }

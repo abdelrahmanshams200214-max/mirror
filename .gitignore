@@ -5,6 +5,7 @@ node_modules/
 .next/
 out/
 dist/
+dist-ota/
 build/
 .capacitor-build-stash/
 next-env.d.ts

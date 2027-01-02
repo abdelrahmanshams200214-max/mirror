@@ -1,6 +1,6 @@
 # وثيقة الربط الموحّدة — HANDOFF_SPEC.md
 
-> آخر تحديث: 2027-01-02 | الإصدار المنشور حاليًا: **Milestone v1.4 (`v1.4.0` — Web PWA + Signed Android APK + Self-Hosted OTA · `ADR-21`, `com.mirror.app`)** | حالة الإصدار: **WEB + ANDROID PRODUCTION LIVE & VERIFIED ✅ (`https://mirror-rho-bice.vercel.app` · `CI #53278372436` ✅ · `Android Release #53284844249` ✅ · `GitHub Release v1.4.0` الموقّع + `OTA SHA-256` متطابق 100% ✅ · `mirror-auditor GO ✅ 9.7/10`)**
+> آخر تحديث: 2027-01-02 | الإصدار النشط للنشر: **Milestone v1.4.1 (`v1.4.1` — APK/OTA Hygiene, `-53.6%` Font Subsetting, Mirror Android Branding & Audit Hardening · `ADR-21`, `com.mirror.app`)** | حالة الإصدار: **LOCAL GO GATE PASSED — Publishing `v1.4.1` (`mirror-auditor GO ✅ 9.9/10` · `ui-visual-qa PASS ✅` · `189/189` Vitest · `62/62` Playwright · `security:check 0/281`)**
 
 ## 0. خريطة التنسيق وتركيبة الموديلات المعتمدة (Model-Pinned Subagents)
 
@@ -52,6 +52,9 @@
    - `Chunk 2` (`288fc14`): حزم `Capacitor 7` + مشروع `android/` بأذونات `INTERNET` و`ACCESS_NETWORK_STATE` فقط + Android 15 Edge-to-Edge + `system-bars.ts` + مكدّس زر الرجوع الخماسي (`back-handler.ts`) + هندسة `IME` (`keyboard.ts`) + `file-io.ts` (`Directory.Cache` + `Share`) + `appStateChange` + `haptics.ts` الاختياري.
    - `Chunk 3` (`12d4087`): محرّك `Self-Hosted OTA` (`lib/native/ota-updater.ts` + `@capgo/capacitor-updater@7.54.22` بوضع `autoUpdate: false` و`statsUrl: ''` + `notifyAppReady` + `CapacitorHttp` بمهلة `8s` + `minNativeVersion` + `SHA-256` + `Active-Task Guard`).
    - `Chunk 4` (`3874af6`) + التثبيت النهائي بعد التدقيق (`b1df1b3`): توقيع `Release APK` من env + `R8/ProGuard` + مولّد ZIP بمسارات POSIX + `.github/workflows/android-release.yml` (مع حماية `IS_PRERELEASE`/`make_latest`) + `SystemNavBarPlugin.java` لأيقونات شريط التنقل الفاتح + `resizeOnFullScreen: false` + `resetWhenUpdate: true` + `android:allowBackup="false"` + Allowlist صارمة في `scripts/security-check.mjs` + إخفاء الاهتزاز عن الويب + تحديث `docs/DEPLOY.md`.
+5. **المكتمل والمُتحقّق منه محليًا (`v1.4.1` — `c779a6e..895a67e`, `GO ✅ 9.9/10`):**
+   - `Chunk 1` (`c779a6e`): إقصاء `DebugProbesKt.bin`/`META-INF/AL2.0`/`LGPL2.1` في `android/app/build.gradle`، إخفاء `app/manifest.ts` وحذف `sw.js`/`manifest.webmanifest` ومنع `rel="manifest"` داخل `out/` مع حارس Poka-Yoke في `generate-ota-manifest.mjs`، تقليص الخطوط `-53.58%` (`28 ← 9` ملفات `.woff2` بإجمالي `278.22 KB`) وحذف `@fontsource-variable/noto-sans-arabic` غير المستخدمة، وإغلاق `P0-1` بتثبيت `MIN_NATIVE_VERSION = '1.4.0'` و`APP_VERSION = '1.4.1'` (`VERSION_CODE = 10401`) ومنع `minNativeVersion > version`.
+   - `Chunk 2` (`895a67e`): حفظ معاملات الاستعلام عند تبديل اللغة (`buildLocaleSwitchHref`)، معالجة `429` (`rate_limited`) + عدّاد `60s` في تغيير البريد (`updateEmail` / `SettingsSheet`)، استبدال شعار Capacitor الأزرق و11 ملف `splash.png` بهوية «مرآة» (`ic_mirror_foreground.xml`, `splash.xml`, 15 أيقونة `mipmap-*`)، إلغاء ازدواج مزامنة `visibilitychange` على أندرويد + تجميد الأسابيع المغلقة عند منتصف الليل بعد السحب السحابي، ترقية `actions/setup-java@v5`، و`motion-safe:animate-spin`.
 
 ---
 
@@ -90,6 +93,7 @@
 - [x] إنجاز **`v1.4 Chunk 4`** (`3874af6`) وتثبيت التدقيق (`b1df1b3`): توقيع `Release APK` عبر env + `R8/ProGuard` + `android-release.yml` + `SystemNavBarPlugin.java` + `resizeOnFullScreen: false` + `resetWhenUpdate: true` + `allowBackup="false"` + Allowlist صارمة في `security:check` + `docs/DEPLOY.md` + البوابة السداسية الكاملة (`185/185` Vitest · `62/62` Playwright · `0/280` `security:check` · `build:capacitor` · `cap sync android` · `generate-ota-manifest --dry-run`).
 - [x] جولة `ui-visual-qa` على الويب (`53bd42f6`, `Gemini Helium High` = **`PASS ✅`** مع `0 P0 / 0 P1`) ← إيقاف الخادم ← جولة `mirror-auditor` النهائية (`d91e217e`, `Gemini Neon High` = **`GO ✅ 9.7/10`** مع `0 P0 / 0 P1 / 0 P2`).
 - [x] بإذن المستخدم: `git push origin main` (`CI #53278372436` ✅ + `Vercel READY` ✅) + اختبار `dry_run=true` (`#53278402628` ✅) + إعداد الأسرار الـ6 ودفع الوسم **`v1.4.0`** (`Android Release #53284844249` ✅ — نشر `mirror-v1.4.0-release.apk` الموقّع `5.09 MB` + `mirror-ota-v1.4.0.zip` `3.38 MB` + `ota-manifest.json` بتطابق `SHA-256` حي 100%).
+- [x] إصدار التحسين والتثبيت **`v1.4.1`** (`c779a6e`, `895a67e`): إغلاق جميع ملاحظات تقييم APK الحقيقية وجميع بنود التدقيق الشامل (`P0-1`, `P1-1..P1-5`, `P2-1..P2-3`, `P3-1`) + `ui-visual-qa PASS ✅` (`9/9` خطوط `200`, `0` أخطاء Console/CSP) + `mirror-auditor GO ✅ 9.9/10` (`189/189` Vitest · `62/62` Playwright · `security:check 0/281`).
 
 ---
 
@@ -124,3 +128,9 @@
     - `CI #53278372436` (`7c5e0d6`): `PostgreSQL 16` (`42s`) + `App & Build` (`55s`) ✅ · `Vercel Production` (`dpl_HcMEU9hqbefNgssMhnyB7mrDjBpW`): `READY` ✅.
     - `Android Release dry-run #53278402628`: `success` (`2m49s`) ✅ · **`Android Release v1.4.0 #53284844249`**: **`success` (`20/20` خطوة)** ✅.
     - **GitHub Release `v1.4.0`** (`https://github.com/abdelrahmanshams200214-max/mirror/releases/tag/v1.4.0`): `mirror-v1.4.0-release.apk` (`5.09 MB` موقّع + R8) + `mirror-ota-v1.4.0.zip` (`3.38 MB`) + `ota-manifest.json` (`SHA-256` متطابق حيًا `100%`).
+- **Release `v1.4.1` — APK/OTA Hygiene, `-53.6%` Font Subsetting, Mirror Branding & Audit Hardening (`2027-01-02`, `GO ✅ 9.9/10`):**
+  - **Comprehensive Pre-`v1.4.1` Audit (`mirror-auditor` `737ff42c`, `Gemini Neon High`):** `CONDITIONAL GO ⚠️ (8.8/10)` — تحقّق عملي من ملاحظات تقييم APK وكشف `P0-1` (`MIN_NATIVE_VERSION`), `P1-1..P1-5`, `P2-1..P2-3`, `P3-1`.
+  - `c779a6e` (`Chunk 1`): Gradle `DebugProbesKt.bin`/`AL2.0`/`LGPL2.1` excludes، حذف `sw.js`/`manifest.webmanifest`/`rel="manifest"` من `out/` وOTA، تقليص الخطوط `-53.58%` (`28 ← 9` ملفات `.woff2`, `278.22 KB`) وحذف `noto-sans-arabic`، و`MIN_NATIVE_VERSION = '1.4.0'` + `APP_VERSION = '1.4.1'` (`188/188` Vitest).
+  - `895a67e` (`Chunk 2`): `buildLocaleSwitchHref` لحفظ معاملات الاستعلام، `updateEmail` `429` (`rate_limited`) + `60s` cooldown، هوية «مرآة» الكاملة في أيقونات و`splash.xml` أندرويد (حذف 11 `splash.png` وشعار Capacitor الأزرق)، إلغاء ازدواج مزامنة `visibilitychange` على أندرويد + تجميد منتصف الليل بعد السحب، `setup-java@v5`، و`motion-safe:animate-spin` (`189/189` Vitest · `62/62` Playwright · `security:check 0/281`).
+  - **Live Font & Web `ui-visual-qa` (`6260feb5`, `Gemini Helium High`):** **`PASS ✅`** (`9/9` خطوط `.woff2` بـ `200`, `0` Console/CSP errors, تأكيد حفظ `?date=2026-12-26` عند تبديل اللغة وعرض الإصدار `1.4.1`).
+  - **Final Re-Audit (`mirror-auditor` `737ff42c`, `Gemini Neon High`):** **`GO ✅ — 9.9 / 10`** (`0 P0 / 0 P1 / 0 P2` · جاهز فورًا للدفع وإطلاق وسم `v1.4.1`).

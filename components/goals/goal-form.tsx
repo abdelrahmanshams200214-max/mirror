@@ -172,9 +172,10 @@ function GoalFormInner({
     () => existingGoal?.is_favorite ?? false,
   );
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('');
-  const [templateSavedName, setTemplateSavedName] = useState<string | null>(
-    null,
-  );
+  const [templateNotice, setTemplateNotice] = useState<{
+    name: string;
+    duplicate: boolean;
+  } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -198,7 +199,7 @@ function GoalFormInner({
 
   function handleSelectTemplate(templateId: string) {
     setSelectedTemplateId(templateId);
-    setTemplateSavedName(null);
+    setTemplateNotice(null);
     setFormError(null);
     if (!templateId) return;
     const found = goalTemplates.find((t) => t.id === templateId);
@@ -217,7 +218,7 @@ function GoalFormInner({
 
   async function handleSaveAsTemplate() {
     setFormError(null);
-    setTemplateSavedName(null);
+    setTemplateNotice(null);
 
     const trimmedName = name.trim();
     if (!trimmedName) {
@@ -267,6 +268,17 @@ function GoalFormInner({
 
     setBusy(true);
     try {
+      const savedName = trimmedName.slice(0, 80);
+      const exists = state.templates.some(
+        (t) =>
+          t.deleted_at === null &&
+          t.kind === 'goal' &&
+          t.name.trim().toLowerCase() === savedName.toLowerCase(),
+      );
+      if (exists) {
+        setTemplateNotice({ name: savedName, duplicate: true });
+        return;
+      }
       const payload = buildGoalTemplatePayload(
         {
           name: trimmedName,
@@ -278,7 +290,6 @@ function GoalFormInner({
         },
         state.ctx.today,
       );
-      const savedName = trimmedName.slice(0, 80);
       await templatesRepository.create(
         db,
         {
@@ -289,7 +300,7 @@ function GoalFormInner({
         { timezone },
       );
       await refresh();
-      setTemplateSavedName(savedName);
+      setTemplateNotice({ name: savedName, duplicate: false });
     } catch {
       setFormError(tVal('genericError'));
     } finally {
@@ -849,11 +860,16 @@ function GoalFormInner({
           </label>
         </Card>
 
-        {templateSavedName ? (
+        {templateNotice ? (
           <p
             role="status"
             data-testid="goal-template-saved-notice"
-            className="flex min-w-0 items-center gap-2 rounded-xl border border-[var(--acc)]/30 bg-[var(--acc-soft)] p-3.5 text-xs font-medium text-[var(--acc-text)]"
+            className={cn(
+              'flex min-w-0 items-center gap-2 rounded-xl border p-3.5 text-xs font-medium',
+              templateNotice.duplicate
+                ? 'border-[var(--amber)]/35 bg-[var(--amber-soft)] text-[var(--amber)]'
+                : 'border-[var(--acc)]/30 bg-[var(--acc-soft)] text-[var(--acc-text)]',
+            )}
           >
             <CheckCircle2
               size={16}
@@ -862,7 +878,11 @@ function GoalFormInner({
               className="shrink-0"
             />
             <span className="min-w-0 break-words">
-              {tForm('templateSavedNotice', { name: templateSavedName })}
+              {templateNotice.duplicate
+                ? tForm('templateAlreadyExistsNotice', {
+                    name: templateNotice.name,
+                  })
+                : tForm('templateSavedNotice', { name: templateNotice.name })}
             </span>
           </p>
         ) : null}

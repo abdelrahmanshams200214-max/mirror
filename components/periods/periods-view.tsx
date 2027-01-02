@@ -191,7 +191,12 @@ export function PeriodsView() {
         <Link
           href={`/${locale}/periods/new`}
           data-testid="periods-new-btn"
-          className={buttonVariants({ variant: 'primary' })}
+          className={buttonVariants({
+            variant: 'quiet-accent',
+            size: 'sm',
+            className:
+              'border border-[var(--acc-border)] bg-[var(--acc-soft)] px-3 text-xs sm:text-sm',
+          })}
         >
           <Plus size={16} strokeWidth={2} aria-hidden="true" className="shrink-0" />
           <span>{tPeriods('newPeriod')}</span>
@@ -269,6 +274,7 @@ export function PeriodsView() {
           primaryAction={{
             label: tPeriods('emptyCreatePeriod'),
             href: `/${locale}/periods/new`,
+            variant: 'quiet-accent',
           }}
         />
       ) : (
@@ -287,10 +293,11 @@ export function PeriodsView() {
                   return (
                     <Button
                       key={item.period.id}
-                      variant={isSel ? 'primary' : 'secondary'}
+                      variant={isSel ? 'outline-accent' : 'secondary'}
                       size="sm"
                       onClick={() => setSelectedPeriodId(item.period.id)}
                       data-testid={`period-pill-${item.period.id}`}
+                      className={cn(isSel && 'font-semibold')}
                     >
                       {item.period.name}
                     </Button>
@@ -384,10 +391,11 @@ export function PeriodsView() {
 
                   {selected.period.is_archived ? (
                     <Button
-                      variant="primary"
+                      variant="quiet-accent"
                       size="sm"
                       onClick={() => void handleUnarchive()}
                       data-testid="period-unarchive-btn"
+                      className="border border-[var(--acc-border)] bg-[var(--acc-soft)]"
                     >
                       <Archive
                         size={14}

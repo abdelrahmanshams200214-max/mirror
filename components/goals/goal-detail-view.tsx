@@ -79,6 +79,7 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
   const router = useRouter();
   const tGoals = useTranslations('goals');
   const tDetail = useTranslations('goals.detail');
+  const tStages = useTranslations('goals.stages');
   const tMeasure = useTranslations('measure');
   const tRec = useTranslations('recurrence');
   const tCommon = useTranslations('common');
@@ -97,9 +98,10 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
   const [linkLabel, setLinkLabel] = useState('');
   const [linkUrl, setLinkUrl] = useState('');
   const [linkError, setLinkError] = useState<string | null>(null);
-  const [templateSavedName, setTemplateSavedName] = useState<string | null>(
-    null,
-  );
+  const [templateNotice, setTemplateNotice] = useState<{
+    name: string;
+    duplicate: boolean;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const vm = useMemo(() => {
@@ -306,10 +308,52 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
     await refresh();
   }
 
+  function formatChangeValue(field: string, value: string | null): string {
+    if (value === null || value === '') return tCommon('none');
+    const trimmed = value.trim();
+    if (
+      field === 'measure_type' &&
+      (trimmed === 'count' ||
+        trimmed === 'duration' ||
+        trimmed === 'amount' ||
+        trimmed === 'stages')
+    ) {
+      return tMeasure(trimmed);
+    }
+    switch (trimmed) {
+      case 'active':
+      case 'open':
+        return tGoals('statusPillActive');
+      case 'paused':
+        return tGoals('statusPillPaused');
+      case 'abandoned':
+        return tGoals('statusPillAbandoned');
+      case 'archived':
+        return tGoals('statusPillArchived');
+      case 'done':
+        return tStages('statusDone');
+      case 'cancelled':
+        return tStages('statusCancelled');
+      default:
+        return value;
+    }
+  }
+
   async function handleSaveGoalAsTemplate() {
     setBusy(true);
-    setTemplateSavedName(null);
+    setTemplateNotice(null);
     try {
+      const savedName = vm!.goal.name.trim().slice(0, 80);
+      const exists = state!.templates.some(
+        (t) =>
+          t.deleted_at === null &&
+          t.kind === 'goal' &&
+          t.name.trim().toLowerCase() === savedName.toLowerCase(),
+      );
+      if (exists) {
+        setTemplateNotice({ name: savedName, duplicate: true });
+        return;
+      }
       const payload = buildGoalTemplatePayload(
         {
           name: vm!.goal.name,
@@ -324,13 +368,13 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
       await templatesRepository.create(
         db,
         {
-          name: vm!.goal.name,
+          name: savedName,
           kind: 'goal',
           payload,
         },
         { timezone },
       );
-      setTemplateSavedName(vm!.goal.name);
+      setTemplateNotice({ name: savedName, duplicate: false });
       await refresh();
     } finally {
       setBusy(false);
@@ -355,15 +399,15 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
 
   return (
     <div className="space-y-4" data-testid="goal-detail-screen">
-      {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1 space-y-2">
+      {/* Header: 2 clean rows on mobile so the goal title never squishes */}
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <Link
             href={`/${locale}/goals`}
             className={buttonVariants({
               variant: 'ghost',
               size: 'sm',
-              className: 'px-2 text-[var(--mut)]',
+              className: 'shrink-0 px-2 text-[var(--mut)]',
             })}
           >
             <ArrowLeft
@@ -375,119 +419,130 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
             <span>{tCommon('back')}</span>
           </Link>
 
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-            <h1
-              data-testid="goal-detail-title"
-              className="min-w-0 break-words text-xl font-bold text-[var(--txt)]"
+          <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+            <Button
+              variant="quiet-accent"
+              size="sm"
+              disabled={busy}
+              onClick={() => void handleSaveGoalAsTemplate()}
+              data-testid="goal-detail-save-template-btn"
+              className="whitespace-nowrap"
             >
-              {vm.goal.name}
-            </h1>
-            <Badge
-              variant={
-                vm.goal.status === 'active'
-                  ? 'accent'
-                  : vm.goal.status === 'paused'
-                    ? 'amber'
-                    : 'default'
+              <Bookmark
+                size={14}
+                strokeWidth={1.75}
+                aria-hidden="true"
+                className="shrink-0"
+              />
+              <span>{tDetail('saveAsTemplateBtn')}</span>
+            </Button>
+
+            <Button
+              variant={vm.goal.is_favorite ? 'subtle-amber' : 'ghost'}
+              size="icon"
+              onClick={async () => {
+                await goalsRepository.toggleFavorite(db, vm.goal.id, {
+                  timezone,
+                });
+                await refresh();
+              }}
+              aria-label={
+                vm.goal.is_favorite
+                  ? tGoals('favoriteRemove')
+                  : tGoals('favoriteAdd')
+              }
+              className={
+                vm.goal.is_favorite
+                  ? ''
+                  : 'border border-[var(--line)] text-[var(--dim)] hover:text-[var(--amber)]'
               }
             >
-              {statusPillLabel}
-            </Badge>
-            <Badge variant="outline">
-              {tMeasure(vm.goal.measure_type)}
-            </Badge>
-            {vm.period ? (
-              <Badge variant="outline">
-                {vm.period.name}
-              </Badge>
-            ) : null}
-            {vm.ratio.isCompleted ? (
-              <Badge variant="accent" data-testid="goal-completed-badge">
-                <CheckCircle2
-                  size={13}
-                  strokeWidth={1.75}
-                  aria-hidden="true"
-                  className="shrink-0"
-                />
-                <span>{tGoals('completedBadge')}</span>
-              </Badge>
-            ) : null}
+              <Star
+                size={16}
+                strokeWidth={1.75}
+                fill={vm.goal.is_favorite ? 'currentColor' : 'none'}
+                aria-hidden="true"
+                className={vm.goal.is_favorite ? 'text-[var(--amber)]' : ''}
+              />
+            </Button>
+
+            <Link
+              href={`/${locale}/goals/${vm.goal.id}/edit`}
+              data-testid="goal-detail-edit-btn"
+              className={buttonVariants({
+                variant: 'ghost',
+                size: 'sm',
+                className:
+                  'whitespace-nowrap border border-[var(--line)] text-[var(--mut)] hover:text-[var(--txt)]',
+              })}
+            >
+              <Pencil
+                size={14}
+                strokeWidth={1.75}
+                aria-hidden="true"
+                className="shrink-0"
+              />
+              <span>{tDetail('editGoalBtn')}</span>
+            </Link>
           </div>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-          <Button
-            variant="quiet-accent"
-            size="sm"
-            disabled={busy}
-            onClick={() => void handleSaveGoalAsTemplate()}
-            data-testid="goal-detail-save-template-btn"
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+          <h1
+            data-testid="goal-detail-title"
+            className="min-w-0 break-words text-xl font-bold text-[var(--txt)]"
           >
-            <Bookmark
-              size={14}
-              strokeWidth={1.75}
-              aria-hidden="true"
-              className="shrink-0"
-            />
-            <span>{tDetail('saveAsTemplateBtn')}</span>
-          </Button>
-
-          <Button
-            variant={vm.goal.is_favorite ? 'subtle-amber' : 'ghost'}
-            size="icon"
-            onClick={async () => {
-              await goalsRepository.toggleFavorite(db, vm.goal.id, {
-                timezone,
-              });
-              await refresh();
-            }}
-            aria-label={
-              vm.goal.is_favorite
-                ? tGoals('favoriteRemove')
-                : tGoals('favoriteAdd')
-            }
-            className={
-              vm.goal.is_favorite
-                ? ''
-                : 'border border-[var(--line)] text-[var(--dim)] hover:text-[var(--amber)]'
+            {vm.goal.name}
+          </h1>
+          <Badge
+            variant={
+              vm.goal.status === 'active'
+                ? 'accent'
+                : vm.goal.status === 'paused'
+                  ? 'amber'
+                  : 'default'
             }
           >
-            <Star
-              size={16}
-              strokeWidth={1.75}
-              fill={vm.goal.is_favorite ? 'currentColor' : 'none'}
-              aria-hidden="true"
-              className={vm.goal.is_favorite ? 'text-[var(--amber)]' : ''}
-            />
-          </Button>
-
-          <Link
-            href={`/${locale}/goals/${vm.goal.id}/edit`}
-            data-testid="goal-detail-edit-btn"
-            className={buttonVariants({
-              variant: 'ghost',
-              size: 'sm',
-              className: 'border border-[var(--line)] text-[var(--mut)] hover:text-[var(--txt)]',
-            })}
-          >
-            <Pencil
-              size={14}
-              strokeWidth={1.75}
-              aria-hidden="true"
-              className="shrink-0"
-            />
-            <span>{tDetail('editGoalBtn')}</span>
-          </Link>
+            {statusPillLabel}
+          </Badge>
+          <Badge variant="outline">
+            {tMeasure(vm.goal.measure_type)}
+          </Badge>
+          {vm.period ? (
+            <Badge variant="outline">
+              {vm.period.name}
+            </Badge>
+          ) : null}
+          {vm.ratio.isCompleted ? (
+            <Badge variant="accent" data-testid="goal-completed-badge">
+              <CheckCircle2
+                size={13}
+                strokeWidth={1.75}
+                aria-hidden="true"
+                className="shrink-0"
+              />
+              <span>{tGoals('completedBadge')}</span>
+            </Badge>
+          ) : null}
         </div>
       </div>
 
-      {templateSavedName ? (
+      {templateNotice ? (
         <p
           role="status"
           data-testid="goal-detail-template-saved"
-          className="min-w-0 break-words rounded-xl border border-[var(--acc-border)] bg-[var(--acc-soft)] px-4 py-2.5 text-xs font-medium text-[var(--acc-text)]"
+          className={cn(
+            'min-w-0 break-words rounded-xl border px-4 py-2.5 text-xs font-medium',
+            templateNotice.duplicate
+              ? 'border-[var(--amber)]/35 bg-[var(--amber-soft)] text-[var(--amber)]'
+              : 'border-[var(--acc-border)] bg-[var(--acc-soft)] text-[var(--acc-text)]',
+          )}
         >
-          {tDetail('templateSavedNotice', { name: templateSavedName })}
+          {templateNotice.duplicate
+            ? tDetail('templateAlreadyExistsNotice', {
+                name: templateNotice.name,
+              })
+            : tDetail('templateSavedNotice', { name: templateNotice.name })}
         </p>
       ) : null}
 
@@ -508,12 +563,12 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
       <Card className="space-y-4 p-4 sm:p-5">
         <div
           className={cn(
-            'grid divide-x divide-[var(--line)] rounded-xl border border-[var(--line)] bg-[var(--bg)]/55 py-3 rtl:divide-x-reverse',
+            'grid gap-2',
             vm.timeRemaining.hasDeadline ? 'grid-cols-3' : 'grid-cols-2',
           )}
         >
           {/* 1. Completed Ratio */}
-          <div className="min-w-0 px-3">
+          <div className="min-w-0 rounded-xl border border-[var(--line)] bg-[var(--bg)]/55 px-3 py-2 text-start">
             <p className="text-[11px] leading-tight text-[var(--dim)]">
               {tDetail('metricDone')}
             </p>
@@ -536,13 +591,15 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
                 <p
                   data-testid="goal-detail-ratio-value"
                   className={cn(
-                    'num-iso mt-1 text-xl font-bold leading-tight sm:text-2xl',
+                    'mt-1 text-start text-xl font-bold leading-tight sm:text-2xl',
                     vm.ratio.isCompleted
                       ? 'text-[var(--acc-text)]'
                       : 'text-[var(--txt)]',
                   )}
                 >
-                  {formatPercent(vm.ratio.pct ?? 0)}
+                  <span className="num-iso">
+                    {formatPercent(vm.ratio.pct ?? 0)}
+                  </span>
                 </p>
                 <p className="tabular-nums mt-0.5 text-[11px] text-[var(--mut)]">
                   {formatQuantityWithUnit(vm.ratio.achievedUser, unit, 2)}
@@ -554,7 +611,7 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
           </div>
 
           {/* 2. Remaining / Exceeded */}
-          <div className="min-w-0 px-3">
+          <div className="min-w-0 rounded-xl border border-[var(--line)] bg-[var(--bg)]/55 px-3 py-2 text-start">
             <p className="text-[11px] leading-tight text-[var(--dim)]">
               {tDetail('remainingLabel')}
             </p>
@@ -578,7 +635,7 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
           {vm.timeRemaining.hasDeadline ? (
             <div
               data-testid="goal-detail-time-remaining"
-              className="min-w-0 px-3"
+              className="min-w-0 rounded-xl border border-[var(--line)] bg-[var(--bg)]/55 px-3 py-2 text-start"
             >
               <p className="text-[11px] leading-tight text-[var(--dim)]">
                 {tDetail('timeRemainingLabel')}
@@ -1141,9 +1198,9 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
                         : ch.field}
                     </span>
                     <p className="tabular-nums min-w-0 break-words text-[var(--mut)]">
-                      {ch.old_value ?? tCommon('none')}
+                      {formatChangeValue(ch.field, ch.old_value)}
                       {' → '}
-                      {ch.new_value ?? tCommon('none')}
+                      {formatChangeValue(ch.field, ch.new_value)}
                     </p>
                   </div>
                   <span className="tabular-nums shrink-0 text-[var(--dim)]">

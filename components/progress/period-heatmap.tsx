@@ -199,35 +199,49 @@ export function PeriodHeatmap({
             onMouseLeave={() => setActiveCell(null)}
           >
             <div
-              role="group"
-              aria-label={tHeatmap('title')}
-              data-testid="heatmap-grid"
-              data-week-count={model.weekCount}
-              data-month-step={model.monthLabelStep}
-              className="inline-grid align-top"
-              style={{
-                gridTemplateColumns: `repeat(${model.weekCount}, 16px)`,
-                gridTemplateRows: '18px repeat(7, 16px)',
-                gap: '3px',
-              }}
+              className={cn(
+                'inline-block align-top',
+                (model.monthHeaders[model.monthHeaders.length - 1]?.spanCols ?? 4) < 4
+                  ? 'pe-16'
+                  : '',
+              )}
             >
-              {/* Deterministic non-overlapping month headers sharing the exact same column tracks */}
-              {model.monthHeaders.map((header) => (
-                <div
-                  key={header.key}
-                  data-testid="heatmap-month-header"
-                  data-start-col={header.startCol}
-                  data-span-cols={header.spanCols}
-                  title={header.label}
-                  className="min-w-0 self-end truncate pb-0.5 text-start text-[10px] font-medium leading-none text-[var(--dim)]"
-                  style={{
-                    gridRow: 1,
-                    gridColumn: `${header.startCol} / span ${header.spanCols}`,
-                  }}
-                >
-                  {header.label}
-                </div>
-              ))}
+              <div
+                role="group"
+                aria-label={tHeatmap('title')}
+                data-testid="heatmap-grid"
+                data-week-count={model.weekCount}
+                data-month-step={model.monthLabelStep}
+                className="inline-grid align-top"
+                style={{
+                  gridTemplateColumns: `repeat(${model.weekCount}, 16px)`,
+                  gridTemplateRows: '18px repeat(7, 16px)',
+                  gap: '3px',
+                }}
+              >
+                {/* Deterministic non-overlapping month headers sharing the exact same column tracks */}
+                {model.monthHeaders.map((header, idx) => {
+                  const isLast = idx === model.monthHeaders.length - 1;
+                  return (
+                    <div
+                      key={header.key}
+                      data-testid="heatmap-month-header"
+                      data-start-col={header.startCol}
+                      data-span-cols={header.spanCols}
+                      title={header.label}
+                      className={cn(
+                        'min-w-0 self-end pb-0.5 text-start text-[10px] font-medium leading-none text-[var(--dim)]',
+                        isLast ? 'overflow-visible whitespace-nowrap' : 'truncate',
+                      )}
+                      style={{
+                        gridRow: 1,
+                        gridColumn: `${header.startCol} / span ${header.spanCols}`,
+                      }}
+                    >
+                      {header.label}
+                    </div>
+                  );
+                })}
 
               {/* 7-row × W-column day cells */}
               {model.weeks.map((week) =>
@@ -306,6 +320,7 @@ export function PeriodHeatmap({
                   );
                 }),
               )}
+              </div>
             </div>
           </div>
         </div>

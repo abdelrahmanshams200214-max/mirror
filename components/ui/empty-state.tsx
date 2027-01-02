@@ -8,7 +8,7 @@ export interface EmptyStateAction {
   label: string;
   href?: string;
   onClick?: () => void;
-  variant?: 'primary' | 'secondary';
+  variant?: 'primary' | 'secondary' | 'outline-accent' | 'quiet-accent';
   testId?: string;
 }
 
@@ -29,7 +29,7 @@ export function EmptyState({
   testId,
 }: EmptyStateProps) {
   const renderAction = (action: EmptyStateAction) => {
-    const variant = action.variant === 'secondary' ? 'secondary' : 'primary';
+    const variant = action.variant ?? 'primary';
 
     if (action.href) {
       return (

@@ -128,20 +128,24 @@ export function ObstaclesView() {
       {/* Summary strip */}
       <section className="grid grid-cols-2 gap-3" data-testid="obstacles-summary">
         <div className="card-surface flex min-w-0 flex-col justify-center rounded-2xl p-4">
-          <span
+          <p
             data-testid="obstacles-total-days"
-            className="num-iso text-2xl font-bold leading-none text-[var(--txt)]"
+            className="text-start text-2xl font-bold leading-none text-[var(--txt)]"
           >
-            {formatLatinNumber(vm.totalJustifiedDays, 0)}
-          </span>
+            <span className="num-iso">
+              {formatLatinNumber(vm.totalJustifiedDays, 0)}
+            </span>
+          </p>
           <span className="mt-1.5 min-w-0 break-words text-xs text-[var(--mut)]">
             {tObstacles('totalJustifiedLabel')}
           </span>
         </div>
         <div className="card-surface flex min-w-0 flex-col justify-center rounded-2xl p-4">
-          <span className="num-iso text-2xl font-bold leading-none text-[var(--txt)]">
-            {formatLatinNumber(vm.totalWeeksInRange, 0)}
-          </span>
+          <p className="text-start text-2xl font-bold leading-none text-[var(--txt)]">
+            <span className="num-iso">
+              {formatLatinNumber(vm.totalWeeksInRange, 0)}
+            </span>
+          </p>
           <span className="mt-1.5 min-w-0 break-words text-xs text-[var(--mut)]">
             {tObstacles('totalWeeksLabel')}
           </span>

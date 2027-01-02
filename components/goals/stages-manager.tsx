@@ -300,37 +300,39 @@ export function StagesManager({
                     ) : null}
 
                     {/* WCAG 2.5.7 keyboard & touch alternatives for drag-and-drop */}
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      disabled={busy || idx === 0}
-                      onClick={() => void handleMove(idx, 'up')}
-                      aria-label={tCommon('moveUp')}
-                      data-testid={`stage-move-up-${stage.id}`}
-                      className="text-[var(--dim)] hover:text-[var(--txt)]"
-                    >
-                      <ArrowUp
-                        size={15}
-                        strokeWidth={1.75}
-                        aria-hidden="true"
-                      />
-                    </Button>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        disabled={busy || idx === 0}
+                        onClick={() => void handleMove(idx, 'up')}
+                        aria-label={tCommon('moveUp')}
+                        data-testid={`stage-move-up-${stage.id}`}
+                        className="text-[var(--dim)] hover:text-[var(--txt)]"
+                      >
+                        <ArrowUp
+                          size={15}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                      </Button>
 
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      disabled={busy || idx === stages.length - 1}
-                      onClick={() => void handleMove(idx, 'down')}
-                      aria-label={tCommon('moveDown')}
-                      data-testid={`stage-move-down-${stage.id}`}
-                      className="text-[var(--dim)] hover:text-[var(--txt)]"
-                    >
-                      <ArrowDown
-                        size={15}
-                        strokeWidth={1.75}
-                        aria-hidden="true"
-                      />
-                    </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        disabled={busy || idx === stages.length - 1}
+                        onClick={() => void handleMove(idx, 'down')}
+                        aria-label={tCommon('moveDown')}
+                        data-testid={`stage-move-down-${stage.id}`}
+                        className="text-[var(--dim)] hover:text-[var(--txt)]"
+                      >
+                        <ArrowDown
+                          size={15}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                      </Button>
+                    </div>
                   </div>
                 </li>
               );

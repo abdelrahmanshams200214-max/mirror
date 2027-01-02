@@ -1030,12 +1030,15 @@ export function SettingsSheet() {
                 return (
                   <Button
                     key={opt.id}
-                    variant={active ? 'primary' : 'secondary'}
+                    variant={active ? 'outline-accent' : 'secondary'}
                     size="sm"
                     aria-pressed={active}
                     data-testid={`settings-theme-${opt.id}`}
                     onClick={() => setThemePreference(opt.id)}
-                    className="px-2 py-2.5 text-xs"
+                    className={cn(
+                      'px-2 py-2.5 text-xs',
+                      active && 'font-semibold',
+                    )}
                   >
                     {opt.label}
                   </Button>
@@ -1052,16 +1055,18 @@ export function SettingsSheet() {
             />
             <div className="grid grid-cols-2 gap-3">
               <Button
-                variant={locale === 'ar' ? 'primary' : 'secondary'}
+                variant={locale === 'ar' ? 'outline-accent' : 'secondary'}
                 onClick={() => void switchLocale('ar')}
                 data-testid="settings-lang-ar"
+                className={cn(locale === 'ar' && 'font-semibold')}
               >
                 {tOnboarding('chooseArabic')}
               </Button>
               <Button
-                variant={locale === 'en' ? 'primary' : 'secondary'}
+                variant={locale === 'en' ? 'outline-accent' : 'secondary'}
                 onClick={() => void switchLocale('en')}
                 data-testid="settings-lang-en"
+                className={cn(locale === 'en' && 'font-semibold')}
               >
                 {tOnboarding('chooseEnglish')}
               </Button>

@@ -181,28 +181,30 @@ export function GoalCard({
           ) : (
             <div
               className={cn(
-                'grid divide-x divide-[var(--line)] rounded-xl border border-[var(--line)] bg-[var(--bg)]/55 py-2 rtl:divide-x-reverse',
+                'grid gap-2',
                 card.timeRemaining.hasDeadline ? 'grid-cols-3' : 'grid-cols-2',
               )}
             >
-              <div className="min-w-0 px-2.5">
+              <div className="min-w-0 rounded-xl border border-[var(--line)] bg-[var(--bg)]/55 px-3 py-2 text-start">
                 <p className="text-[11px] leading-tight text-[var(--dim)]">
                   {tDetail('metricDone')}
                 </p>
                 <p
                   data-testid={`goal-card-pct-${card.goal.id}`}
                   className={cn(
-                    'num-iso mt-0.5 text-sm font-bold leading-snug',
+                    'mt-0.5 text-start text-sm font-bold leading-snug',
                     celebrateCompleted
                       ? 'text-[var(--acc-text)]'
                       : 'text-[var(--txt)]',
                   )}
                 >
-                  {formatPercent(card.pct ?? 0)}
+                  <span className="num-iso">
+                    {formatPercent(card.pct ?? 0)}
+                  </span>
                 </p>
               </div>
 
-              <div className="min-w-0 px-2.5">
+              <div className="min-w-0 rounded-xl border border-[var(--line)] bg-[var(--bg)]/55 px-3 py-2 text-start">
                 <p className="text-[11px] leading-tight text-[var(--dim)]">
                   {tDetail('remainingLabel')}
                 </p>
@@ -220,7 +222,7 @@ export function GoalCard({
               </div>
 
               {card.timeRemaining.hasDeadline ? (
-                <div className="min-w-0 px-2.5">
+                <div className="min-w-0 rounded-xl border border-[var(--line)] bg-[var(--bg)]/55 px-3 py-2 text-start">
                   <p className="text-[11px] leading-tight text-[var(--dim)]">
                     {tDetail('timeRemainingLabel')}
                   </p>

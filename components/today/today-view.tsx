@@ -693,11 +693,15 @@ export function TodayView() {
             <span className="min-w-0 break-words text-[11px] leading-tight text-[var(--mut)]">
               {tToday('consistencyShort')}
             </span>
-            <span className="num-iso min-w-0 text-sm font-semibold leading-snug text-[var(--txt)] sm:text-base">
-              {vm.overallConsistencyPct !== null
-                ? formatPercent(vm.overallConsistencyPct)
-                : '—'}
-            </span>
+            <p className="min-w-0 text-start text-sm font-semibold leading-snug text-[var(--txt)] sm:text-base">
+              {vm.overallConsistencyPct !== null ? (
+                <span className="num-iso">
+                  {formatPercent(vm.overallConsistencyPct)}
+                </span>
+              ) : (
+                '—'
+              )}
+            </p>
           </div>
 
           {vm.streaks.days !== null ? (
@@ -727,9 +731,11 @@ export function TodayView() {
               <span className="min-w-0 break-words text-[11px] leading-tight text-[var(--mut)]">
                 {tToday('streakCycles')}
               </span>
-              <span className="num-iso min-w-0 text-sm font-semibold leading-snug text-[var(--txt)] sm:text-base">
-                {formatPercent(vm.streaks.cycles)}
-              </span>
+              <p className="min-w-0 text-start text-sm font-semibold leading-snug text-[var(--txt)] sm:text-base">
+                <span className="num-iso">
+                  {formatPercent(vm.streaks.cycles)}
+                </span>
+              </p>
             </div>
           ) : null}
         </div>
@@ -837,7 +843,7 @@ export function TodayView() {
               size="sm"
               onClick={() => setDayMarkSheetOpen(true)}
               data-testid="today-day-mark-btn"
-              className="flex-1 border border-[var(--line)] text-[var(--mut)] hover:text-[var(--txt)] sm:flex-initial"
+              className="flex-1 shrink-0 whitespace-nowrap border border-[var(--line)] text-[var(--mut)] hover:text-[var(--txt)] sm:flex-initial"
             >
               <CalendarClock
                 size={14}
@@ -976,11 +982,11 @@ export function TodayView() {
         />
       ) : (
         <section className="space-y-2" data-testid="today-due-section">
-          <div className="flex items-center justify-between px-1">
-            <h2 className="text-xs font-semibold text-[var(--mut)]">
+          <div className="flex items-center justify-between gap-2 px-1">
+            <h2 className="min-w-0 break-words text-xs font-semibold text-[var(--mut)]">
               {tToday('dueSectionTitle')}
             </h2>
-            <span className="tabular-nums text-[11px] text-[var(--dim)]">
+            <span className="tabular-nums shrink-0 whitespace-nowrap text-[11px] text-[var(--dim)]">
               {tToday('todayDoneValue', {
                 done: formatLatinNumber(vm.doneCount, 0),
                 total: formatLatinNumber(vm.availableCount, 0),

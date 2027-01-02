@@ -240,7 +240,7 @@ export function NegativeHabitsSection({
                 disabled={busy}
                 onClick={() => openEditForm(item.habit)}
                 data-testid={`negatives-edit-${item.habit.id}`}
-                className="border border-[var(--line)] text-[var(--mut)] hover:text-[var(--txt)]"
+                className="px-2.5 text-[var(--mut)] hover:bg-[var(--card2)] hover:text-[var(--txt)]"
               >
                 <Pencil
                   size={13}
@@ -274,7 +274,7 @@ export function NegativeHabitsSection({
                   disabled={busy}
                   onClick={() => void handleArchive(item.habit.id)}
                   data-testid={`negatives-archive-${item.habit.id}`}
-                  className="border border-[var(--line)] text-[var(--mut)] hover:text-[var(--txt)]"
+                  className="px-2.5 text-[var(--mut)] hover:bg-[var(--card2)] hover:text-[var(--txt)]"
                 >
                   <Archive
                     size={13}

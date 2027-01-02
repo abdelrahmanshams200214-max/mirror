@@ -143,7 +143,7 @@ export function ProgressView() {
           role="group"
           aria-label={tProgress('rangeLabel')}
           data-testid="progress-range-group"
-          className="grid min-w-0 grid-cols-2 gap-2"
+          className="grid min-w-0 grid-cols-2 gap-2 md:grid-cols-4"
         >
           {RANGE_KEYS.map((key) => {
             const active = rangeKey === key;
@@ -569,11 +569,11 @@ export function ProgressView() {
                   {vm.consistency.rows.map((row) => (
                     <tr key={row.actionId}>
                       <td className="py-2.5 pe-3">
-                        <div className="flex min-w-0 flex-col gap-0.5">
+                        <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
                           <span className="min-w-0 break-words font-medium text-[var(--txt)]">
                             {row.name}
                           </span>
-                          <span className="num-iso text-[11px] text-[var(--dim)]">
+                          <span className="num-iso shrink-0 text-[11px] text-[var(--dim)]">
                             {tProgress('consistencyWeight', {
                               weight: formatLatinNumber(row.weight, 2),
                             })}
@@ -701,8 +701,7 @@ export function ProgressView() {
                     </div>
                     <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--mut)]">
                       <span>
-                        {tProgress('streakBestCurrentLabel')}
-                        {': '}
+                        {`${tProgress('streakBestCurrentLabel')}: `}
                         <span className="tabular-nums font-semibold text-[var(--txt)]">
                           {tProgress('streakDaysCount', {
                             count: vm.streaks.days.currentBest,
@@ -710,8 +709,7 @@ export function ProgressView() {
                         </span>
                       </span>
                       <span>
-                        {tProgress('streakBestLongestLabel')}
-                        {': '}
+                        {`${tProgress('streakBestLongestLabel')}: `}
                         <span className="tabular-nums font-semibold text-[var(--txt)]">
                           {tProgress('streakDaysCount', {
                             count: vm.streaks.days.longestBest,
@@ -731,8 +729,7 @@ export function ProgressView() {
                         </span>
                         <div className="flex shrink-0 items-center gap-3 text-xs text-[var(--mut)]">
                           <span>
-                            {tProgress('streakCurrentLabel')}
-                            {': '}
+                            {`${tProgress('streakCurrentLabel')}: `}
                             <span className="tabular-nums font-semibold text-[var(--txt)]">
                               {tProgress('streakDaysCount', {
                                 count: item.current,
@@ -740,8 +737,7 @@ export function ProgressView() {
                             </span>
                           </span>
                           <span>
-                            {tProgress('streakLongestLabel')}
-                            {': '}
+                            {`${tProgress('streakLongestLabel')}: `}
                             <span className="tabular-nums font-medium text-[var(--txt)]">
                               {tProgress('streakDaysCount', {
                                 count: item.longest,
@@ -774,8 +770,7 @@ export function ProgressView() {
                     </div>
                     <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--mut)]">
                       <span>
-                        {tProgress('streakBestCurrentLabel')}
-                        {': '}
+                        {`${tProgress('streakBestCurrentLabel')}: `}
                         <span className="tabular-nums font-semibold text-[var(--txt)]">
                           {tProgress('streakWeeksCount', {
                             count: vm.streaks.weeks.currentBest,
@@ -783,8 +778,7 @@ export function ProgressView() {
                         </span>
                       </span>
                       <span>
-                        {tProgress('streakBestLongestLabel')}
-                        {': '}
+                        {`${tProgress('streakBestLongestLabel')}: `}
                         <span className="tabular-nums font-semibold text-[var(--txt)]">
                           {tProgress('streakWeeksCount', {
                             count: vm.streaks.weeks.longestBest,
@@ -804,8 +798,7 @@ export function ProgressView() {
                         </span>
                         <div className="flex shrink-0 items-center gap-3 text-xs text-[var(--mut)]">
                           <span>
-                            {tProgress('streakCurrentLabel')}
-                            {': '}
+                            {`${tProgress('streakCurrentLabel')}: `}
                             <span className="tabular-nums font-semibold text-[var(--txt)]">
                               {tProgress('streakWeeksCount', {
                                 count: item.current,
@@ -813,8 +806,7 @@ export function ProgressView() {
                             </span>
                           </span>
                           <span>
-                            {tProgress('streakLongestLabel')}
-                            {': '}
+                            {`${tProgress('streakLongestLabel')}: `}
                             <span className="tabular-nums font-medium text-[var(--txt)]">
                               {tProgress('streakWeeksCount', {
                                 count: item.longest,
@@ -847,8 +839,7 @@ export function ProgressView() {
                     </div>
                     {vm.streaks.cycles.bestPct !== null ? (
                       <span className="text-xs text-[var(--mut)]">
-                        {tProgress('streakBestCycleLabel')}
-                        {': '}
+                        {`${tProgress('streakBestCycleLabel')}: `}
                         <span className="num-iso font-semibold text-[var(--txt)]">
                           {formatPercent(vm.streaks.cycles.bestPct)}
                         </span>

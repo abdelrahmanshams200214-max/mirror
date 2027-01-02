@@ -321,7 +321,7 @@ export function HabitsListView() {
           />
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-1 min-[360px]:flex-nowrap min-[360px]:overflow-x-auto min-[360px]:pb-1 [scrollbar-width:none] sm:flex-wrap sm:gap-1.5 sm:overflow-visible sm:pb-0">
           {FILTER_MODES.map((mode) => (
             <Button
               key={mode}
@@ -330,7 +330,7 @@ export function HabitsListView() {
               onClick={() => setFilter(mode)}
               data-testid={`habits-filter-${mode}`}
               className={cn(
-                'px-3 text-xs',
+                'shrink-0 whitespace-nowrap gap-1 px-2 text-[11px] sm:px-3 sm:text-xs',
                 filter === mode
                   ? ''
                   : 'border border-[var(--line)] bg-[var(--card)] text-[var(--mut)] hover:text-[var(--txt)]',

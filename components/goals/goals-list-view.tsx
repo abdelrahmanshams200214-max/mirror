@@ -209,7 +209,7 @@ export function GoalsListView() {
               onClick={() => setViewMode('by_period')}
               data-testid="goals-view-by-period"
               className={cn(
-                'flex-1 px-3 text-xs sm:flex-initial',
+                'flex-1 whitespace-nowrap px-3 text-xs sm:flex-initial',
                 viewMode === 'by_period'
                   ? ''
                   : 'border border-[var(--line)] bg-[var(--card)] text-[var(--mut)] hover:text-[var(--txt)]',
@@ -223,7 +223,7 @@ export function GoalsListView() {
               onClick={() => setViewMode('all')}
               data-testid="goals-view-all"
               className={cn(
-                'flex-1 px-3 text-xs sm:flex-initial',
+                'flex-1 whitespace-nowrap px-3 text-xs sm:flex-initial',
                 viewMode === 'all'
                   ? ''
                   : 'border border-[var(--line)] bg-[var(--card)] text-[var(--mut)] hover:text-[var(--txt)]',
@@ -365,7 +365,7 @@ export function GoalsListView() {
               aria-pressed={favoritesOnly}
               data-testid="goals-favorites-only-btn"
               className={cn(
-                'w-full text-xs',
+                'w-full whitespace-nowrap no-underline text-xs',
                 favoritesOnly
                   ? ''
                   : 'border border-[var(--line)] bg-[var(--card)] text-[var(--mut)] hover:text-[var(--txt)]',

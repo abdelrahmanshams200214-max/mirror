@@ -320,6 +320,7 @@
       "timeRemainingLabel": "Time remaining",
       "saveAsTemplateBtn": "Save as template",
       "templateSavedNotice": "Saved \"{name}\" to your personal templates.",
+      "templateAlreadyExistsNotice": "A template named \"{name}\" already exists in your personal templates.",
       "rateLabel": "Arrival rate",
       "rateNoData": "No rate yet — nothing logged on this goal.",
       "rateYoung": "Rate appears after one week from first entry · {days} elapsed",
@@ -447,6 +448,7 @@
       "fromTemplatePlaceholder": "Choose a personal template",
       "saveAsTemplateBtn": "Save as template",
       "templateSavedNotice": "Saved \"{name}\" to your personal templates.",
+      "templateAlreadyExistsNotice": "A template named \"{name}\" already exists in your personal templates.",
       "submitCreate": "Create goal",
       "submitSave": "Save changes"
     }
@@ -551,6 +553,7 @@
       "fromTemplatePlaceholder": "Choose a personal template",
       "saveAsTemplateBtn": "Save as template",
       "templateSavedNotice": "Saved \"{name}\" to your personal templates.",
+      "templateAlreadyExistsNotice": "A template named \"{name}\" already exists in your personal templates.",
       "submitCreate": "Create action",
       "submitSave": "Save changes"
     }

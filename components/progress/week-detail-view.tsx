@@ -155,9 +155,9 @@ export function WeekDetailView({ weekStartParam }: { weekStartParam: string }) {
           <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
             <CardTitle>{tDetail('scoreTitle')}</CardTitle>
             <div className="shrink-0 text-end">
-              <span className="num-iso block text-3xl font-bold leading-none text-[var(--txt)]">
-                {formatPercent(vm.score.pct)}
-              </span>
+              <p className="text-end text-3xl font-bold leading-none text-[var(--txt)]">
+                <span className="num-iso">{formatPercent(vm.score.pct)}</span>
+              </p>
               <span className="mt-1 block tabular-nums text-xs text-[var(--mut)]">
                 {tProgress('heroPointsUnit', {
                   net: formatLatinNumber(vm.score.net, 2),

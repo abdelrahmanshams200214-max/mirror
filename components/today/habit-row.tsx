@@ -404,23 +404,27 @@ export function HabitRow({
             />
 
             <p className="tabular-nums min-w-0 break-words text-[11px] leading-tight text-[var(--dim)]">
-              {tToday('habitMetaLine', {
-                weight: formatLatinNumber(item.weight, 2),
-                target: formatLatinNumber(item.adjustedWeeklyUser, 2),
-                unit,
-              })}
+              <bdi>
+                {tToday('habitMetaLine', {
+                  weight: formatLatinNumber(item.weight, 2),
+                  target: formatLatinNumber(item.adjustedWeeklyUser, 2),
+                  unit,
+                })}
+              </bdi>
               {item.status === 'partial' ? ` · ${statusText}` : ''}
             </p>
 
             {item.isQuotaAdjusted ? (
               <p className="min-w-0 break-words text-[11px] leading-tight text-[var(--dim)]">
-                {tToday('adjustedQuotaNote', {
-                  original: formatLatinNumber(item.originalWeeklyUser, 2),
-                  unit,
-                  adjusted: formatLatinNumber(item.adjustedWeeklyUser, 2),
-                  available: formatLatinNumber(item.availableDays, 0),
-                  expected: formatLatinNumber(item.expectedDays, 0),
-                })}
+                <bdi>
+                  {tToday('adjustedQuotaNote', {
+                    original: formatLatinNumber(item.originalWeeklyUser, 2),
+                    unit,
+                    adjusted: formatLatinNumber(item.adjustedWeeklyUser, 2),
+                    available: formatLatinNumber(item.availableDays, 0),
+                    expected: formatLatinNumber(item.expectedDays, 0),
+                  })}
+                </bdi>
               </p>
             ) : null}
           </div>
@@ -431,7 +435,13 @@ export function HabitRow({
                 data-testid={`habit-day-total-${item.action.id}`}
                 className="tabular-nums whitespace-nowrap text-xs font-semibold text-[var(--txt)] sm:text-sm"
               >
-                {formatQuantityWithUnit(item.dayTotalUser, unit, 2)}
+                <bdi>
+                  <span className="num-iso">
+                    {formatLatinNumber(item.dayTotalUser, 2)}
+                  </span>
+                  {' '}
+                  <bdi>{unit}</bdi>
+                </bdi>
               </strong>
               <span className="num-iso whitespace-nowrap text-[11px] text-[var(--dim)]">
                 / {formatLatinNumber(item.dailyQuotaUser, 2)}
@@ -714,7 +724,9 @@ export function HabitRow({
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs">
                           <span className="tabular-nums font-semibold text-[var(--txt)]">
-                            {formatQuantityWithUnit(row.quantityUser, unit, 2)}
+                            <bdi>
+                              {formatQuantityWithUnit(row.quantityUser, unit, 2)}
+                            </bdi>
                           </span>
                           <Badge variant="outline" className="bg-[var(--card)]">
                             {kindLabel}

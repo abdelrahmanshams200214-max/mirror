@@ -6,8 +6,14 @@ import { useTranslations } from 'next-intl';
 import { useTheme } from '@/components/providers/theme-provider';
 import { cn } from '@/lib/utils';
 
+type ViewTransitionLike = {
+  finished?: Promise<unknown>;
+  ready?: Promise<unknown>;
+  updateCallbackDone?: Promise<unknown>;
+};
+
 type DocumentWithViewTransition = Document & {
-  startViewTransition?: (callback: () => void) => { finished: Promise<void> };
+  startViewTransition?: (callback: () => void) => ViewTransitionLike;
 };
 
 export interface ThemeToggleProps {
@@ -40,11 +46,14 @@ export function ThemeToggle({
 
     if (doc && typeof doc.startViewTransition === 'function' && !prefersReduced) {
       try {
-        doc.startViewTransition(() => {
+        const transition = doc.startViewTransition(() => {
           flushSync(() => {
             toggleQuickTheme();
           });
         });
+        void transition?.finished?.catch(() => {});
+        void transition?.ready?.catch(() => {});
+        void transition?.updateCallbackDone?.catch(() => {});
         return;
       } catch {
         // Fallback to instant swap if view transition cannot start

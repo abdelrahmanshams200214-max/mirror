@@ -75,8 +75,9 @@ export default async function LocaleLayout({
           <ServiceWorkerRegister />
           <MirrorDataProvider locale={typedLocale}>
             <ThemeProvider>
-              {children}
-              <NativeBridgeProvider locale={typedLocale} />
+              <NativeBridgeProvider locale={typedLocale}>
+                {children}
+              </NativeBridgeProvider>
             </ThemeProvider>
           </MirrorDataProvider>
         </NextIntlClientProvider>

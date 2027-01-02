@@ -29,6 +29,11 @@ const config: CapacitorConfig = {
     EdgeToEdge: {
       backgroundColor: '#080c10',
     },
+    CapacitorUpdater: {
+      autoUpdate: false,
+      resetWhenUpdate: false,
+      statsUrl: '',
+    },
   },
 };
 

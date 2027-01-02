@@ -661,7 +661,17 @@
     "resetActionBtn": "Reset local data",
     "cloudOfflineResetNotice": "You are signed in and currently offline; reconnect to complete the cloud reset.",
     "resetCloudError": "Unable to complete cloud reset right now; existing records stay untouched and you can retry.",
-    "aboutSection": "About"
+    "aboutSection": "About",
+    "otaSectionLabel": "App updates",
+    "otaCheckBtn": "Check for updates",
+    "otaChecking": "Checking...",
+    "otaUpToDate": "You have the latest available version.",
+    "otaOfflineNotice": "Checking for updates requires an internet connection.",
+    "otaErrorNotice": "Unable to check for updates right now; please try again later.",
+    "otaApplyNowBtn": "Update ready ({version}) — Apply now",
+    "otaActiveTaskHint": "Update applies after the active timer, sync, import, or restore drill ends, or on next launch.",
+    "otaNativeRequiredNotice": "Version {version} requires installing the new Android package ({minNative}).",
+    "otaDownloadApkBtn": "Download new release (APK)"
   },
   "validation": {
     "required": "This field is required.",

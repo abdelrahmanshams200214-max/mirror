@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { buildAuthCallbackRedirectUrl } from '@/lib/platform/deep-link';
 import { registerBackOverlay } from '@/lib/platform/back-handler';
-import { exportTextFile } from '@/lib/platform/file-io';
+import { exportTextFile, openExternalUrl } from '@/lib/platform/file-io';
 import {
   isHapticsEnabled,
   setHapticsEnabled,
@@ -38,6 +38,10 @@ import {
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMirrorData } from '@/components/providers/mirror-data-provider';
+import {
+  setOtaBusyFlag,
+  useNativeOta,
+} from '@/components/providers/native-bridge-provider';
 import { useTheme } from '@/components/providers/theme-provider';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -122,6 +126,8 @@ export function SettingsSheet() {
   } = useMirrorData();
   const { preference: themePreference, setPreference: setThemePreference } =
     useTheme();
+  const { ota, canApplyNow, checkForUpdates, applyPendingUpdate } =
+    useNativeOta();
 
   const [tzQuery, setTzQuery] = useState('');
   const [pendingTimezone, setPendingTimezone] = useState<string | null>(null);
@@ -158,6 +164,7 @@ export function SettingsSheet() {
   const [resetError, setResetError] = useState<string | null>(null);
   const [busyReset, setBusyReset] = useState(false);
   const [busySyncAction, setBusySyncAction] = useState(false);
+  const [busyApplyOta, setBusyApplyOta] = useState(false);
   const [confirmSignOutOpen, setConfirmSignOutOpen] = useState(false);
   const [emailChangeOpen, setEmailChangeOpen] = useState(false);
   const [newEmail, setNewEmail] = useState('');
@@ -386,6 +393,7 @@ export function SettingsSheet() {
 
   async function handleRunRestoreDrill() {
     setBusyDrill(true);
+    setOtaBusyFlag('restore_drill', true);
     setDrillResult(null);
     try {
       const result = await runLocalRestoreDrill(db, {
@@ -394,6 +402,7 @@ export function SettingsSheet() {
       setDrillResult(result);
       await refresh();
     } finally {
+      setOtaBusyFlag('restore_drill', false);
       setBusyDrill(false);
     }
   }
@@ -460,6 +469,7 @@ export function SettingsSheet() {
       return;
     }
     setBusyImport(true);
+    setOtaBusyFlag('importing', true);
     setImportError(null);
     try {
       const transport =
@@ -495,6 +505,7 @@ export function SettingsSheet() {
         setImportError(tVal('genericError'));
       }
     } finally {
+      setOtaBusyFlag('importing', false);
       setBusyImport(false);
     }
   }
@@ -565,6 +576,15 @@ export function SettingsSheet() {
       );
     } finally {
       setBusyReset(false);
+    }
+  }
+
+  async function handleApplyPendingOta() {
+    setBusyApplyOta(true);
+    try {
+      await applyPendingUpdate();
+    } finally {
+      setBusyApplyOta(false);
     }
   }
 
@@ -1842,6 +1862,128 @@ export function SettingsSheet() {
                 </span>
               </Badge>
             </div>
+
+            {ota.status !== 'unsupported' ? (
+              <div
+                data-testid="settings-ota-section"
+                className="space-y-2.5 border-t border-[var(--line)] pt-3"
+              >
+                <p className="text-xs font-medium text-[var(--mut)]">
+                  {tSettings('otaSectionLabel')}
+                </p>
+
+                {ota.status === 'ready_to_apply' ? (
+                  <div className="space-y-2">
+                    <Button
+                      variant="outline-accent"
+                      size="sm"
+                      disabled={!canApplyNow || busyApplyOta}
+                      onClick={() => void handleApplyPendingOta()}
+                      data-testid="settings-ota-apply-btn"
+                      className="w-full"
+                    >
+                      <Download
+                        size={15}
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                        className="shrink-0"
+                      />
+                      <span className="min-w-0 break-words tabular-nums">
+                        {tSettings('otaApplyNowBtn', {
+                          version: `v${ota.version}`,
+                        })}
+                      </span>
+                    </Button>
+                    {!canApplyNow ? (
+                      <p
+                        role="status"
+                        data-testid="settings-ota-active-guard-hint"
+                        className="min-w-0 break-words rounded-xl bg-[var(--amber-soft)] px-3 py-2 text-xs font-medium text-[var(--amber)]"
+                      >
+                        {tSettings('otaActiveTaskHint')}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                {ota.status === 'native_apk_required' ? (
+                  <div className="space-y-2 rounded-xl bg-[var(--amber-soft)] p-3">
+                    <p className="min-w-0 break-words text-xs font-medium tabular-nums text-[var(--amber)]">
+                      {tSettings('otaNativeRequiredNotice', {
+                        version: `v${ota.version}`,
+                        minNative: `v${ota.minNativeVersion}`,
+                      })}
+                    </p>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => void openExternalUrl(ota.apkUrl)}
+                      data-testid="settings-ota-download-apk-btn"
+                      className="w-full"
+                    >
+                      <span>{tSettings('otaDownloadApkBtn')}</span>
+                      <ArrowUpRight
+                        size={15}
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                        className="shrink-0 rtl:-scale-x-100"
+                      />
+                    </Button>
+                  </div>
+                ) : null}
+
+                {ota.status === 'up_to_date' ? (
+                  <p
+                    role="status"
+                    className="min-w-0 break-words text-xs text-[var(--acc-text)]"
+                  >
+                    {tSettings('otaUpToDate')}
+                  </p>
+                ) : null}
+
+                {ota.status === 'offline' ? (
+                  <p
+                    role="status"
+                    className="min-w-0 break-words text-xs text-[var(--amber)]"
+                  >
+                    {tSettings('otaOfflineNotice')}
+                  </p>
+                ) : null}
+
+                {ota.status === 'error' ? (
+                  <p
+                    role="status"
+                    className="min-w-0 break-words text-xs text-[var(--amber)]"
+                  >
+                    {tSettings('otaErrorNotice')}
+                  </p>
+                ) : null}
+
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={ota.status === 'checking' || busyApplyOta}
+                  onClick={() => void checkForUpdates(true)}
+                  data-testid="settings-ota-check-btn"
+                  className="w-full border border-[var(--line)] text-[var(--txt)] hover:bg-[var(--card2)]"
+                >
+                  <RefreshCw
+                    size={15}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                    className={cn(
+                      'shrink-0',
+                      ota.status === 'checking' && 'motion-safe:animate-spin',
+                    )}
+                  />
+                  <span>
+                    {ota.status === 'checking'
+                      ? tSettings('otaChecking')
+                      : tSettings('otaCheckBtn')}
+                  </span>
+                </Button>
+              </div>
+            ) : null}
           </Card>
         </div>
       </div>

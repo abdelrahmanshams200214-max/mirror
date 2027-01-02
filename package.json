@@ -27,6 +27,7 @@
     "@capacitor/splash-screen": "^7.0.5",
     "@capacitor/status-bar": "^7.0.6",
     "@capawesome/capacitor-android-edge-to-edge-support": "^7.2.3",
+    "@capgo/capacitor-updater": "^7.54.22",
     "@fontsource-variable/inter": "^6.0.0",
     "@fontsource-variable/noto-sans-arabic": "^6.0.0",
     "@fontsource/ibm-plex-sans-arabic": "^6.0.1",

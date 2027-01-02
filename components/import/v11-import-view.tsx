@@ -36,6 +36,7 @@ import {
   type ExecuteV11ImportResult,
   type V11VerificationReport,
 } from '@/lib/import/v11-verify';
+import { setOtaBusyFlag } from '@/components/providers/native-bridge-provider';
 import { exportTextFile } from '@/lib/platform/file-io';
 import { cn } from '@/lib/utils';
 
@@ -163,6 +164,7 @@ export function V11ImportView() {
     if (isDuplicate || !confirmed || cloudOfflineBlocked) return;
 
     setBusyExecute(true);
+    setOtaBusyFlag('importing', true);
     setErrorMessage(null);
     try {
       const transport =
@@ -200,6 +202,7 @@ export function V11ImportView() {
     } catch {
       setErrorMessage(t('errors.local_import_error'));
     } finally {
+      setOtaBusyFlag('importing', false);
       setBusyExecute(false);
     }
   }

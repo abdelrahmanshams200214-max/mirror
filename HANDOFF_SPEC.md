@@ -1,6 +1,6 @@
 # وثيقة الربط الموحّدة — HANDOFF_SPEC.md
 
-> آخر تحديث: 2027-01-02 | الإصدار المستهدف: **Milestone v1.3.5 — الهوية البصرية السويسرية الهادئة (`Quiet Minimal Swiss-Obsidian UI/UX Overhaul` — `ADR-20`)** | حالة الإصدار: **Phase 1–v1.2: GO ✅ (Pushed `a00e527` + CI `#53191866411` ✅ + Live Supabase `0001..0005` ✅) · v1.3 (`c72582c`): LOCAL 6-GATE PASS ✅ (`137/137` Vitest · `62/62` Playwright) · v1.3.5 (`ADR-20`): قيد التنفيذ الآن (`Chunks 1 → 2`) يتبعه `ui-visual-qa` ثم `mirror-auditor` قبل الإطلاق**
+> آخر تحديث: 2027-01-02 | الإصدار المستهدف: **Milestone v1.3 + v1.3.5 (`Quiet Minimal Swiss-Obsidian` — `ADR-20`, `APP_VERSION = '1.3.5'`)** | حالة الإصدار: **LOCAL LAUNCH GATE: GO ✅ (`837f9af` · `140/140` Vitest · `62/62` Playwright · `ui-visual-qa PASS ✅` · `mirror-auditor GO ✅ 9.6/10` · `0 P0 / 0 P1`) — HARD STOP محلي بانتظار موافقة المستخدم على تطبيق `0006` و`git push` ونشر Vercel**
 
 ## 0. خريطة التنسيق وتركيبة الموديلات المعتمدة (Model-Pinned Subagents)
 
@@ -37,15 +37,17 @@
 
 ---
 
-## 2. النطاق المكتمل (`Phase 1 → v1.3`) والمرحلة النشطة الحالية (`v1.3.5` ← الإطلاق)
+## 2. النطاق المكتمل (`Phase 1 → v1.3.5`) وبوابة الإطلاق الإنتاجي التالية
 1. **المكتمل والمُتحقّق منه محليًا بالكامل (`v1.3` — `e24a70f..c72582c`):**
    - إغلاق `P1-1` و`P1-2` و`P2-1` و`P2-2` (`0006` محليًا) و`P3-1` (`mirror-shell-v5`) و`P3-2` (`sb_publishable_` guard) + تغيير البريد الإلكتروني (`§9.7`).
-   - مؤقّت الأفعال الزمنية (`§8.2`) + سؤال العادة المتعثّرة (`§8.3` + `action_adjustments`) + القوالب الشخصية (`§5.10`) + تصدير CSV المحصّن بـ`UTF-8 BOM` وتحييد `CWE-1236` + تمرين الاستعادة المعزول (`§8.1`) + وثائق الإطلاق وجناح E2E `09` (`137/137` Vitest · `62/62` Playwright · `0` مخالفات أمنية).
-2. **المرحلة النشطة الآن — `Milestone v1.3.5` (`Quiet Minimal Swiss-Obsidian UI/UX Overhaul` — `ADR-20`):**
-   - `Chunk 1`: توكنات السكون والحدود الشعرية (`globals.css`, `theme-init.js`, `theme-provider.tsx`, `layout.tsx`, `ui/*`) + الغلاف النقي ومؤشّر المؤقّت في `AppShell` + ترقية شاشات **`التقدّم`** (`2×2`، بطاقة النتيجة وأعمدة الأيام السبعة في `progress-view-models.ts`، خريطة الأيام المدمجة، جدول الـ8 أسابيع الطباعي، الانتظام، التفكيك والسلاسل، الأهداف، العوائق) و`تفاصيل الأسبوع`.
-   - `Chunk 2`: شاشة **`اليوم`** (بطاقة الملخص + شريط الأيام السبعة التفاعلي في `view-models.ts` + الحاوية الموحّدة `divide-y` + تلميع المؤقّت والعادة المتعثّرة والسلبيات) + شاشة **`العادات`** (الحاوية الموحّدة) + شاشة **`الأهداف`** + `SettingsSheet` + البوابة السداسية الكاملة (`typecheck`, `lint`, `security:check`, `Vitest`, `build`, `Playwright 01..09`).
-3. **بوابة الإطلاق التالية (بعد `v1.3.5` مباشرةً وقبل `v1.4 APK`):**
-   - `ui-visual-qa` حي مقارن بالصور الخمس (`Gemini Helium High`) ← إيقاف الخادم ← `mirror-auditor` النهائي على `v1.3 + v1.3.5` (`Gemini Neon High` = `GO ✅`) ← بإذن المستخدم: تطبيق `0006` على `Mirror` Supabase + `git push origin main` ونجاح CI (`postgres:16`) + النشر على Vercel **وإغلاق آخر 5% في متصفح عادي (Chrome/Edge نافذة عادية + متخفية)** (Magic Link `/auth/callback` + `@supabase/ssr` ← الرفع الذرّي ← مزامنة نافذتين).
+   - مؤقّت الأفعال الزمنية (`§8.2`) + سؤال العادة المتعثّرة (`§8.3` + `action_adjustments`) + القوالب الشخصية (`§5.10`) + تصدير CSV المحصّن بـ`UTF-8 BOM` وتحييد `CWE-1236` + تمرين الاستعادة المعزول (`§8.1`) + وثائق الإطلاق وجناح E2E `09`.
+2. **المكتمل والمُتحقّق منه محليًا وبصريًا (`Milestone v1.3.5` — `a87e1a6..837f9af`, `ADR-20`):**
+   - `Chunk 1` (`a87e1a6`): توكنات السكون والحدود الشعرية (`#080c10` / `#0e141b` / `#131b24` و`#f8fafc` / `#ffffff` / `--amber: #9a4408`) + الغلاف والشريط السفلي النقي المعتمد على `bg-[var(--bg)]` المعتم بالكامل + شاشات **`التقدّم`** (`2×2` جوال / `4×1` حاسوب، بطاقة النتيجة وأعمدة الأيام السبعة في `progress-view-models.ts`، خريطة الأيام المدمجة بعناوين شهور كاملة، جدول الـ8 أسابيع الطباعي، الانتظام، التفكيك والسلاسل، الأهداف، العوائق) و`تفاصيل الأسبوع`.
+   - `Chunk 2` (`1457534`) + جولات التلميع البصري والتدقيقي (`e0d1ce6`, `fdd0732`, `837f9af`): شاشة **`اليوم`** (بطاقة الملخص + شريط الأيام السبعة التفاعلي في `view-models.ts` + الحاوية الموحّدة `divide-y` + تلميع المؤقّت والعادة المتعثّرة والسلبيات) + **`العادات`** + **`الأهداف`** + `SettingsSheet` + إغلاق `P2-1` (تسلسل `supersedes` في تعديل جلسة المؤقّت المتتالي مع `0` تعارضات `sync_conflicts`) و`P3-1` و`P3-2` (`140/140` Vitest · `62/62` Playwright · `ui-visual-qa PASS ✅` · `mirror-auditor GO ✅ 9.6/10`).
+3. **بوابة الإطلاق الحي التالية (بإذن المستخدم الصريح فقط — قبل `v1.4 Capacitor APK`):**
+   - تطبيق الهجرة الإضافية `0006_rls_initplan_and_fk_indexes.sql` على مشروع Supabase الحي الوحيد (`Mirror`) وتأكيد `0` تحذيرات `auth_rls_initplan` و`unindexed_foreign_keys`.
+   - `git push origin main` إلى `abdelrahmanshams200214-max/mirror` وتأكيد نجاح **GitHub Actions CI** (`app` + `postgres:16` على `0001..0006`).
+   - النشر على **Vercel Production** وضبط Auth Redirect URLs + **إغلاق آخر 5% في متصفح عادي (Chrome/Edge نافذة عادية + متخفية عبر HTTPS)**: Magic Link (`/auth/callback` + `@supabase/ssr`) ← الرفع الذرّي ← مزامنة نافذتين ← تمرين استعادة حي.
 
 ---
 
@@ -78,9 +80,9 @@
 
 ## 6. شروط القبول المفتوحة لـ `v1.3 + v1.3.5` والإطلاق الإنتاجي
 - [x] إغلاق `P1-1`, `P1-2`, `P2-1`, `P2-2` (`0006` محليًا), `P3-1` (`mirror-shell-v5`), `P3-2` (`sb_publishable_` guard)، وتغيير البريد (`§9.7`).
-- [x] إنجاز `§8.2` المؤقّت + `§8.3` العادة المتعثّرة + `§5.10` القوالب + `§8.1` CSV بـBOM وتمرين الاستعادة المعزول + وثائق الإطلاق وجناح E2E `09` (`137/137` Vitest · `62/62` Playwright).
-- [ ] إنجاز **`Milestone v1.3.5` (`ADR-20` `Chunks 1 → 2`)** واجتياز البوابة السداسية الكاملة (`typecheck` 0 · `lint` 0 · `security:check` 0 · `Vitest` 100% · `build` نظيف · `Playwright 01..09` 100%).
-- [ ] فحص بصري حي مقارن بالصور الخمس (`ui-visual-qa` على `Gemini Helium High` = `PASS ✅`) ← إيقاف الخادم ← تدقيق مستقل نهائي (`mirror-auditor` على `Gemini Neon High` = `GO ✅` مع `0 P0 / 0 P1`).
+- [x] إنجاز `§8.2` المؤقّت + `§8.3` العادة المتعثّرة + `§5.10` القوالب + `§8.1` CSV بـBOM وتمرين الاستعادة المعزول + وثائق الإطلاق وجناح E2E `09`.
+- [x] إنجاز **`Milestone v1.3.5` (`ADR-20` `Chunks 1 → 2` + التلميع `837f9af`)** واجتياز البوابة السداسية الكاملة (`typecheck` 0 · `lint` 0 · `security:check` 0 · `Vitest 140/140` · `build 30/30` نظيف · `Playwright 62/62` في تشغيل واحد نظيف).
+- [x] فحص بصري حي مقارن بالصور الخمس (`ui-visual-qa` على `Gemini Helium High` = **`PASS ✅`** مع التحقق المباشر من لقطة `final_step_219.png` و`0` أخطاء Console/CSP/شبكة) ← إيقاف الخادم ← تدقيق مستقل نهائي (`mirror-auditor` على `Gemini Neon High` `e0755f75` = **`GO ✅ 9.6/10`** مع `0 P0 / 0 P1` وإغلاق `P2-1`/`P2-2`/`P3-1`/`P3-2`).
 - [ ] بإذن المستخدم: تطبيق `0006` على Supabase الحي (`Mirror`) + رفع `main` لـGitHub ونجاح CI (`postgres:16`) + النشر على Vercel وإغلاق آخر 5% في متصفح عادي (Chrome/Edge نافذة عادية + متخفية).
 
 ---
@@ -93,6 +95,10 @@
   - `9fb0e6f` (`Chunk 2`): مؤقّت الأفعال الزمنية (`§8.2`) (`124/124` Vitest).
   - `065a3ed` (`Chunk 3`): سؤال العادة المتعثّرة (`§8.3` + `action_adjustments`) (`130/130` Vitest).
   - `5cdfd53` (`Chunk 4`): القوالب الشخصية (`§5.10`) + CSV بـ`UTF-8 BOM` وتحييد `CWE-1236` + تمرين الاستعادة المعزول (`§8.1`) (`137/137` Vitest).
-  - `c72582c` (`Chunk 5`): `mirror-shell-v5` + `APP_VERSION 1.3.0` + جناح Playwright `09` (`62/62` Playwright) + `docs/{restore-drill,acceptance,deferred,DEPLOY}.md` (`security:check` `0/219`).
-- **Milestone v1.3.5 — Quiet Minimal Swiss-Obsidian UI/UX Overhaul (`ADR-20`, `2027-01-02`, قيد التنفيذ):**
-  - اعتمد المستخدم `ADR-20` وخطة `docs/prompts/phase-5.5-v1.3.5-quiet-minimal-ui.md` (دفعتان `Chunk 1 → Chunk 2` على `mirror-executor` `Gemini Helium XHigh` تليهما بوابة `ui-visual-qa` المقارنة بالصور الخمس ثم `mirror-auditor` النهائي).
+  - `c72582c` (`Chunk 5`): `mirror-shell-v5` + `APP_VERSION` + جناح Playwright `09` (`62/62` Playwright) + `docs/{restore-drill,acceptance,deferred,DEPLOY}.md`.
+- **Milestone v1.3.5 — Quiet Minimal Swiss-Obsidian UI/UX Overhaul (`ADR-20`, `2027-01-02`, `GO ✅` LOCAL GATE):**
+  - `a87e1a6` (`Chunk 1`): توكنات `ADR-20` والغلاف النقي وشاشات `التقدّم` وتفاصيل الأسبوع والعوائق (`heroWeekDayBars`, `138/138` Vitest).
+  - `1457534` (`Chunk 2`): شريط الأيام السبعة في `اليوم` (`weekStripDays`) والقوائم الموحّدة `divide-y` في `اليوم` و`العادات` و`الأهداف` و`الإعدادات` (`139/139` Vitest · `62/62` Playwright).
+  - `e0d1ce6` + `fdd0732`: إغلاق جميع بنود `P1` الثمانية وبنود `P2` العشرة من جولة `ui-visual-qa` الأولى (خريطة الأيام، محاذاة `.num-iso`، `<bdi dir="ltr">`، أزرار هادئة، View Transitions، تعتيم الشريط السفلي، تثبيت E2E `#34`).
+  - **Final Independent Audit (`mirror-auditor` `e0755f75`, `Gemini Neon High`, `2027-01-02`):** **`GO ✅` — `9.6 / 10`** (`0 P0`, `0 P1`, تأكيد سلامة `0006` وحماية `0001..0005` و`lib/calc/*` و`lib/db/*` و`WCAG 2.2 AA`).
+  - `837f9af` (`Final Polish`): إغلاق `P2-1` (تسلسل `supersedes` في تعديل المؤقّت المتتالي + اختبار وحدة وتكامل `PGlite` بـ`0` تعارضات `sync_conflicts`)، `P3-1` (`--amber: #9a4408` في الفاتح)، `P3-2` (`<bdi dir="ltr" className="num-iso inline-block">` لـ`v10 / v11` و`(.json)` وزر استيراد هادئ ودمج `@media`) — البوابة السداسية الكاملة: `typecheck 0` · `lint 0/0` · `security:check 0/220` · `Vitest 140/140` · `build 30/30` · `Playwright 62/62` · `ui-visual-qa PASS ✅`.

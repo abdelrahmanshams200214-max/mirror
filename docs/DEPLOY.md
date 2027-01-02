@@ -1,6 +1,6 @@
 # دليل النشر والتشغيل — مرآة (Mirror Deploy Runbook)
 
-> **الإصدار المستهدف:** `v1.3.0` (`APP_VERSION = '1.3.0'`, `mirror-shell-v5`, الهجرات `0001..0006`)  
+> **الإصدار المستهدف:** `v1.3.5` (`APP_VERSION = '1.3.5'`, `mirror-shell-v5`, الهجرات `0001..0006`)  
 > **وثائق مكمّلة:** [`docs/restore-drill.md`](./restore-drill.md) · [`docs/acceptance.md`](./acceptance.md) · [`docs/deferred.md`](./deferred.md)
 
 ## 1. المتغيرات البيئية المطلوبة

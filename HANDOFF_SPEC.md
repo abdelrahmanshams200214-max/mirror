@@ -1,6 +1,6 @@
 # وثيقة الربط الموحّدة — HANDOFF_SPEC.md
 
-> آخر تحديث: 2027-01-02 | الإصدار المستهدف: **Milestone v1.4 — تغليف أندرويد والتحديث الهوائي الذاتي (`Capacitor 7 Android APK + Native UX + Self-Hosted OTA` — `ADR-21`, `com.mirror.app`, `APP_VERSION = '1.4.0'`)** | حالة الإصدار: **Web Production v1.3.5: LIVE & VERIFIED ✅ (`https://mirror-rho-bice.vercel.app`) · Milestone v1.4 (`b1df1b3`): LOCAL LAUNCH GATE GO ✅ (`9.7/10` · `185/185` Vitest · `62/62` Playwright · `ui-visual-qa PASS ✅` · `mirror-auditor GO ✅ 0 P0/0 P1/0 P2`) — HARD STOP محلي بانتظار موافقة المستخدم للرفع و`dry_run` ووسم `v1.4.0`**
+> آخر تحديث: 2027-01-02 | الإصدار المنشور حاليًا: **Milestone v1.4 (`v1.4.0` — Web PWA + Signed Android APK + Self-Hosted OTA · `ADR-21`, `com.mirror.app`)** | حالة الإصدار: **WEB + ANDROID PRODUCTION LIVE & VERIFIED ✅ (`https://mirror-rho-bice.vercel.app` · `CI #53278372436` ✅ · `Android Release #53284844249` ✅ · `GitHub Release v1.4.0` الموقّع + `OTA SHA-256` متطابق 100% ✅ · `mirror-auditor GO ✅ 9.7/10`)**
 
 ## 0. خريطة التنسيق وتركيبة الموديلات المعتمدة (Model-Pinned Subagents)
 
@@ -89,7 +89,7 @@
 - [x] إنجاز **`v1.4 Chunk 3`** (`12d4087`): محرّك `Self-Hosted OTA` (`notifyAppReady` + `statsUrl: ''` + `CapacitorHttp` + `minNativeVersion` + `SHA-256` + `Active-Task Guard`) + `17` اختبار وحدة.
 - [x] إنجاز **`v1.4 Chunk 4`** (`3874af6`) وتثبيت التدقيق (`b1df1b3`): توقيع `Release APK` عبر env + `R8/ProGuard` + `android-release.yml` + `SystemNavBarPlugin.java` + `resizeOnFullScreen: false` + `resetWhenUpdate: true` + `allowBackup="false"` + Allowlist صارمة في `security:check` + `docs/DEPLOY.md` + البوابة السداسية الكاملة (`185/185` Vitest · `62/62` Playwright · `0/280` `security:check` · `build:capacitor` · `cap sync android` · `generate-ota-manifest --dry-run`).
 - [x] جولة `ui-visual-qa` على الويب (`53bd42f6`, `Gemini Helium High` = **`PASS ✅`** مع `0 P0 / 0 P1`) ← إيقاف الخادم ← جولة `mirror-auditor` النهائية (`d91e217e`, `Gemini Neon High` = **`GO ✅ 9.7/10`** مع `0 P0 / 0 P1 / 0 P2`).
-- [ ] بإذن المستخدم: `git push origin main` + تشغيل اختبار جاف (`workflow_dispatch dry_run=true`) على GitHub Actions للتحقق من `Gradle/R8` ← إضافة `mirror://auth/callback` في Supabase والأسرار الـ6 في GitHub Secrets ← دفع الوسم `v1.4.0` لإصدار أول `mirror-v1.4.0-release.apk` موقّع.
+- [x] بإذن المستخدم: `git push origin main` (`CI #53278372436` ✅ + `Vercel READY` ✅) + اختبار `dry_run=true` (`#53278402628` ✅) + إعداد الأسرار الـ6 ودفع الوسم **`v1.4.0`** (`Android Release #53284844249` ✅ — نشر `mirror-v1.4.0-release.apk` الموقّع `5.09 MB` + `mirror-ota-v1.4.0.zip` `3.38 MB` + `ota-manifest.json` بتطابق `SHA-256` حي 100%).
 
 ---
 
@@ -120,3 +120,7 @@
   - `3874af6` (`Chunk 4`): توقيع `Gradle` من env + `R8/ProGuard` + مولّد ZIP POSIX + `.github/workflows/android-release.yml` + حارس الأذونات في `security:check` + `APP_VERSION = '1.4.0'` + `docs/DEPLOY.md` (`183/183` Vitest · `62/62` Playwright).
   - **Live Web Zero-Regression `ui-visual-qa` (`53bd42f6`, `Gemini Helium High`):** **`PASS ✅`** (`0 P0 / 0 P1`, `0` أخطاء Console/CSP/شبكة/تجاوز أفقي).
   - **Independent Audit (`mirror-auditor` `d91e217e`, `Gemini Neon High`):** `CONDITIONAL GO ⚠️ (8.6/10)` ← أُغلقت كل الملاحظات العشر (`P1-1..P1-3`, `P2-1..P2-4`, `P3-1..P3-3`) في **`b1df1b3`** (`SystemNavBarPlugin.java`, `resizeOnFullScreen: false`, `resetWhenUpdate: true`, `allowBackup="false"`, Allowlist صارمة في `security:check`, حارس `IS_PRERELEASE`/`make_latest`) ← إعادة التدقيق: **`GO ✅ — 9.7 / 10`** (`0 P0 / 0 P1 / 0 P2` · `typecheck 0` · `lint 0/0` · `security:check 0/280` · `Vitest 185/185` · `Playwright 62/62` · `build:capacitor` + `cap sync android` + `generate-ota-manifest --dry-run` ✅).
+  - **Android Production Release (`v1.4.0`, `2027-01-02`, LIVE & VERIFIED ✅):**
+    - `CI #53278372436` (`7c5e0d6`): `PostgreSQL 16` (`42s`) + `App & Build` (`55s`) ✅ · `Vercel Production` (`dpl_HcMEU9hqbefNgssMhnyB7mrDjBpW`): `READY` ✅.
+    - `Android Release dry-run #53278402628`: `success` (`2m49s`) ✅ · **`Android Release v1.4.0 #53284844249`**: **`success` (`20/20` خطوة)** ✅.
+    - **GitHub Release `v1.4.0`** (`https://github.com/abdelrahmanshams200214-max/mirror/releases/tag/v1.4.0`): `mirror-v1.4.0-release.apk` (`5.09 MB` موقّع + R8) + `mirror-ota-v1.4.0.zip` (`3.38 MB`) + `ota-manifest.json` (`SHA-256` متطابق حيًا `100%`).

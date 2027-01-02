@@ -7,12 +7,15 @@ import { parseOtaManifest } from '@/lib/native/ota-updater';
 import {
   buildDeterministicZip,
   buildOtaManifestObject,
+  compareSemver,
   computeSha256Hex,
   crc32,
   generateOtaArtifacts,
   listZipEntries,
   normalizeZipPath,
   parseCliArgs,
+  readAppVersion,
+  readMinNativeVersion,
 } from '../../scripts/generate-ota-manifest.mjs';
 
 const tempDirs: string[] = [];
@@ -224,5 +227,137 @@ describe('OTA Bundle & Manifest Generator (pure Node POSIX ZIP + SHA-256)', () =
         sha256: 'short',
       }),
     ).toThrow(/SHA-256/);
+  });
+
+  it('auto-reads minNativeVersion (1.4.0) with version (1.4.1) from lib/data/constants.ts and honors override priority', () => {
+    const prevEnv = process.env.MIRROR_MIN_NATIVE_VERSION;
+    delete process.env.MIRROR_MIN_NATIVE_VERSION;
+    try {
+      // Real repo constants verification
+      expect(readAppVersion(process.cwd())).toBe('1.4.1');
+      expect(readMinNativeVersion(process.cwd())).toBe('1.4.0');
+
+      const root = createTempFixtureDir();
+      const outDir = path.join(root, 'out');
+      const constantsDir = path.join(root, 'lib', 'data');
+      fs.mkdirSync(outDir, { recursive: true });
+      fs.mkdirSync(constantsDir, { recursive: true });
+      fs.writeFileSync(path.join(outDir, 'index.html'), '<html>ok</html>');
+      fs.writeFileSync(
+        path.join(constantsDir, 'constants.ts'),
+        "export const APP_VERSION = '1.4.1' as const;\nexport const MIN_NATIVE_VERSION = '1.4.0' as const;\n",
+        'utf8',
+      );
+
+      // 1. Default reads from constants.ts — NEVER mirrors APP_VERSION
+      const fromConstants = generateOtaArtifacts({
+        repoRoot: root,
+        outDir: 'out',
+        dryRun: true,
+      });
+      expect(fromConstants.version).toBe('1.4.1');
+      expect(fromConstants.minNativeVersion).toBe('1.4.0');
+      expect(fromConstants.manifest.minNativeVersion).toBe('1.4.0');
+
+      // 2. Env var overrides constants.ts
+      process.env.MIRROR_MIN_NATIVE_VERSION = '1.4.1';
+      const fromEnv = generateOtaArtifacts({
+        repoRoot: root,
+        outDir: 'out',
+        dryRun: true,
+      });
+      expect(fromEnv.minNativeVersion).toBe('1.4.1');
+
+      // 3. Explicit option / --min-native overrides env var
+      const parsedAlias = parseCliArgs(['--min-native', '1.4.0', '--dry-run']);
+      expect(parsedAlias.minNativeVersion).toBe('1.4.0');
+      const fromExplicit = generateOtaArtifacts({
+        repoRoot: root,
+        outDir: 'out',
+        minNativeVersion: parsedAlias.minNativeVersion ?? undefined,
+        dryRun: true,
+      });
+      expect(fromExplicit.minNativeVersion).toBe('1.4.0');
+    } finally {
+      if (prevEnv === undefined) {
+        delete process.env.MIRROR_MIN_NATIVE_VERSION;
+      } else {
+        process.env.MIRROR_MIN_NATIVE_VERSION = prevEnv;
+      }
+    }
+  });
+
+  it('rejects minNativeVersion > version using strict SemVer precedence', () => {
+    expect(compareSemver('1.4.0', '1.4.1')).toBe(-1);
+    expect(compareSemver('1.4.1', '1.4.1')).toBe(0);
+    expect(compareSemver('1.4.2', '1.4.1')).toBe(1);
+    expect(compareSemver('1.4.1', '1.4.1-beta.1')).toBe(1);
+
+    const root = createTempFixtureDir();
+    const outDir = path.join(root, 'out');
+    fs.mkdirSync(outDir, { recursive: true });
+    fs.writeFileSync(path.join(outDir, 'index.html'), '<html>ok</html>');
+
+    expect(() =>
+      generateOtaArtifacts({
+        repoRoot: root,
+        outDir: 'out',
+        version: '1.4.1',
+        minNativeVersion: '1.4.2',
+        dryRun: true,
+      }),
+    ).toThrow(/minNativeVersion \(1\.4\.2\) cannot be greater than version \(1\.4\.1\)/);
+
+    expect(() =>
+      generateOtaArtifacts({
+        repoRoot: root,
+        outDir: 'out',
+        version: '1.4.1-beta.1',
+        minNativeVersion: '1.4.1',
+        dryRun: true,
+      }),
+    ).toThrow(/minNativeVersion \(1\.4\.1\) cannot be greater than version \(1\.4\.1-beta\.1\)/);
+
+    expect(() =>
+      buildOtaManifestObject({
+        version: '1.4.1',
+        minNativeVersion: '2.0.0',
+        sha256: 'a'.repeat(64),
+      }),
+    ).toThrow(/cannot be greater than version/);
+  });
+
+  it('rejects forbidden PWA files (sw.js or manifest.webmanifest) inside outDir', () => {
+    const rootSw = createTempFixtureDir();
+    const outSw = path.join(rootSw, 'out');
+    fs.mkdirSync(outSw, { recursive: true });
+    fs.writeFileSync(path.join(outSw, 'index.html'), '<html>ok</html>');
+    fs.writeFileSync(path.join(outSw, 'sw.js'), 'self.addEventListener("fetch", () => {});');
+
+    expect(() =>
+      generateOtaArtifacts({
+        repoRoot: rootSw,
+        outDir: 'out',
+        version: '1.4.1',
+        minNativeVersion: '1.4.0',
+        dryRun: true,
+      }),
+    ).toThrow(/Forbidden PWA file "sw\.js"/);
+
+    const rootManifest = createTempFixtureDir();
+    const outManifest = path.join(rootManifest, 'out');
+    fs.mkdirSync(outManifest, { recursive: true });
+    fs.writeFileSync(path.join(outManifest, 'index.html'), '<html>ok</html>');
+    fs.writeFileSync(path.join(outManifest, 'manifest.webmanifest'), '{}');
+
+    expect(() =>
+      generateOtaArtifacts({
+        repoRoot: rootManifest,
+        outDir: 'out',
+        version: '1.4.1',
+        minNativeVersion: '1.4.0',
+        dryRun: true,
+      }),
+    ).toThrow(/Forbidden PWA file "manifest\.webmanifest"/);
   });
 });

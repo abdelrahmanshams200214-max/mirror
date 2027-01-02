@@ -9,9 +9,15 @@ const DEFAULT_REPO_RELEASES_DOWNLOAD_BASE =
   'https://github.com/abdelrahmanshams200214-max/mirror/releases/download';
 
 const SEMVER_RE =
-  /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+  /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
+const NUMERIC_ID_RE = /^\d+$/;
 const SHA256_RE = /^[0-9a-f]{64}$/;
 const CONTROL_CHAR_RE = /[\u0000-\u001F\u007F]/;
+const FORBIDDEN_OTA_BASENAMES = new Set(['sw.js', 'manifest.webmanifest']);
+const CONSTANT_VERSION_PATTERNS = {
+  APP_VERSION: /export\s+const\s+APP_VERSION\s*=\s*['"]([^'"]+)['"]/,
+  MIN_NATIVE_VERSION: /export\s+const\s+MIN_NATIVE_VERSION\s*=\s*['"]([^'"]+)['"]/,
+};
 
 // Fixed DOS timestamp (1980-01-01 00:00:00) for deterministic ZIP output across OSes
 const DOS_MOD_TIME = 0x0000;
@@ -77,25 +83,93 @@ export function normalizeZipPath(rawPath) {
   return normalized;
 }
 
+function parseSemverParts(cleaned, label = 'version') {
+  const match = SEMVER_RE.exec(cleaned);
+  if (!match) {
+    throw new Error(`Invalid SemVer for ${label}: "${cleaned}"`);
+  }
+  const major = Number(match[1]);
+  const minor = Number(match[2]);
+  const patch = Number(match[3]);
+  const prerelease = match[4] ? match[4].split('.') : [];
+  if (
+    !Number.isSafeInteger(major) ||
+    !Number.isSafeInteger(minor) ||
+    !Number.isSafeInteger(patch) ||
+    prerelease.some((id) => id.length === 0)
+  ) {
+    throw new Error(`Invalid SemVer for ${label}: "${cleaned}"`);
+  }
+  return { major, minor, patch, prerelease };
+}
+
 /** Strips an optional leading `v` and validates strict SemVer format. */
 export function normalizeSemver(rawVersion, label = 'version') {
   if (typeof rawVersion !== 'string') {
     throw new Error(`${label} must be a string`);
   }
   const cleaned = rawVersion.trim().replace(/^v/i, '');
-  if (!SEMVER_RE.test(cleaned)) {
-    throw new Error(`Invalid SemVer for ${label}: "${rawVersion}"`);
-  }
+  parseSemverParts(cleaned, label);
   return cleaned;
 }
 
-/** Reads `APP_VERSION` from `lib/data/constants.ts`, defaulting to `'1.4.0'`. */
-export function readAppVersion(repoRoot = process.cwd()) {
+/**
+ * Compares two SemVer strings (`a < b => -1`, `a === b => 0`, `a > b => 1`).
+ * Build metadata is ignored and prerelease precedence follows SemVer 2.0.0.
+ */
+export function compareSemver(a, b) {
+  const pa = parseSemverParts(normalizeSemver(a, 'versionA'), 'versionA');
+  const pb = parseSemverParts(normalizeSemver(b, 'versionB'), 'versionB');
+
+  if (pa.major !== pb.major) return pa.major < pb.major ? -1 : 1;
+  if (pa.minor !== pb.minor) return pa.minor < pb.minor ? -1 : 1;
+  if (pa.patch !== pb.patch) return pa.patch < pb.patch ? -1 : 1;
+
+  if (pa.prerelease.length === 0 && pb.prerelease.length === 0) return 0;
+  if (pa.prerelease.length === 0) return 1;
+  if (pb.prerelease.length === 0) return -1;
+
+  const len = Math.max(pa.prerelease.length, pb.prerelease.length);
+  for (let i = 0; i < len; i += 1) {
+    const idA = pa.prerelease[i];
+    const idB = pb.prerelease[i];
+    if (idA === undefined) return -1;
+    if (idB === undefined) return 1;
+    if (idA === idB) continue;
+
+    const numA = NUMERIC_ID_RE.test(idA);
+    const numB = NUMERIC_ID_RE.test(idB);
+    if (numA && numB) {
+      const valA = Number(idA);
+      const valB = Number(idB);
+      if (valA !== valB) return valA < valB ? -1 : 1;
+      continue;
+    }
+    if (numA) return -1;
+    if (numB) return 1;
+    return idA < idB ? -1 : 1;
+  }
+
+  return 0;
+}
+
+function readVersionFromConstants(constantName, fallback, repoRoot = process.cwd()) {
   const constantsPath = path.join(repoRoot, 'lib', 'data', 'constants.ts');
-  if (!fs.existsSync(constantsPath)) return '1.4.0';
+  if (!fs.existsSync(constantsPath)) return fallback;
   const source = fs.readFileSync(constantsPath, 'utf8');
-  const match = /export\s+const\s+APP_VERSION\s*=\s*['"]([^'"]+)['"]/.exec(source);
-  return match ? normalizeSemver(match[1], 'APP_VERSION') : '1.4.0';
+  const pattern = CONSTANT_VERSION_PATTERNS[constantName];
+  const match = pattern.exec(source);
+  return match ? normalizeSemver(match[1], constantName) : fallback;
+}
+
+/** Reads `APP_VERSION` from `lib/data/constants.ts`, defaulting to `'1.4.1'`. */
+export function readAppVersion(repoRoot = process.cwd()) {
+  return readVersionFromConstants('APP_VERSION', '1.4.1', repoRoot);
+}
+
+/** Reads `MIN_NATIVE_VERSION` from `lib/data/constants.ts`, defaulting to `'1.4.0'`. */
+export function readMinNativeVersion(repoRoot = process.cwd()) {
+  return readVersionFromConstants('MIN_NATIVE_VERSION', '1.4.0', repoRoot);
 }
 
 function compareCodeUnits(a, b) {
@@ -314,6 +388,11 @@ export function buildOtaManifestObject({
 }) {
   const cleanVersion = normalizeSemver(version, 'version');
   const cleanMinNative = normalizeSemver(minNativeVersion, 'minNativeVersion');
+  if (compareSemver(cleanMinNative, cleanVersion) > 0) {
+    throw new Error(
+      `minNativeVersion (${cleanMinNative}) cannot be greater than version (${cleanVersion})`,
+    );
+  }
   const cleanSha = String(sha256).trim().toLowerCase();
   if (!SHA256_RE.test(cleanSha)) {
     throw new Error(`Invalid SHA-256 hex digest: "${sha256}"`);
@@ -357,6 +436,7 @@ export function parseCliArgs(argv) {
       arg === '--out-dir' ||
       arg === '--dist-dir' ||
       arg === '--version' ||
+      arg === '--min-native' ||
       arg === '--min-native-version' ||
       arg === '--published-at'
     ) {
@@ -366,7 +446,9 @@ export function parseCliArgs(argv) {
       if (arg === '--out-dir') opts.outDir = next;
       if (arg === '--dist-dir') opts.distDir = next;
       if (arg === '--version') opts.version = next;
-      if (arg === '--min-native-version') opts.minNativeVersion = next;
+      if (arg === '--min-native' || arg === '--min-native-version') {
+        opts.minNativeVersion = next;
+      }
       if (arg === '--published-at') opts.publishedAt = next;
       i += 1;
       continue;
@@ -385,15 +467,30 @@ export function generateOtaArtifacts(options = {}) {
     options.version ?? readAppVersion(repoRoot),
     'version',
   );
+  const envMinNative = process.env.MIRROR_MIN_NATIVE_VERSION?.trim() || null;
   const minNativeVersion = normalizeSemver(
-    options.minNativeVersion ?? version,
+    options.minNativeVersion ?? envMinNative ?? readMinNativeVersion(repoRoot),
     'minNativeVersion',
   );
+  if (compareSemver(minNativeVersion, version) > 0) {
+    throw new Error(
+      `minNativeVersion (${minNativeVersion}) cannot be greater than version (${version})`,
+    );
+  }
   const dryRun = Boolean(options.dryRun);
 
   const collected = collectFilesSorted(outDirAbs);
   if (collected.length === 0) {
     throw new Error(`No files found in ${outDirAbs}. Run npm run build:capacitor first.`);
+  }
+
+  for (const item of collected) {
+    const baseName = path.posix.basename(item.zipPath);
+    if (FORBIDDEN_OTA_BASENAMES.has(baseName)) {
+      throw new Error(
+        `Forbidden PWA file "${item.zipPath}" found in OTA outDir. Ensure build:capacitor strips PWA artifacts before packaging.`,
+      );
+    }
   }
 
   const zipEntries = collected.map((item) => ({
@@ -480,7 +577,7 @@ if (isDirectExecution) {
     const result = generateOtaArtifacts(cli);
     const modeLabel = result.dryRun ? 'DRY-RUN (temp cleaned)' : result.outputDir;
     console.log(
-      `generate-ota-manifest PASSED — ${result.zipFilename} (${result.fileCount} files, ${result.zipBytes} bytes, sha256=${result.sha256}) -> ${modeLabel}`,
+      `generate-ota-manifest PASSED — ${result.zipFilename} (version=${result.version}, minNativeVersion=${result.minNativeVersion}, ${result.fileCount} files, ${result.zipBytes} bytes, sha256=${result.sha256}) -> ${modeLabel}`,
     );
   } catch (err) {
     console.error(

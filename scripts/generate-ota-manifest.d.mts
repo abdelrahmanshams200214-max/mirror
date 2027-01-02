@@ -57,7 +57,9 @@ export function crc32(buffer: Buffer | Uint8Array): number;
 export function computeSha256Hex(buffer: Buffer | Uint8Array): string;
 export function normalizeZipPath(rawPath: string): string;
 export function normalizeSemver(rawVersion: string, label?: string): string;
+export function compareSemver(a: string, b: string): -1 | 0 | 1;
 export function readAppVersion(repoRoot?: string): string;
+export function readMinNativeVersion(repoRoot?: string): string;
 export function collectFilesSorted(
   dirAbs: string,
 ): Array<{ absPath: string; zipPath: string }>;

@@ -14,6 +14,7 @@ const NEXT_BIN = path.join(ROOT, 'node_modules', 'next', 'dist', 'bin', 'next');
  */
 const STASH_TARGETS = [
   'proxy.ts',
+  'app/manifest.ts',
   'app/auth/callback/route.ts',
   'app/[locale]/(app)/goals/[id]/page.tsx',
   'app/[locale]/(app)/goals/[id]/edit/page.tsx',
@@ -108,6 +109,35 @@ function writeRootRedirectHtml() {
   fs.writeFileSync(path.join(OUT_DIR, 'index.html'), html, 'utf8');
 }
 
+function cleanupAndVerifyNoPwaLeakage() {
+  for (const rel of ['sw.js', 'manifest.webmanifest']) {
+    const targetAbs = path.join(OUT_DIR, rel);
+    if (fs.existsSync(targetAbs)) {
+      fs.rmSync(targetAbs, { force: true });
+    }
+    if (fs.existsSync(targetAbs)) {
+      throw new Error(
+        `build:capacitor PWA leakage check FAILED — ${rel} still exists in out/`,
+      );
+    }
+  }
+
+  for (const relHtml of ['ar/today/index.html', 'en/today/index.html']) {
+    const htmlAbs = path.join(OUT_DIR, relHtml);
+    if (!fs.existsSync(htmlAbs)) {
+      throw new Error(
+        `build:capacitor verification FAILED — missing expected page out/${relHtml}`,
+      );
+    }
+    const html = fs.readFileSync(htmlAbs, 'utf8');
+    if (/\brel\s*=\s*["']manifest["']/i.test(html)) {
+      throw new Error(
+        `build:capacitor PWA leakage check FAILED — found rel="manifest" in out/${relHtml}`,
+      );
+    }
+  }
+}
+
 function main() {
   if (fs.existsSync(STASH_DIR)) {
     const leftover = fs.readdirSync(STASH_DIR);
@@ -156,6 +186,7 @@ function main() {
     }
 
     writeRootRedirectHtml();
+    cleanupAndVerifyNoPwaLeakage();
     exitCode = 0;
   } finally {
     restoreStashedFiles();

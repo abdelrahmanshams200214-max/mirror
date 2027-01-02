@@ -1,6 +1,6 @@
 {
   "name": "mirror",
-  "version": "0.1.0",
+  "version": "1.4.1",
   "private": true,
   "description": "Mirror (مرآة) — Bilingual (AR RTL / EN LTR), offline-first goal and habit commitment tracker",
   "scripts": {
@@ -29,7 +29,6 @@
     "@capawesome/capacitor-android-edge-to-edge-support": "^7.2.3",
     "@capgo/capacitor-updater": "^7.54.22",
     "@fontsource-variable/inter": "^6.0.0",
-    "@fontsource-variable/noto-sans-arabic": "^6.0.0",
     "@fontsource/ibm-plex-sans-arabic": "^6.0.1",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.121.0",

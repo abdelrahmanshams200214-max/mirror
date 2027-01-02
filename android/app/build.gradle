@@ -2,11 +2,11 @@ apply plugin: 'com.android.application'
 
 def resolvedVersionName = System.getenv("ANDROID_VERSION_NAME")?.trim()
 if (!resolvedVersionName) {
-    resolvedVersionName = "1.4.0"
+    resolvedVersionName = "1.4.1"
 }
 def cleanSemver = resolvedVersionName.startsWith("v") ? resolvedVersionName.substring(1) : resolvedVersionName
 def semverParts = cleanSemver.split("\\.")
-def computedVersionCode = 10400
+def computedVersionCode = 10401
 if (semverParts.length >= 3) {
     def majorPart = semverParts[0].replaceAll(/[^0-9].*$/, "")
     def minorPart = semverParts[1].replaceAll(/[^0-9].*$/, "")
@@ -69,6 +69,11 @@ android {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    packaging {
+        resources {
+            excludes += ['DebugProbesKt.bin', 'META-INF/AL2.0', 'META-INF/LGPL2.1']
         }
     }
 }

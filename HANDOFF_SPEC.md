@@ -1,6 +1,6 @@
 # وثيقة الربط الموحّدة — HANDOFF_SPEC.md
 
-> آخر تحديث: 2027-01-02 | الإصدار المستهدف: **Milestone v1.4 — تغليف أندرويد والتحديث الهوائي الذاتي (`Capacitor 7 Android APK + Native UX + Self-Hosted OTA` — `ADR-21`, `com.mirror.app`, `APP_VERSION = '1.4.0'`)** | حالة الإصدار: **Web Production v1.3.5: LIVE & VERIFIED ✅ (`https://mirror-rho-bice.vercel.app` · `7700d86` + CI `#53250921645` ✅ + Live Supabase `0001..0006` ✅) · Milestone v1.4 (`ADR-21`): قيد التنفيذ الآن (`Chunks 1 → 4`) يتبعه `ui-visual-qa` (تأكيد صفر تراجع ويب) ثم `mirror-auditor` قبل أي رفع أو Tag**
+> آخر تحديث: 2027-01-02 | الإصدار المستهدف: **Milestone v1.4 — تغليف أندرويد والتحديث الهوائي الذاتي (`Capacitor 7 Android APK + Native UX + Self-Hosted OTA` — `ADR-21`, `com.mirror.app`, `APP_VERSION = '1.4.0'`)** | حالة الإصدار: **Web Production v1.3.5: LIVE & VERIFIED ✅ (`https://mirror-rho-bice.vercel.app`) · Milestone v1.4 (`b1df1b3`): LOCAL LAUNCH GATE GO ✅ (`9.7/10` · `185/185` Vitest · `62/62` Playwright · `ui-visual-qa PASS ✅` · `mirror-auditor GO ✅ 0 P0/0 P1/0 P2`) — HARD STOP محلي بانتظار موافقة المستخدم للرفع و`dry_run` ووسم `v1.4.0`**
 
 ## 0. خريطة التنسيق وتركيبة الموديلات المعتمدة (Model-Pinned Subagents)
 
@@ -47,11 +47,11 @@
    - طُبّقت `0006_rls_initplan_and_fk_indexes.sql` على Supabase الحي الوحيد (`Mirror`) وهبطت `auth_rls_initplan` (`23 → 0`) و`unindexed_foreign_keys` (`4 → 0`).
    - رُفع `main` (`7700d86`) ونجح **GitHub Actions CI (`#53250921645`)** (`app` + `postgres:16` على `0001..0006`).
    - نُشر الإنتاج على **Vercel** (`https://mirror-rho-bice.vercel.app`) بترويسات أمان كاملة وضُبطت Auth URLs + Custom SMTP، وأُثبت دخول Magic Link ومزامنة نافذتين حيّتين (`profiles`, `actions`, `action_targets`) بصفر أخطاء.
-4. **المرحلة النشطة الآن (`Milestone v1.4` — `ADR-21`, `Chunks 1 → 4`):**
-   - `Chunk 1`: البناء المزدوج (`NEXT_BUILD_TARGET=capacitor` + `scripts/build-capacitor.mjs`) + 5 مسارات `query-param` ساكنة في `lib/platform/routes.ts` + `mirror://auth/callback` Deep Link + رسالة `429` الواضحة في `AuthView` + تخطي وإلغاء `sw.js` داخل أندرويد WebView.
-   - `Chunk 2`: حزم `Capacitor 7` + مشروع `android/` بأذونات `INTERNET` و`ACCESS_NETWORK_STATE` فقط + Android 15 Edge-to-Edge (`--safe-top`/`--safe-bottom`) + `system-bars.ts` الديناميكي + مكدّس زر الرجوع الخماسي (`back-handler.ts`) + هندسة `IME` (`keyboard.ts`) + `file-io.ts` (`Filesystem.Cache` + `Share`) + `appStateChange` + `haptics.ts` الاختياري.
-   - `Chunk 3`: محرّك `Self-Hosted OTA` (`lib/native/ota-updater.ts` + `@capgo/capacitor-updater` `autoUpdate: false` + `notifyAppReady` + `CapacitorHttp` بمهلة `8s` + `minNativeVersion` + `SHA-256` + `Active-Task Guard`).
-   - `Chunk 4`: توقيع `Release APK` عبر متغيرات البيئة + `R8/ProGuard` + `scripts/generate-ota-manifest.mjs` + `.github/workflows/android-release.yml` + حارس الأذونات/Keystore في `scripts/security-check.mjs` + تحديث `docs/DEPLOY.md` + البوابة السداسية الكاملة على الويب (`62/62 Playwright`) وإثبات بناء `out/` و`cap sync android`.
+4. **المكتمل والمُتحقّق منه محليًا (`Milestone v1.4` — `af9f566..b1df1b3`, `ADR-21`, `GO ✅ 9.7/10`):**
+   - `Chunk 1` (`f8eb608`): البناء المزدوج (`NEXT_BUILD_TARGET=capacitor` + `scripts/build-capacitor.mjs`) + 5 مسارات `query-param` ساكنة في `lib/platform/routes.ts` + `mirror://auth/callback` Deep Link + رسالة `429` الواضحة + تعطيل وإلغاء `sw.js` داخل أندرويد WebView.
+   - `Chunk 2` (`288fc14`): حزم `Capacitor 7` + مشروع `android/` بأذونات `INTERNET` و`ACCESS_NETWORK_STATE` فقط + Android 15 Edge-to-Edge + `system-bars.ts` + مكدّس زر الرجوع الخماسي (`back-handler.ts`) + هندسة `IME` (`keyboard.ts`) + `file-io.ts` (`Directory.Cache` + `Share`) + `appStateChange` + `haptics.ts` الاختياري.
+   - `Chunk 3` (`12d4087`): محرّك `Self-Hosted OTA` (`lib/native/ota-updater.ts` + `@capgo/capacitor-updater@7.54.22` بوضع `autoUpdate: false` و`statsUrl: ''` + `notifyAppReady` + `CapacitorHttp` بمهلة `8s` + `minNativeVersion` + `SHA-256` + `Active-Task Guard`).
+   - `Chunk 4` (`3874af6`) + التثبيت النهائي بعد التدقيق (`b1df1b3`): توقيع `Release APK` من env + `R8/ProGuard` + مولّد ZIP بمسارات POSIX + `.github/workflows/android-release.yml` (مع حماية `IS_PRERELEASE`/`make_latest`) + `SystemNavBarPlugin.java` لأيقونات شريط التنقل الفاتح + `resizeOnFullScreen: false` + `resetWhenUpdate: true` + `android:allowBackup="false"` + Allowlist صارمة في `scripts/security-check.mjs` + إخفاء الاهتزاز عن الويب + تحديث `docs/DEPLOY.md`.
 
 ---
 
@@ -84,11 +84,12 @@
 
 ## 6. شروط القبول المفتوحة لـ `Milestone v1.4` (`ADR-21`)
 - [x] إغلاق كامل `v1.3 + v1.3.5` وإطلاق الويب الإنتاجي الحي (`https://mirror-rho-bice.vercel.app` · `0001..0006` · CI `#53250921645` · Magic Link PKCE + مزامنة نافذتين حيّتين بـ`0` أخطاء).
-- [ ] إنجاز **`v1.4 Chunk 1`**: البناء المزدوج `npm run build:capacitor` (`out/`) + 5 مسارات `query-param` + `mirror://auth/callback` + رسالة `429` + تعطيل `sw.js` داخل أندرويد.
-- [ ] إنجاز **`v1.4 Chunk 2`**: `Capacitor 7 Android` + Edge-to-Edge + `system-bars.ts` + مكدّس الرجوع الخماسي + `IME` + `file-io.ts` + `appStateChange` + `haptics.ts` + `npx cap sync android`.
-- [ ] إنجاز **`v1.4 Chunk 3`**: محرّك `Self-Hosted OTA` (`notifyAppReady` + `CapacitorHttp` + `minNativeVersion` + `SHA-256` + `Active-Task Guard`) + اختبارات وحدة كاملة.
-- [ ] إنجاز **`v1.4 Chunk 4`**: توقيع `Release APK` عبر env + `R8/ProGuard` + `android-release.yml` + حارس الأذونات في `security:check` + `docs/DEPLOY.md` + البوابة السداسية الكاملة (`62/62 Playwright` + `npm run build:capacitor`).
-- [ ] جولة `ui-visual-qa` (تأكيد صفر تراجع على الويب) ← إيقاف الخادم ← جولة `mirror-auditor` النهائية (`Gemini Neon High` = `GO ✅` مع `0 P0 / 0 P1`) ← توقف محلي `HARD STOP` قبل الرفع وإعداد أسرار `Keystore` ودفع Tag `v1.4.0`.
+- [x] إنجاز **`v1.4 Chunk 1`** (`f8eb608`): البناء المزدوج `npm run build:capacitor` (`42/42` في `out/`) + 5 مسارات `query-param` + `mirror://auth/callback` + رسالة `429` + تعطيل وإلغاء `sw.js` داخل أندرويد.
+- [x] إنجاز **`v1.4 Chunk 2`** (`288fc14`): `Capacitor 7 Android` + Edge-to-Edge + `system-bars.ts` + مكدّس الرجوع الخماسي + `IME` + `file-io.ts` + `appStateChange` + `haptics.ts` + `npx cap sync android`.
+- [x] إنجاز **`v1.4 Chunk 3`** (`12d4087`): محرّك `Self-Hosted OTA` (`notifyAppReady` + `statsUrl: ''` + `CapacitorHttp` + `minNativeVersion` + `SHA-256` + `Active-Task Guard`) + `17` اختبار وحدة.
+- [x] إنجاز **`v1.4 Chunk 4`** (`3874af6`) وتثبيت التدقيق (`b1df1b3`): توقيع `Release APK` عبر env + `R8/ProGuard` + `android-release.yml` + `SystemNavBarPlugin.java` + `resizeOnFullScreen: false` + `resetWhenUpdate: true` + `allowBackup="false"` + Allowlist صارمة في `security:check` + `docs/DEPLOY.md` + البوابة السداسية الكاملة (`185/185` Vitest · `62/62` Playwright · `0/280` `security:check` · `build:capacitor` · `cap sync android` · `generate-ota-manifest --dry-run`).
+- [x] جولة `ui-visual-qa` على الويب (`53bd42f6`, `Gemini Helium High` = **`PASS ✅`** مع `0 P0 / 0 P1`) ← إيقاف الخادم ← جولة `mirror-auditor` النهائية (`d91e217e`, `Gemini Neon High` = **`GO ✅ 9.7/10`** مع `0 P0 / 0 P1 / 0 P2`).
+- [ ] بإذن المستخدم: `git push origin main` + تشغيل اختبار جاف (`workflow_dispatch dry_run=true`) على GitHub Actions للتحقق من `Gradle/R8` ← إضافة `mirror://auth/callback` في Supabase والأسرار الـ6 في GitHub Secrets ← دفع الوسم `v1.4.0` لإصدار أول `mirror-v1.4.0-release.apk` موقّع.
 
 ---
 
@@ -111,5 +112,11 @@
   - **Live Supabase (`Mirror`, Postgres 17.12):** `0006_rls_initplan_and_fk_indexes` مطبّقة (`auth_rls_initplan: 0`, `unindexed_foreign_keys: 0`, `0` أخطاء أمان)، وCustom SMTP مفعّل.
   - **GitHub `origin/main` (`7700d86`) + CI `#53250921645`:** `PostgreSQL 16 Real Migrations` (`success`, `37s`) + `Typecheck, Lint, Tests, Security & Build` (`success`, `1m12s`).
   - **Vercel Production (`https://mirror-rho-bice.vercel.app`):** `READY` (`49s`)، ترويسات `CSP`/`DENY`/`nosniff`/`HSTS preload` + `mirror-shell-v5`، `0` أخطاء `get_runtime_errors`، وإثبات حي لدخول Magic Link PKCE ومزامنة نافذتين (`profiles`, `actions`, `action_targets`) بصفر أخطاء `4xx/5xx`.
-- **Milestone v1.4 — Capacitor 7 Android APK + Native UX + Self-Hosted OTA (`ADR-21`, `2027-01-02`, قيد التنفيذ):**
-  - اعتمد المستخدم `ADR-21` (`com.mirror.app`, `mirror://auth/callback`, رسالة `429` الواضحة) وخطة `docs/prompts/phase-6-v1.4-capacitor-android-ota.md` عبر 4 دفعات صغيرة متسلسلة (`Chunks 1 → 4`) على `mirror-executor` (`Gemini Helium XHigh`).
+- **Milestone v1.4 — Capacitor 7 Android APK + Native UX + Self-Hosted OTA (`ADR-21`, `2027-01-02`, `GO ✅ 9.7/10` LOCAL LAUNCH GATE):**
+  - `af9f566`: تثبيت `ADR-21` (`com.mirror.app`, `mirror://auth/callback`, رسالة `429`) وخطة `docs/prompts/phase-6-v1.4-capacitor-android-ota.md`.
+  - `f8eb608` (`Chunk 1`): البناء المزدوج `npm run build:capacitor` (`42/42` في `out/`) + المسارات الـ5 الساكنة + `mirror://auth/callback` + رسالة `429` + تعطيل وإلغاء `sw.js` على أندرويد (`150/150` Vitest).
+  - `288fc14` (`Chunk 2`): حزم `Capacitor 7` + مشروع `android/` بأذونات `INTERNET`/`ACCESS_NETWORK_STATE` فقط + Edge-to-Edge + مكدّس الرجوع الخماسي + `IME` + `file-io.ts` + `Haptics` (`161/161` Vitest · `npx cap sync android`).
+  - `12d4087` (`Chunk 3`): `@capgo/capacitor-updater@7.54.22` (`autoUpdate: false`, `statsUrl: ''`) + `lib/native/ota-updater.ts` (`notifyAppReady`, `CapacitorHttp` 8s, `minNativeVersion`, `SHA-256`, `Active-Task Guard`) (`178/178` Vitest).
+  - `3874af6` (`Chunk 4`): توقيع `Gradle` من env + `R8/ProGuard` + مولّد ZIP POSIX + `.github/workflows/android-release.yml` + حارس الأذونات في `security:check` + `APP_VERSION = '1.4.0'` + `docs/DEPLOY.md` (`183/183` Vitest · `62/62` Playwright).
+  - **Live Web Zero-Regression `ui-visual-qa` (`53bd42f6`, `Gemini Helium High`):** **`PASS ✅`** (`0 P0 / 0 P1`, `0` أخطاء Console/CSP/شبكة/تجاوز أفقي).
+  - **Independent Audit (`mirror-auditor` `d91e217e`, `Gemini Neon High`):** `CONDITIONAL GO ⚠️ (8.6/10)` ← أُغلقت كل الملاحظات العشر (`P1-1..P1-3`, `P2-1..P2-4`, `P3-1..P3-3`) في **`b1df1b3`** (`SystemNavBarPlugin.java`, `resizeOnFullScreen: false`, `resetWhenUpdate: true`, `allowBackup="false"`, Allowlist صارمة في `security:check`, حارس `IS_PRERELEASE`/`make_latest`) ← إعادة التدقيق: **`GO ✅ — 9.7 / 10`** (`0 P0 / 0 P1 / 0 P2` · `typecheck 0` · `lint 0/0` · `security:check 0/280` · `Vitest 185/185` · `Playwright 62/62` · `build:capacitor` + `cap sync android` + `generate-ota-manifest --dry-run` ✅).

@@ -1,12 +1,12 @@
 # وثيقة الربط الموحّدة — HANDOFF_SPEC.md
 
-> آخر تحديث: 2027-01-02 | الإصدار المنشور حاليًا: **Milestone v1.3 + v1.3.5 (`Quiet Minimal Swiss-Obsidian` — `ADR-20`, `APP_VERSION = '1.3.5'`)** | حالة الإصدار: **WEB PRODUCTION LIVE & VERIFIED ✅ (`https://mirror-rho-bice.vercel.app` · `7700d86` على `origin/main` · CI `#53250921645` ✅ · Supabase `Mirror` `0001..0006` + `0` `auth_rls_initplan` ✅ · HTTPS Magic Link + 2-Window Live Sync ✅ · `0` أخطاء تشغيل) — جاهز للمرحلة التالية الاختيارية `Milestone v1.4 (Capacitor 7 APK + Self-Hosted OTA)`**
+> آخر تحديث: 2027-01-02 | الإصدار المستهدف: **Milestone v1.4 — تغليف أندرويد والتحديث الهوائي الذاتي (`Capacitor 7 Android APK + Native UX + Self-Hosted OTA` — `ADR-21`, `com.mirror.app`, `APP_VERSION = '1.4.0'`)** | حالة الإصدار: **Web Production v1.3.5: LIVE & VERIFIED ✅ (`https://mirror-rho-bice.vercel.app` · `7700d86` + CI `#53250921645` ✅ + Live Supabase `0001..0006` ✅) · Milestone v1.4 (`ADR-21`): قيد التنفيذ الآن (`Chunks 1 → 4`) يتبعه `ui-visual-qa` (تأكيد صفر تراجع ويب) ثم `mirror-auditor` قبل أي رفع أو Tag**
 
 ## 0. خريطة التنسيق وتركيبة الموديلات المعتمدة (Model-Pinned Subagents)
 
 | الدور | الوكيل / الموديل المعتمد | المسؤولية الحصرية |
 | :--- | :--- | :--- |
-| **المفكّر والمخطّط والمنسّق (Coordinator)** | الشات الرئيسي (**`Gemini Neon High`**) | المعمارية، حسم الـ`ADRs` (`ADR-01..ADR-20`)، كتابة الخطط وبرومبتات الدفعات الصغيرة (`docs/prompts/`)، تحديث `HANDOFF_SPEC.md`، إطلاق الوكلاء ومراجعة ملخصات التسليم والـ`diff` المركّز، والجهة الوحيدة المصرّح لها بالرفع السحابي أو النشر بعد موافقة المستخدم. **لا يكتب كود منتج ولا سكربتات اختبار ولا يشغّل `Vitest`/`Playwright` بنفسه.** |
+| **المفكّر والمخطّط والمنسّق (Coordinator)** | الشات الرئيسي (**`Gemini Neon High`**) | المعمارية، حسم الـ`ADRs` (`ADR-01..ADR-21`)، كتابة الخطط وبرومبتات الدفعات الصغيرة (`docs/prompts/`)، تحديث `HANDOFF_SPEC.md`، إطلاق الوكلاء ومراجعة ملخصات التسليم والـ`diff` المركّز، والجهة الوحيدة المصرّح لها بالرفع السحابي أو النشر بعد موافقة المستخدم. **لا يكتب كود منتج ولا سكربتات اختبار ولا يشغّل `Vitest`/`Playwright` بنفسه.** |
 | **وكيل التنفيذ (`mirror-executor`)** | Subagent على **`Gemini Helium (XHigh)`** بدفعات صغيرة متسلسلة (`Chunks`) | تنفيذ دفعة مركّزة واحدة في كل استدعاء، كتابة الاختبارات، تشغيل بوابة التحقق المحلية، الالتزام محليًا، والتوقف المحلي الإلزامي (`HARD STOP`). |
 | **وكيل الفحص البصري (`browser` — `ui-visual-qa`)** | Subagent متصفح حي على **`Gemini Helium (High)`** | معاينة حية للشاشات على `320/390×844` و`1280×800` بالوضعين الداكن والفاتح وباللغتين `AR RTL / EN LTR` وبمقارنة مرجعية مباشرة مع الصور الخمس المعتمدة. |
 | **وكيل التدقيق المستقل (`mirror-auditor`)** | Subagent قراءة فقط على **`Gemini Neon (High)`** *(أو `Medium` للفروقات الصغيرة)* | تدقيق `git diff` الأمني والمنطقي والمعماري في المراحل الحرجة وبوابة الإطلاق دون تعديل أي ملف. |
@@ -18,22 +18,21 @@
 - **التوقف المحلي الإلزامي (`HARD STOP`):** لا `git push` ولا تطبيق هجرة `0006` حية ولا نشر `Vercel` إلا بإذن مباشر من المستخدم بعد `GO ✅`.
 
 **الوثائق المرجعية الملزمة داخل `i:\Mirror` (مرتّبة بالأسبقية — ADR-17):**
-1. سجل القرارات المعمارية (`docs/decisions.md` — `ADR-01` إلى `ADR-20`).
+1. سجل القرارات المعمارية (`docs/decisions.md` — `ADR-01` إلى `ADR-21`).
 2. المواصفة المرجعية (`docs/spec-ar-v1.15.md`).
-3. البرومبت التقني التنفيذي النشط حاليًا (`v1.3.5`): **`docs/prompts/phase-5.5-v1.3.5-quiet-minimal-ui.md`**.
-4. خطة `v1.3` وبوابة الإطلاق الإنتاجي: **`docs/plans/2027-01-01-v1.3-and-launch-plan.md`**.
+3. البرومبت التقني التنفيذي النشط حاليًا (`v1.4`): **`docs/prompts/phase-6-v1.4-capacitor-android-ota.md`**.
+4. خطط وبرومبتات المراحل المغلقة: `docs/prompts/phase-5.5-v1.3.5-quiet-minimal-ui.md` · `docs/plans/2027-01-01-v1.3-and-launch-plan.md` · `docs/plans/2026-12-27-mirror-master-plan.md` · `docs/prompts/phase-1..4*.md` · `docs/antigravity-handoff-v2.6.md`.
 5. مواثيق الوكلاء الفرعيين المحدّثة: **`docs/coordination/subagent-charters.md`**.
-6. الوثائق التشغيلية لـ`v1.3`: `docs/DEPLOY.md` · `docs/restore-drill.md` · `docs/acceptance.md` · `docs/deferred.md`.
-7. المراجع المغلقة السابقة: `docs/plans/2026-12-27-mirror-master-plan.md` · `docs/prompts/phase-1..4*.md` · `docs/antigravity-handoff-v2.6.md`.
-8. مرجع السلوك فقط (محفوظ محليًا ومستبعد بـ`.gitignore` — ممنوع تعديله أو حذفه): `docs/legacy-mvp/habits-11h.html`.
+6. الوثائق التشغيلية: `docs/DEPLOY.md` · `docs/restore-drill.md` · `docs/acceptance.md` · `docs/deferred.md`.
+7. مرجع السلوك فقط (محفوظ محليًا ومستبعد بـ`.gitignore` — ممنوع تعديله أو حذفه): `docs/legacy-mvp/habits-11h.html`.
 
 ---
 
 ## 1. بطاقة المشروع (Project Card)
 - **اسم المشروع وهدفه في سطرين:** **«مرآة – Mirror»**، تطبيق ويب ثنائي اللغة (عربي/إنجليزي) لتتبّع الالتزام بالأهداف والعادات اليومية بمبدأ **«مرآة لا مستشار»**: يربط الأفعال اليومية بالأهداف الطويلة ويشتق النسبة والمتبقي ومعدل الوصول والانتظام والسلاسل والنقاط من دفتر سجل إضافي صادق بلا حكم أو لوم أو نصيحة.
-- **الجمهور المستهدف والمنصات:** مستخدم فردي يومي على الهاتف والحاسوب — **Web PWA متجاوب (Mobile-First + Desktop)** بمظهر ثنائي سويسري هادئ (`ADR-20`) يعمل بلا اتصال ويزامن عبر أجهزته ومهيّأ لتغليف أندرويد لاحقًا (`v1.4 Capacitor APK`).
-- **التقنيات والأدوات المعتمدة:** `Next.js 16.5.3` (App Router + `proxy.ts`) + `React 19.3.1` + `TypeScript 5.9.3 Strict` + `Tailwind CSS 4.3.5` + `next-intl 4.17.5` (`IBM Plex Sans Arabic` + `Inter` محليًا) + `Dexie 4.4.7` + `Supabase` (`@supabase/supabase-js`, `@supabase/ssr`) + `Zod 4.6.7` + `Vitest` + `fake-indexeddb` + `PGlite` + `Playwright`.
-- **بيئة البناء والنشر:** مستودع GitHub العام **`abdelrahmanshams200214-max/mirror`** + مشروع Supabase الحي الوحيد **`Mirror`** (`eu-west-2`, Postgres `17.12`, `0001..0005` مطبّقة؛ و`0006` جاهزة محليًا) + `Vercel` Production (مرحلة الإطلاق).
+- **الجمهور المستهدف والمنصات:** مستخدم فردي يومي على الهاتف والحاسوب — **Web PWA متجاوب على Vercel** + **تطبيق أندرويد أصيل موقّع (`Capacitor 7 APK`, `com.mirror.app`)** بمظهر ثنائي سويسري هادئ (`ADR-20`) يعمل بلا اتصال ويزامن عبر أجهزته مع تحديثات هوائية ذاتية (`Self-Hosted OTA`).
+- **التقنيات والأدوات المعتمدة:** `Next.js 16.5.3` (بناء مزدوج: App Router + `proxy.ts` للويب و`output: 'export'` لأندرويد) + `React 19` + `TypeScript 5.9.3 Strict` + `Tailwind CSS 4.3.5` + `next-intl 4.17.5` (`IBM Plex Sans Arabic` + `Inter` محليًا) + `Dexie 4.4.7` + `Supabase` (`@supabase/supabase-js`, `@supabase/ssr`) + `Zod 4.6.7` + **`Capacitor 7` + `@capgo/capacitor-updater` (`Self-Hosted`)** + `Vitest` + `fake-indexeddb` + `PGlite` + `Playwright`.
+- **بيئة البناء والنشر:** مستودع GitHub العام **`abdelrahmanshams200214-max/mirror`** + مشروع Supabase الحي الوحيد **`Mirror`** (`eu-west-2`, Postgres `17.12`, `0001..0006` مطبّقة) + `Vercel` Production (`https://mirror-rho-bice.vercel.app`) + **`GitHub Releases` (`android-release.yml` للـAPK الموقّع وOTA)**.
 
 ---
 
@@ -48,7 +47,11 @@
    - طُبّقت `0006_rls_initplan_and_fk_indexes.sql` على Supabase الحي الوحيد (`Mirror`) وهبطت `auth_rls_initplan` (`23 → 0`) و`unindexed_foreign_keys` (`4 → 0`).
    - رُفع `main` (`7700d86`) ونجح **GitHub Actions CI (`#53250921645`)** (`app` + `postgres:16` على `0001..0006`).
    - نُشر الإنتاج على **Vercel** (`https://mirror-rho-bice.vercel.app`) بترويسات أمان كاملة وضُبطت Auth URLs + Custom SMTP، وأُثبت دخول Magic Link ومزامنة نافذتين حيّتين (`profiles`, `actions`, `action_targets`) بصفر أخطاء.
-4. **المرحلة القادمة الاختيارية (`Milestone v1.4`):** تغليف أندرويد **`Capacitor 7 + Signed Release APK + Self-Hosted OTA`** (بانتظار إشارة المستخدم للبدء بالتخطيط).
+4. **المرحلة النشطة الآن (`Milestone v1.4` — `ADR-21`, `Chunks 1 → 4`):**
+   - `Chunk 1`: البناء المزدوج (`NEXT_BUILD_TARGET=capacitor` + `scripts/build-capacitor.mjs`) + 5 مسارات `query-param` ساكنة في `lib/platform/routes.ts` + `mirror://auth/callback` Deep Link + رسالة `429` الواضحة في `AuthView` + تخطي وإلغاء `sw.js` داخل أندرويد WebView.
+   - `Chunk 2`: حزم `Capacitor 7` + مشروع `android/` بأذونات `INTERNET` و`ACCESS_NETWORK_STATE` فقط + Android 15 Edge-to-Edge (`--safe-top`/`--safe-bottom`) + `system-bars.ts` الديناميكي + مكدّس زر الرجوع الخماسي (`back-handler.ts`) + هندسة `IME` (`keyboard.ts`) + `file-io.ts` (`Filesystem.Cache` + `Share`) + `appStateChange` + `haptics.ts` الاختياري.
+   - `Chunk 3`: محرّك `Self-Hosted OTA` (`lib/native/ota-updater.ts` + `@capgo/capacitor-updater` `autoUpdate: false` + `notifyAppReady` + `CapacitorHttp` بمهلة `8s` + `minNativeVersion` + `SHA-256` + `Active-Task Guard`).
+   - `Chunk 4`: توقيع `Release APK` عبر متغيرات البيئة + `R8/ProGuard` + `scripts/generate-ota-manifest.mjs` + `.github/workflows/android-release.yml` + حارس الأذونات/Keystore في `scripts/security-check.mjs` + تحديث `docs/DEPLOY.md` + البوابة السداسية الكاملة على الويب (`62/62 Playwright`) وإثبات بناء `out/` و`cap sync android`.
 
 ---
 
@@ -61,13 +64,13 @@
 
 ## 4. المناطق المحمية والثوابت (Protected Zones & Non-Negotiables)
 - **ملفات ومجلدات ممنوع تعديلها أو حذفها على المنفّذ:**
-  - `docs/spec-ar-v1.15.md` · `docs/antigravity-handoff-v2.6.md` · `docs/legacy-mvp/habits-11h.html` · `docs/decisions.md` · `docs/plans/*` · `docs/prompts/*` · `supabase/migrations/0001..0005` · `lib/calc/*` (في `v1.3.5`).
-- **ثوابت هندسية وأمنية لا تُخترق (`AGENTS.md` + `ADR-18` + `ADR-19` + `ADR-20`):**
+  - `docs/spec-ar-v1.15.md` · `docs/antigravity-handoff-v2.6.md` · `docs/legacy-mvp/habits-11h.html` · `docs/decisions.md` · `docs/plans/*` · `docs/prompts/*` · `supabase/migrations/0001..0006` · `lib/calc/*` (في `v1.4`).
+- **ثوابت هندسية وأمنية لا تُخترق (`AGENTS.md` + `ADR-18` + `ADR-19` + `ADR-20` + `ADR-21`):**
   1. صفر كلمات حكمية، صفر لون أحمر تحذيري، مظهر ثنائي سويسري هادئ (`ADR-20`) بتباين `≥ 4.5:1` لكل النصوص بما فيها `--dim`، خط `IBM Plex Sans Arabic` + `Inter` محليًا، صفر `<select>` أصلي أو `<svg>` يدوية.
   2. صفر عمليات حسابية في `app/` و`components/`، صفر `Math.min` في النقاط أو نسبة الهدف، صفر نصوص حرفية في JSX عدا `app/global-error.tsx`، صفر `eslint-disable`، صفر `dangerouslySetInnerHTML`/`eval`.
-  3. صفر مفاتيح سرية أو روابط Supabase حقيقية أو `project_ref` أو `sb_publishable_` في أي ملف متتبّع بـGit (`security:check` = `0`).
+  3. صفر مفاتيح سرية أو روابط Supabase حقيقية أو `project_ref` أو `sb_publishable_` أو `*.jks`/`*.keystore`/`keystore.properties` في أي ملف متتبّع بـGit (`security:check` = `0`)، وحصر أذونات `AndroidManifest.xml` في `INTERNET` و`ACCESS_NETWORK_STATE` فقط (صفر إشعارات `POST_NOTIFICATIONS` أو كاميرا أو موقع أو تخزين قديم).
   4. عزل `num-iso` للأرقام الخالصة فقط (`tabular-nums` للتواريخ والنصوص العربية).
-  5. **فصل السلطات الصارم:** المنسّق لا يعدّل كود المنتج ولا يكتب سكربتات اختبار ولا يدقّق لنفسه؛ التنفيذ حصرًا عبر `mirror-executor` بدفعات صغيرة، والتدقيق عبر `mirror-auditor` المستقل، والتوقف المحلي (`HARD STOP`) قبل أي `git push` أو عملية سحابية حية.
+  5. **فصل السلطات الصارم:** المنسّق لا يعدّل كود المنتج ولا يكتب سكربتات اختبار ولا يدقّق لنفسه؛ التنفيذ حصرًا عبر `mirror-executor` بدفعات صغيرة، والتدقيق عبر `mirror-auditor` المستقل، والتوقف المحلي (`HARD STOP`) قبل أي `git push` أو دفع Tag أو عملية سحابية حية.
 
 ---
 
@@ -75,16 +78,17 @@
 1. **المصادقة والجلسات (`/auth/callback`, `session-manager.ts`, `proxy.ts`, `sw.js v5`):** تحويل نسبي `307` + `Cache-Control: no-store`، منع `Open Redirect`/`Host Header Injection`، `updateEmail`، منع `Zombie Session`، عدم الطرد أوفلاين، واستبعاد `/auth/*` و`/(ar|en)/auth` و`*.supabase.co`.
 2. **محرك المزامنة واللقطات المجمّدة (`lib/db/sync.ts`, `sync-transport.ts`, `cloud-upload.ts`, `export-import.ts`):** سحب `sync_seq` بلا فقد (`LIMIT 500`)، ترتيب `++seq` السببي، `ignoreDuplicates: true` للقطات المغلقة، استيراد JSON سحابيًا أولًا (`P1-1`)، وحفظ `active_user_id` و`export_snapshots` في إعادة التعيين (`P1-2`).
 3. **مستورد `v10/v11` (`lib/import/*`) وكيانات `v1.3` (`timer-sessions.ts`, `action-adjustments.ts`, `templates.ts`, `csv-export.ts`, `restore-drill.ts`):** ترتيب `logs` قبل `timer_sessions` في `outbox`، تحييد `CWE-1236` في CSV، وعزل تمرين الاستعادة.
-4. **واجهات `ADR-20` السويسرية الهادئة:** نقاء طبقة العرض وحفظ جميع `data-testid` وتباين `≥ 4.5:1`.
+4. **واجهات `ADR-20` السويسرية الهادئة وطبقة `ADR-21` لأندرويد:** نقاء طبقة العرض، حفظ جميع `data-testid`، عزل `mirror://auth/callback` ضد Open Redirect، حارس الأذونات الصارم في `AndroidManifest.xml`، وحماية `SHA-256` و`Active-Task Guard` في `ota-updater.ts`.
 
 ---
 
-## 6. شروط القبول المفتوحة لـ `v1.3 + v1.3.5` والإطلاق الإنتاجي
-- [x] إغلاق `P1-1`, `P1-2`, `P2-1`, `P2-2` (`0006` محليًا), `P3-1` (`mirror-shell-v5`), `P3-2` (`sb_publishable_` guard)، وتغيير البريد (`§9.7`).
-- [x] إنجاز `§8.2` المؤقّت + `§8.3` العادة المتعثّرة + `§5.10` القوالب + `§8.1` CSV بـBOM وتمرين الاستعادة المعزول + وثائق الإطلاق وجناح E2E `09`.
-- [x] إنجاز **`Milestone v1.3.5` (`ADR-20` `Chunks 1 → 2` + التلميع `837f9af`)** واجتياز البوابة السداسية الكاملة (`typecheck` 0 · `lint` 0 · `security:check` 0 · `Vitest 140/140` · `build 30/30` نظيف · `Playwright 62/62` في تشغيل واحد نظيف).
-- [x] فحص بصري حي مقارن بالصور الخمس (`ui-visual-qa` على `Gemini Helium High` = **`PASS ✅`** مع التحقق المباشر من لقطة `final_step_219.png` و`0` أخطاء Console/CSP/شبكة) ← إيقاف الخادم ← تدقيق مستقل نهائي (`mirror-auditor` على `Gemini Neon High` `e0755f75` = **`GO ✅ 9.6/10`** مع `0 P0 / 0 P1` وإغلاق `P2-1`/`P2-2`/`P3-1`/`P3-2`).
-- [x] بإذن المستخدم: تطبيق `0006` على Supabase الحي (`Mirror`: `0` `auth_rls_initplan` و`0` `unindexed_foreign_keys`) + رفع `main` لـGitHub ونجاح CI (`#53250921645` على `postgres:16`) + النشر على Vercel (`https://mirror-rho-bice.vercel.app`) وإغلاق آخر 5% في متصفح عادي (Chrome/Edge نافذة عادية + متخفية: Magic Link PKCE + مزامنة حيّة بـ`0` أخطاء).
+## 6. شروط القبول المفتوحة لـ `Milestone v1.4` (`ADR-21`)
+- [x] إغلاق كامل `v1.3 + v1.3.5` وإطلاق الويب الإنتاجي الحي (`https://mirror-rho-bice.vercel.app` · `0001..0006` · CI `#53250921645` · Magic Link PKCE + مزامنة نافذتين حيّتين بـ`0` أخطاء).
+- [ ] إنجاز **`v1.4 Chunk 1`**: البناء المزدوج `npm run build:capacitor` (`out/`) + 5 مسارات `query-param` + `mirror://auth/callback` + رسالة `429` + تعطيل `sw.js` داخل أندرويد.
+- [ ] إنجاز **`v1.4 Chunk 2`**: `Capacitor 7 Android` + Edge-to-Edge + `system-bars.ts` + مكدّس الرجوع الخماسي + `IME` + `file-io.ts` + `appStateChange` + `haptics.ts` + `npx cap sync android`.
+- [ ] إنجاز **`v1.4 Chunk 3`**: محرّك `Self-Hosted OTA` (`notifyAppReady` + `CapacitorHttp` + `minNativeVersion` + `SHA-256` + `Active-Task Guard`) + اختبارات وحدة كاملة.
+- [ ] إنجاز **`v1.4 Chunk 4`**: توقيع `Release APK` عبر env + `R8/ProGuard` + `android-release.yml` + حارس الأذونات في `security:check` + `docs/DEPLOY.md` + البوابة السداسية الكاملة (`62/62 Playwright` + `npm run build:capacitor`).
+- [ ] جولة `ui-visual-qa` (تأكيد صفر تراجع على الويب) ← إيقاف الخادم ← جولة `mirror-auditor` النهائية (`Gemini Neon High` = `GO ✅` مع `0 P0 / 0 P1`) ← توقف محلي `HARD STOP` قبل الرفع وإعداد أسرار `Keystore` ودفع Tag `v1.4.0`.
 
 ---
 
@@ -107,3 +111,5 @@
   - **Live Supabase (`Mirror`, Postgres 17.12):** `0006_rls_initplan_and_fk_indexes` مطبّقة (`auth_rls_initplan: 0`, `unindexed_foreign_keys: 0`, `0` أخطاء أمان)، وCustom SMTP مفعّل.
   - **GitHub `origin/main` (`7700d86`) + CI `#53250921645`:** `PostgreSQL 16 Real Migrations` (`success`, `37s`) + `Typecheck, Lint, Tests, Security & Build` (`success`, `1m12s`).
   - **Vercel Production (`https://mirror-rho-bice.vercel.app`):** `READY` (`49s`)، ترويسات `CSP`/`DENY`/`nosniff`/`HSTS preload` + `mirror-shell-v5`، `0` أخطاء `get_runtime_errors`، وإثبات حي لدخول Magic Link PKCE ومزامنة نافذتين (`profiles`, `actions`, `action_targets`) بصفر أخطاء `4xx/5xx`.
+- **Milestone v1.4 — Capacitor 7 Android APK + Native UX + Self-Hosted OTA (`ADR-21`, `2027-01-02`, قيد التنفيذ):**
+  - اعتمد المستخدم `ADR-21` (`com.mirror.app`, `mirror://auth/callback`, رسالة `429` الواضحة) وخطة `docs/prompts/phase-6-v1.4-capacitor-android-ota.md` عبر 4 دفعات صغيرة متسلسلة (`Chunks 1 → 4`) على `mirror-executor` (`Gemini Helium XHigh`).

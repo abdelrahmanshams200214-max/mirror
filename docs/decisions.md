@@ -198,3 +198,24 @@
      * أشرطة التقدّم الرفيعة (`4px–6px`) بلا حدود سميكة أو توهّج، والأزرار المتكررة (`+ هدف جديد`, `+ فعل جديد`, `من قالب`, `احفظ كقالب`) بنمط `quiet-accent` نصي/حدود خفيفة، مع حصر الزر الزمردي الممتلئ في زر الحفظ/الإنشاء الرئيسي بالنماذج فقط.
      * شريط الهاتف السفلي بلا خلفية صندوقية أو خط متوهّج خلف التبويب النشط (تلوين الأيقونة والنص بـ`--acc-text` فقط مع `safe-area-inset-bottom` مهيّأ لـ`v1.4 APK`).
      * قوائم «اليوم» و«العادات» والمراحل داخل حاوية موحّدة بخطوط شعرية (`divide-y`)؛ وحساب حقول العرض الجديدة (`heroWeekDayBars`, `weekStripDays`) نقيًا في `lib/data/*` فقط بلا أي حساب في `app/` أو `components/`.
+
+
+## ADR-21: تغليف أندرويد بـ `Capacitor 7` والبناء المزدوج والتحديث الهوائي الذاتي (`v1.4 Android APK + Native UX + Self-Hosted OTA`)
+* **معرّف التطبيق المعتمد:** `com.mirror.app` (مع `mirror://auth/callback`).
+* **الدافع:** توفير تطبيق أندرويد أصيل موقّع (`Release APK`) يعمل محليًا أوفلاين ويتصل بنفس حساب ومزامنة «مرآة» على Supabase، مع تجربة هاتف أصيلة كاملة وتحديثات هوائية مجانية ذاتية الاستضافة، دون ازدواجية في قاعدة الكود ودون المساس بنسخة الويب الإنتاجية (`Vercel / PWA`) أو بملف `public/sw.js` أو باختبارات `Vitest`/`Playwright`.
+* **القرار:**
+  1. **بناء مزدوج نظيف (`NEXT_BUILD_TARGET=capacitor` + `scripts/build-capacitor.mjs`):**
+     * وضع الويب الافتراضي يحتفظ بـ`proxy.ts` و`headers()` و`app/auth/callback/route.ts` و`public/sw.js` والمسارات الديناميكية الأصلية دون أي تعديل كاسر.
+     * وضع أندرويد يفعّل `output: 'export'` و`images: { unoptimized: true }` و`trailingSlash: true`، ويعزل `proxy.ts` و`app/auth/callback/route.ts` مؤقتًا داخل كتلة `try/finally` مع توليد `out/index.html` الجذري، ويعالج المسارات الديناميكية الخمسة (`goals/[id]`, `goals/[id]/edit`, `habits/[id]/edit`, `periods/[id]/edit`, `progress/week/[start]`) عبر 5 مسارات `query-param` ساكنة موحّدة داخل `lib/platform/routes.ts`، مع قراءة `?status=` في `/auth` من العميل داخل `<Suspense>`.
+  2. **مصادقة `Deep Link` وتعطيل `Service Worker` داخل WebView:**
+     * تسجيل `mirror://auth/callback` (`launchMode="singleTask"`) في `AndroidManifest.xml` مع صفحة عميل `/[locale]/auth/callback` ومستمع `appUrlOpen` يتحقّق من الرابط ويُطهّر `next` بـ`sanitizeAuthRedirect` ويبادل رمز PKCE ويغلق `@capacitor/browser`.
+     * تخطّي تسجيل `public/sw.js` وإلغاء أي SW عالق عندما `isNativeAndroid() === true` لمنع تضارب الكاش مع حزمة Capacitor وOTA.
+  3. **تصلّب تجربة الهاتف الأصيلة (`Native Android UX Hardening`):**
+     * حواف **Android 15 Edge-to-Edge** + حقن `--safe-top` و`--safe-bottom` + مزامنة ديناميكية لألوان وأيقونات `StatusBar` و`NavigationBar` من CSS (`--bg`/`--card`) عند أي تبديل ثيم + شاشة إقلاع `#080c10` بلا وميض أبيض.
+     * **مكدّس زر الرجوع الخماسي الحتمي (`lib/platform/back-handler.ts`):** `1` إغلاق `<Select>`/`ConfirmDialog`/`TimerReviewDialog` ← `2` إغلاق `SettingsSheet`/`DayMarkSheet`/`GoalPauseSheet`/`LinkActionSheet` ← `3` الرجوع من الشاشات الفرعية ← `4` الرجوع إلى `/${locale}/today` من التبويبات الرئيسية الأخرى ← `5` ضغطتان خلال `2000ms` في `اليوم` للخروج مع شريط تنبيه هادئ.
+     * هندسة لوحة المفاتيح (`adjustResize` + إخفاء الشريط السفلي مؤقتًا + `scrollIntoView`)، وتوحيد التصدير/المشاركة عبر `lib/platform/file-io.ts` (`Directory.Cache` + `@capacitor/share` بلا أذونات تخزين)، ودورة حياة النظام (`appStateChange` لعبور منتصف الليل والمزامنة واستعادة المؤقّت)، ولمس خفيف اختياري (`@capacitor/haptics`) يحترم `prefers-reduced-motion`.
+  4. **أقل صلاحيات وأمن التوقيع (`Zero Bloat Permissions & Consistent Signing`):**
+     * حصر الأذونات في `INTERNET` و`ACCESS_NETWORK_STATE` فقط (مع حارس آلي في `scripts/security-check.mjs` يمنع `CAMERA` و`LOCATION` و`STORAGE` و`POST_NOTIFICATIONS` وملفات `*.jks`/`*.keystore`).
+     * توقيع `Release APK` عبر `GitHub Actions Secrets` فقط مع `R8/ProGuard` و`versionCode` متزايد حتميًا.
+  5. **التحديث الهوائي الذاتي (`Self-Hosted OTA` عبر `@capgo/capacitor-updater` + `GitHub Releases`):**
+     * وضع ذاتي (`autoUpdate: false`) مع `notifyAppReady()` فوري (`Auto-Rollback`)، جلب `ota-manifest.json` عبر `CapacitorHttp` بمهلة `8000ms` (لتجاوز CORS في GitHub Releases دون المساس بـCSP الويب)، حارس `minNativeVersion`، تحقق `SHA-256`، وحارس المهام الجارية (`Active-Task Guard`) الذي يمنع إعادة التحميل أثناء عمل المؤقّت أو المزامنة أو الاستيراد أو تمرين الاستعادة.

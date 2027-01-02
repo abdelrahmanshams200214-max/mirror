@@ -222,6 +222,20 @@ export const timerSessionsRepository = {
           sameDayLogs.reduce((maxSeq, row) => Math.max(maxSeq, row.seq), 0) + 1;
 
         const previousSeconds = existing.seconds ?? 0;
+        const baseLogId = existing.log_id;
+        const priorRowCorrectionIds = sameDayLogs
+          .filter(
+            (row) =>
+              !row.voided &&
+              row.deleted_at === null &&
+              row.kind === 'correction' &&
+              row.scope === 'row' &&
+              row.supersedes.includes(baseLogId),
+          )
+          .map((row) => row.id);
+        const supersedes = Array.from(
+          new Set([baseLogId, ...priorRowCorrectionIds]),
+        );
 
         // 1. Row-scoped correction routed via rpc_log_correction
         const correctionRow: LogRow = {
@@ -236,7 +250,7 @@ export const timerSessionsRepository = {
           kind: 'correction',
           source: 'manual',
           scope: 'row',
-          supersedes: [existing.log_id],
+          supersedes,
           voided: false,
           voided_at: null,
           edited_at: null,

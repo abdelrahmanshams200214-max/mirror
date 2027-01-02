@@ -304,7 +304,7 @@ describe('timerSessionsRepository atomic transactions & causal outbox ordering',
     expect(sessionEditOutbox?.op).toBe('upsert');
     expect(corrOutbox!.seq!).toBeLessThan(sessionEditOutbox!.seq!);
 
-    // Edit a second time at the exact same timestamp -> deterministic seq wins
+    // Edit a second time at the exact same timestamp -> deterministic seq wins & chains supersedes (P2-1)
     const edited2 = await timerSessionsRepository.editSessionQuantity(
       db,
       started.id,
@@ -312,6 +312,10 @@ describe('timerSessionsRepository atomic transactions & causal outbox ordering',
       { now: new Date('2026-12-30T10:15:00.000Z'), timezone: 'Africa/Cairo' },
     );
     expect(edited2!.correction.seq).toBeGreaterThan(edited!.correction.seq);
+    expect(edited2!.correction.supersedes).toEqual([
+      completed!.log.id,
+      edited!.correction.id,
+    ]);
 
     let logs = await db.logs.toArray();
     expect(Calc.dayTotal(logs, action.id, '2026-12-30')).toBe(1200);

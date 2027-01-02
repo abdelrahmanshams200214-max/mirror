@@ -722,7 +722,7 @@
     "subtitle": "Migrate a legacy v10/v11 JSON export inside one atomic transaction with duration conversion, 6-level verification, and a migration report.",
     "backToToday": "Back to Today",
     "step1Title": "1. Select a legacy <ver>v10 / v11</ver> JSON file",
-    "chooseFileBtn": "Choose <ver>v10 / v11</ver> file (.json)",
+    "chooseFileBtn": "Choose <ver>v10 / v11</ver> file <ext>(.json)</ext>",
     "fileHint": "JSON files only (max 10 MB and 50,000 rows). An automatic safety snapshot is stored before any write.",
     "analyzing": "Inspecting file and running 6-level verification...",
     "previewTitle": "2. Preview & 6-level verification before execution",

@@ -1684,7 +1684,7 @@ export function SettingsSheet() {
               <p className="text-sm font-semibold text-[var(--txt)]">
                 {tSettings.rich('v11ImportLinkTitle', {
                   ver: (chunks) => (
-                    <bdi dir="ltr" className="num-iso">
+                    <bdi dir="ltr" className="num-iso inline-block">
                       {chunks}
                     </bdi>
                   ),
@@ -1705,7 +1705,7 @@ export function SettingsSheet() {
                 <span>
                   {tSettings.rich('v11ImportLinkBtn', {
                     ver: (chunks) => (
-                      <bdi dir="ltr" className="num-iso">
+                      <bdi dir="ltr" className="num-iso inline-block">
                         {chunks}
                       </bdi>
                     ),

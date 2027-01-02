@@ -259,7 +259,7 @@ test.describe('Milestone v1.1 & v1.1.5 Production E2E — Luminous Theme (ADR-19
     expect(normalizeHex(lightTokens.acc)).toBe('#10b981');
     expect(normalizeHex(lightTokens.accFg)).toBe('#022c22');
     expect(normalizeHex(lightTokens.accText)).toBe('#047857');
-    expect(normalizeHex(lightTokens.amber)).toBe('#b45309');
+    expect(normalizeHex(lightTokens.amber)).toBe('#9a4408');
     expect(normalizeHex(lightTokens.amberFg)).toBe('#ffffff');
     expect(lightTokens.metaTheme).toBe('#f8fafc');
     expect(lightTokens.stored).toBe('light');

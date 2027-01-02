@@ -249,7 +249,7 @@ export function V11ImportView() {
           <h1 className="min-w-0 break-words text-xl font-bold text-[var(--txt)]">
             {t.rich('title', {
               ver: (chunks) => (
-                <bdi dir="ltr" className="num-iso">
+                <bdi dir="ltr" className="num-iso inline-block">
                   {chunks}
                 </bdi>
               ),
@@ -286,7 +286,7 @@ export function V11ImportView() {
             <h2 className="min-w-0 break-words text-sm font-semibold text-[var(--txt)]">
               {t.rich('step1Title', {
                 ver: (chunks) => (
-                  <bdi dir="ltr" className="num-iso">
+                  <bdi dir="ltr" className="num-iso inline-block">
                     {chunks}
                   </bdi>
                 ),
@@ -301,8 +301,8 @@ export function V11ImportView() {
         <div className="flex flex-wrap items-center gap-3">
           <label
             className={cn(
-              buttonVariants({ variant: 'primary' }),
-              'cursor-pointer focus-within:ring-2 focus-within:ring-[var(--acc)] focus-within:ring-offset-2 focus-within:ring-offset-[var(--bg)]',
+              buttonVariants({ variant: 'outline-accent' }),
+              'cursor-pointer font-semibold focus-within:ring-2 focus-within:ring-[var(--acc)] focus-within:ring-offset-2 focus-within:ring-offset-[var(--bg)]',
             )}
           >
             <Upload
@@ -314,7 +314,12 @@ export function V11ImportView() {
             <span>
               {t.rich('chooseFileBtn', {
                 ver: (chunks) => (
-                  <bdi dir="ltr" className="num-iso">
+                  <bdi dir="ltr" className="num-iso inline-block">
+                    {chunks}
+                  </bdi>
+                ),
+                ext: (chunks) => (
+                  <bdi dir="ltr" className="num-iso inline-block">
                     {chunks}
                   </bdi>
                 ),

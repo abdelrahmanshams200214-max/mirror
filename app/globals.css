@@ -44,7 +44,7 @@ html[data-theme="light"] {
   --acc-soft: rgba(16, 185, 129, 0.09);
   --acc-border: rgba(16, 185, 129, 0.28);
   --acc-glow: none;
-  --amber: #b45309;
+  --amber: #9a4408;
   --amber-fg: #ffffff;
   --amber-soft: rgba(245, 158, 11, 0.12);
   --glass-bg: rgba(248, 250, 252, 0.99);
@@ -175,6 +175,12 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 240ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -184,15 +190,7 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-}
 
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 240ms;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root),
   ::view-transition-new(root) {
     animation-duration: 0.01ms;

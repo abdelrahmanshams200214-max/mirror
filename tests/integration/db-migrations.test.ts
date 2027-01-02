@@ -641,6 +641,44 @@ describe('Layer 2: Live PostgreSQL execution (PGlite locally / postgres:16 in CI
     });
   });
 
+  it('chains consecutive row corrections on the same completed session with 0 new sync_conflicts (P2-1)', async () => {
+    const baseTimerLogId = 'dddddddd-dddd-4ddd-8ddd-dddddddddd01';
+    const corr1MutId = 'dddddddd-dddd-4ddd-8ddd-dddddddddd11';
+    const corr2MutId = 'dddddddd-dddd-4ddd-8ddd-dddddddddd12';
+
+    await asRole('authenticated', USER_A, async () => {
+      const before = await db.query<{ c: string }>(
+        'SELECT count(*)::text AS c FROM public.sync_conflicts',
+      );
+      const beforeCount = Number(before.rows[0]?.c ?? 0);
+
+      await db.query(
+        `INSERT INTO public.logs (id, user_id, action_id, log_date, logged_at, quantity, kind, source, seq)
+         VALUES ($1, $2, $3, '2026-01-06', '2026-01-06T09:00:00Z', 1800, 'entry', 'timer', 1)`,
+        [baseTimerLogId, USER_A, ACTION_A],
+      );
+
+      // Edit #1 on completed timer session: supersedes [baseTimerLogId]
+      const corr1 = await db.query<{ id: string }>(
+        `SELECT id FROM public.log_correction($1, '2026-01-06', 2400, 'row', ARRAY[$2::uuid], 'dev-1', NULL, NULL, NULL, $3)`,
+        [ACTION_A, baseTimerLogId, corr1MutId],
+      );
+      const corr1Id = corr1.rows[0]!.id;
+
+      // Edit #2 on the same completed timer session: chains supersedes [baseTimerLogId, corr1Id]
+      const corr2 = await db.query<{ id: string; quantity: string }>(
+        `SELECT id, quantity::text FROM public.log_correction($1, '2026-01-06', 3000, 'row', ARRAY[$2::uuid, $3::uuid], 'dev-1', NULL, NULL, NULL, $4)`,
+        [ACTION_A, baseTimerLogId, corr1Id, corr2MutId],
+      );
+
+      const after = await db.query<{ c: string }>(
+        'SELECT count(*)::text AS c FROM public.sync_conflicts',
+      );
+      expect(Number(after.rows[0]?.c ?? 0)).toBe(beforeCount);
+      expect(Number(corr2.rows[0]?.quantity)).toBe(3000);
+    });
+  });
+
   it('enforces strict 2-user RLS isolation across all 23 tables, blocks anon, and blocks cross-user references', async () => {
     // anon cannot read any table
     await expect(

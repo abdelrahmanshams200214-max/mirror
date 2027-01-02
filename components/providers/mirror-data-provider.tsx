@@ -60,6 +60,8 @@ import {
 } from '@/lib/db/sync-transport';
 import type { AppLocale } from '@/lib/i18n/routing';
 import { triggerMediumHaptic } from '@/lib/platform/haptics';
+import { buildLocaleSwitchHref } from '@/lib/platform/routes';
+import { isNativeAndroid } from '@/lib/platform/runtime';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 
 export const FIRST_LOG_NOTICE_META_KEY = 'first_log_notice_shown';
@@ -110,7 +112,13 @@ export interface MirrorAuthActions extends AuthSessionSnapshot {
     emailRedirectTo?: string,
   ) => Promise<{
     ok: boolean;
-    reason: 'sent' | 'unconfigured' | 'offline' | 'unauthenticated' | 'error';
+    reason:
+      | 'sent'
+      | 'unconfigured'
+      | 'offline'
+      | 'unauthenticated'
+      | 'rate_limited'
+      | 'error';
   }>;
   signOut: () => Promise<void>;
 }
@@ -297,20 +305,44 @@ export function MirrorDataProvider({
     };
   }, [sessionManager]);
 
+  const freezeClosedWeeksForToday = useCallback(
+    async (
+      target: AppLocalState,
+      userId: string = target.activeUserId,
+    ): Promise<boolean> => {
+      const todayLocal = Calc.date.localDateInTimezone(
+        new Date(),
+        target.ctx.timezone,
+      );
+      const key = `${userId}:${todayLocal}`;
+      if (frozenWeeksCheckedForRef.current === key) {
+        return false;
+      }
+      const prevKey = frozenWeeksCheckedForRef.current;
+      frozenWeeksCheckedForRef.current = key;
+      try {
+        const freezeResult = await ensureClosedWeekSnapshots(db, target.ctx, {
+          userId,
+          timezone: target.ctx.timezone,
+        });
+        return freezeResult.frozenWeeks.length > 0;
+      } catch (err) {
+        if (frozenWeeksCheckedForRef.current === key) {
+          frozenWeeksCheckedForRef.current = prevKey;
+        }
+        throw err;
+      }
+    },
+    [db],
+  );
+
   useEffect(() => {
     let active = true;
 
     async function freezeClosedWeeksIfNeeded(target: AppLocalState) {
-      if (frozenWeeksCheckedForRef.current === target.activeUserId) {
-        return target;
-      }
-      frozenWeeksCheckedForRef.current = target.activeUserId;
-      const freezeResult = await ensureClosedWeekSnapshots(db, target.ctx, {
-        userId: target.activeUserId,
-        timezone: target.ctx.timezone,
-      });
+      const didFreeze = await freezeClosedWeeksForToday(target);
       if (!active) return target;
-      if (freezeResult.frozenWeeks.length > 0) {
+      if (didFreeze) {
         return loadAppState(db);
       }
       return target;
@@ -396,7 +428,7 @@ export function MirrorDataProvider({
     return () => {
       active = false;
     };
-  }, [db, maybeOpenRecoveryDialog, sessionManager]);
+  }, [db, freezeClosedWeeksForToday, maybeOpenRecoveryDialog, sessionManager]);
 
   const authenticatedUserId =
     authSnapshot.status === 'authenticated' && authSnapshot.user
@@ -468,16 +500,14 @@ export function MirrorDataProvider({
     // Trigger 1: initial open / initial atomic cloud upload on first sign-in
     const runPostSyncFrozenSnapshotCheck = async () => {
       if (!active) return;
-      if (frozenWeeksCheckedForRef.current === authenticatedUserId) return;
-      frozenWeeksCheckedForRef.current = authenticatedUserId;
       const fresh = await loadAppState(db);
       if (!active) return;
-      const freezeResult = await ensureClosedWeekSnapshots(db, fresh.ctx, {
-        userId: authenticatedUserId,
-        timezone: fresh.ctx.timezone,
-      });
+      const didFreeze = await freezeClosedWeeksForToday(
+        fresh,
+        authenticatedUserId,
+      );
       if (!active) return;
-      if (freezeResult.frozenWeeks.length > 0) {
+      if (didFreeze) {
         await refresh();
       }
     };
@@ -520,8 +550,11 @@ export function MirrorDataProvider({
 
     void initializeCloudSession();
 
-    // Trigger 2: visibilitychange
-    document.addEventListener('visibilitychange', onVisibilityChange);
+    // Trigger 2: visibilitychange (Web/PWA only — Native Android resumes via Capacitor appStateChange)
+    const useDomVisibilitySync = !isNativeAndroid();
+    if (useDomVisibilitySync) {
+      document.addEventListener('visibilitychange', onVisibilityChange);
+    }
     // Trigger 3: online
     window.addEventListener('online', onOnline);
     // Trigger 4: 2-second debounced sync on local outbox writes
@@ -542,14 +575,23 @@ export function MirrorDataProvider({
         clearTimeout(debounceSyncTimerRef.current);
         debounceSyncTimerRef.current = null;
       }
-      document.removeEventListener('visibilitychange', onVisibilityChange);
+      if (useDomVisibilitySync) {
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+      }
       window.removeEventListener('online', onOnline);
       db.outbox.hook('creating').unsubscribe(onOutboxCreating);
       clearInterval(intervalId);
       syncEngineRef.current = null;
       transportRef.current = null;
     };
-  }, [authenticatedUserId, db, maybeOpenRecoveryDialog, refresh, sessionManager]);
+  }, [
+    authenticatedUserId,
+    db,
+    freezeClosedWeeksForToday,
+    maybeOpenRecoveryDialog,
+    refresh,
+    sessionManager,
+  ]);
 
   useEffect(() => {
     return () => {
@@ -638,8 +680,11 @@ export function MirrorDataProvider({
         timezone: tz,
       });
       await refresh();
-      const stripped = pathname.replace(/^\/(ar|en)(?=\/|$)/, '');
-      const target = `/${nextLocale}${stripped || '/today'}`;
+      const target = buildLocaleSwitchHref(
+        pathname,
+        nextLocale,
+        typeof window !== 'undefined' ? window.location.search : '',
+      );
       router.push(target);
     },
     [db, pathname, refresh, router, state?.profile?.timezone],
@@ -687,6 +732,8 @@ export function MirrorDataProvider({
 
       const isOnlineNow =
         typeof navigator === 'undefined' ? true : navigator.onLine;
+      const engine = syncEngineRef.current;
+
       if (isOnlineNow) {
         const snap = sessionManager.getSnapshot();
         if (snap.status === 'authenticated') {
@@ -694,17 +741,43 @@ export function MirrorDataProvider({
         } else if (snap.isConfigured) {
           await sessionManager.start();
         }
-        const engine = syncEngineRef.current;
         if (engine) {
           await engine.syncAll();
           const syncedState = await refresh();
-          if (syncedState) maybeOpenRecoveryDialog(syncedState);
+          if (syncedState) {
+            current = syncedState;
+            maybeOpenRecoveryDialog(syncedState);
+          }
+        }
+      }
+
+      // Freeze newly closed weeks if the local day rolled past midnight while app stayed alive
+      const shouldFreezeOnResume =
+        !isOnlineNow ||
+        !sessionManager.getSnapshot().isConfigured ||
+        sessionManager.getSnapshot().status === 'anonymous' ||
+        Boolean(engine);
+      if (shouldFreezeOnResume) {
+        try {
+          const didFreeze = await freezeClosedWeeksForToday(current);
+          if (didFreeze) {
+            const postFreezeState = await refresh();
+            if (postFreezeState) maybeOpenRecoveryDialog(postFreezeState);
+          }
+        } catch {
+          // Do not block resume on transient snapshot freeze failures
         }
       }
     } catch {
       // Keep existing local state intact on transient resume errors
     }
-  }, [db, maybeOpenRecoveryDialog, refresh, sessionManager]);
+  }, [
+    db,
+    freezeClosedWeeksForToday,
+    maybeOpenRecoveryDialog,
+    refresh,
+    sessionManager,
+  ]);
 
   const retryCloudUpload = useCallback(async () => {
     const transport = transportRef.current;

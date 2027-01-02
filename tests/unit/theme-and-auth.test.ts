@@ -376,7 +376,36 @@ describe('Theme Preferences (ADR-18) & Auth Security/Resilience (§6 Step 5, §1
       reason: 'error',
     });
 
-    // 6. network error while online -> classified as offline
+    // 6. HTTP 429 & over_email_send_rate_limit -> rate_limited (P1-5)
+    authMock.updateEmailMock.mockResolvedValueOnce({
+      error: { status: 429, message: 'Too many requests' },
+    });
+    expect(await authMgr.updateEmail('new@example.com', redirectTo)).toEqual({
+      ok: false,
+      reason: 'rate_limited',
+    });
+
+    authMock.updateEmailMock.mockResolvedValueOnce({
+      error: {
+        code: 'over_email_send_rate_limit',
+        message: 'email rate limit exceeded',
+      },
+    });
+    expect(await authMgr.updateEmail('new@example.com', redirectTo)).toEqual({
+      ok: false,
+      reason: 'rate_limited',
+    });
+
+    authMock.updateEmailMock.mockRejectedValueOnce({
+      status: 429,
+      code: 'over_email_send_rate_limit',
+    });
+    expect(await authMgr.updateEmail('new@example.com', redirectTo)).toEqual({
+      ok: false,
+      reason: 'rate_limited',
+    });
+
+    // 7. network error while online -> classified as offline
     authMock.updateEmailMock.mockRejectedValueOnce(
       new TypeError('Failed to fetch'),
     );

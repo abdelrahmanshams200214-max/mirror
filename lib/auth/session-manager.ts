@@ -457,7 +457,13 @@ export class AuthSessionManager implements SingleFlightAuthGuard {
     emailRedirectTo?: string,
   ): Promise<{
     ok: boolean;
-    reason: 'sent' | 'unconfigured' | 'offline' | 'unauthenticated' | 'error';
+    reason:
+      | 'sent'
+      | 'unconfigured'
+      | 'offline'
+      | 'unauthenticated'
+      | 'rate_limited'
+      | 'error';
   }> {
     if (!this.adapter) {
       return { ok: false, reason: 'unconfigured' };
@@ -474,6 +480,9 @@ export class AuthSessionManager implements SingleFlightAuthGuard {
         emailRedirectTo,
       );
       if (error) {
+        if (isRateLimitAuthError(error)) {
+          return { ok: false, reason: 'rate_limited' };
+        }
         if (isNetworkAuthError(error, this.isOnlineFn())) {
           return { ok: false, reason: 'offline' };
         }
@@ -481,6 +490,9 @@ export class AuthSessionManager implements SingleFlightAuthGuard {
       }
       return { ok: true, reason: 'sent' };
     } catch (err) {
+      if (isRateLimitAuthError(err)) {
+        return { ok: false, reason: 'rate_limited' };
+      }
       if (isNetworkAuthError(err, this.isOnlineFn())) {
         return { ok: false, reason: 'offline' };
       }

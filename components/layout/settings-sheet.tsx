@@ -47,7 +47,10 @@ import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Select } from '@/components/ui/select';
-import { authEmailSchema } from '@/lib/auth/redirect';
+import {
+  AUTH_RESEND_COOLDOWN_SECONDS,
+  authEmailSchema,
+} from '@/lib/auth/redirect';
 import { CURRENT_SCHEMA_VERSION, MAX_IMPORT_BYTES } from '@/lib/data/constants';
 import { exportLocalCsv } from '@/lib/data/csv-export';
 import {
@@ -170,8 +173,10 @@ export function SettingsSheet() {
   const [newEmail, setNewEmail] = useState('');
   const [emailChangeError, setEmailChangeError] = useState<string | null>(null);
   const [emailChangeStatus, setEmailChangeStatus] = useState<
-    'idle' | 'sending' | 'sent' | 'offline' | 'error'
+    'idle' | 'sending' | 'sent' | 'offline' | 'rate_limited' | 'error'
   >('idle');
+  const [emailChangeCooldownSeconds, setEmailChangeCooldownSeconds] =
+    useState(0);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const closeSettingsRef = useRef(closeSettings);
@@ -208,6 +213,14 @@ export function SettingsSheet() {
     const all = getAllIanaTimezones();
     return searchTimezones(tzQuery, all).slice(0, 60);
   }, [isSettingsOpen, tzQuery]);
+
+  useEffect(() => {
+    if (!isSettingsOpen || emailChangeCooldownSeconds <= 0) return;
+    const timer = setInterval(() => {
+      setEmailChangeCooldownSeconds((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [isSettingsOpen, emailChangeCooldownSeconds]);
 
   if (!isSettingsOpen) return null;
 
@@ -321,6 +334,8 @@ export function SettingsSheet() {
       return;
     }
 
+    if (emailChangeCooldownSeconds > 0) return;
+
     setEmailChangeStatus('sending');
     const redirectTo = buildAuthCallbackRedirectUrl(locale, `/${locale}/today`);
     const res = await auth.updateEmail(parsed.data, redirectTo);
@@ -329,6 +344,9 @@ export function SettingsSheet() {
       setNewEmail('');
     } else if (res.reason === 'offline') {
       setEmailChangeStatus('offline');
+    } else if (res.reason === 'rate_limited') {
+      setEmailChangeStatus('rate_limited');
+      setEmailChangeCooldownSeconds(AUTH_RESEND_COOLDOWN_SECONDS);
     } else {
       setEmailChangeStatus('error');
     }
@@ -783,7 +801,7 @@ export function SettingsSheet() {
                       size={15}
                       strokeWidth={1.75}
                       aria-hidden="true"
-                      className={busySyncAction ? 'animate-spin' : ''}
+                      className={busySyncAction ? 'motion-safe:animate-spin' : ''}
                     />
                     <span>{tSettings('syncNowBtn')}</span>
                   </Button>
@@ -864,7 +882,10 @@ export function SettingsSheet() {
                             onChange={(e) => {
                               setNewEmail(e.target.value);
                               if (emailChangeError) setEmailChangeError(null);
-                              if (emailChangeStatus !== 'idle') {
+                              if (
+                                emailChangeStatus !== 'idle' &&
+                                emailChangeStatus !== 'rate_limited'
+                              ) {
                                 setEmailChangeStatus('idle');
                               }
                             }}
@@ -924,6 +945,24 @@ export function SettingsSheet() {
                         </div>
                       ) : null}
 
+                      {emailChangeStatus === 'rate_limited' ? (
+                        <div
+                          role="alert"
+                          data-testid="settings-email-change-rate-limited"
+                          className="flex items-start gap-2 rounded-xl border border-[var(--amber)]/35 border-s-2 border-s-[var(--amber)] bg-[var(--amber-soft)] px-3 py-2.5 text-xs font-medium text-[var(--amber)]"
+                        >
+                          <AlertTriangle
+                            size={15}
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                            className="mt-0.5 shrink-0"
+                          />
+                          <span className="min-w-0 break-words">
+                            {tSettings('emailChangeRateLimitedNotice')}
+                          </span>
+                        </div>
+                      ) : null}
+
                       {emailChangeStatus === 'error' ? (
                         <div
                           role="alert"
@@ -947,14 +986,23 @@ export function SettingsSheet() {
                           variant="primary"
                           size="sm"
                           disabled={
-                            isOffline || emailChangeStatus === 'sending'
+                            isOffline ||
+                            emailChangeStatus === 'sending' ||
+                            emailChangeCooldownSeconds > 0
                           }
                           data-testid="settings-email-change-submit"
                           className="flex-1"
                         >
                           {emailChangeStatus === 'sending'
                             ? tCommon('loading')
-                            : tSettings('emailChangeSubmitBtn')}
+                            : emailChangeCooldownSeconds > 0
+                              ? tSettings('emailChangeCooldownButton', {
+                                  seconds: formatLatinNumber(
+                                    emailChangeCooldownSeconds,
+                                    0,
+                                  ),
+                                })
+                              : tSettings('emailChangeSubmitBtn')}
                         </Button>
                         <Button
                           variant="secondary"

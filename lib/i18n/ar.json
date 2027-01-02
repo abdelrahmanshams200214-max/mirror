@@ -636,6 +636,8 @@
     "emailChangeOfflineNotice": "أنت غير متصل حاليًا؛ أعد المحاولة عند توفر الاتصال لتغيير البريد الإلكتروني.",
     "emailChangeSentBanner": "أرسلنا رابطي تأكيد إلى بريدك الحالي وبريدك الجديد. افتح الرابطين لإتمام التغيير؛ لن يتغير بريد الدخول قبل تأكيدهما.",
     "emailChangeError": "تعذّر إرسال رابطي تأكيد تغيير البريد حاليًا؛ حاول مرة أخرى بعد قليل.",
+    "emailChangeRateLimitedNotice": "تم إرسال طلبات متتالية لتغيير البريد؛ انتظر دقيقة ثم حاول مجددًا.",
+    "emailChangeCooldownButton": "إعادة المحاولة بعد {seconds} ث",
     "syncStatusSynced": "متزامن",
     "syncStatusSyncing": "جارٍ المزامنة...",
     "syncStatusWaitingOffline": "بانتظار الاتصال، {count} تغييرات",

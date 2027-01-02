@@ -13,6 +13,7 @@ import {
   parseMirrorAuthDeepLink,
 } from '@/lib/platform/deep-link';
 import {
+  buildLocaleSwitchHref,
   goalDetailHref,
   goalEditHref,
   habitEditHref,
@@ -193,6 +194,27 @@ describe('Dual route helpers (Web dynamic vs Capacitor static query-param)', () 
     );
     expect(resolveParentFallbackRoute('/ar/import/', 'ar')).toBe('/ar/today');
     expect(resolveParentFallbackRoute('/en/goals/', 'en')).toBe('/en/today');
+  });
+
+  it('preserves query params when switching locale via buildLocaleSwitchHref (P1-1)', () => {
+    expect(buildLocaleSwitchHref('/ar/goals/detail', 'en', '?id=g1')).toBe(
+      '/en/goals/detail?id=g1',
+    );
+    expect(
+      buildLocaleSwitchHref('/en/progress/week', 'ar', '?start=2026-12-26'),
+    ).toBe('/ar/progress/week?start=2026-12-26');
+    expect(buildLocaleSwitchHref('/ar/today', 'en', '?date=2026-12-27')).toBe(
+      '/en/today?date=2026-12-27',
+    );
+    expect(buildLocaleSwitchHref('/ar/today', 'en')).toBe('/en/today');
+    expect(buildLocaleSwitchHref('/ar', 'en', '')).toBe('/en/today');
+    expect(buildLocaleSwitchHref('/', 'en', '?')).toBe('/en/today');
+    expect(buildLocaleSwitchHref('/ar/goals/detail', 'en', 'id=g1')).toBe(
+      '/en/goals/detail?id=g1',
+    );
+    expect(buildLocaleSwitchHref('/ar/goals/detail', 'en', '??id=g1')).toBe(
+      '/en/goals/detail?id=g1',
+    );
   });
 });
 

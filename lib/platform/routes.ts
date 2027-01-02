@@ -65,6 +65,30 @@ function stripLocaleAndTrailingSlash(rawPathname: string): string {
 }
 
 /**
+ * Builds the localized href for switching between `/ar` and `/en` while preserving query params.
+ * Falls back to `/{nextLocale}/today` when the path has no sub-route after the locale prefix.
+ */
+export function buildLocaleSwitchHref(
+  pathname: string,
+  nextLocale: AppLocale,
+  search?: string,
+): string {
+  const rawPath = (pathname || '').split(/[?#]/, 1)[0] ?? '';
+  const stripped = rawPath.replace(/^\/(?:ar|en)(?=\/|$)/, '');
+  const normalizedSubpath =
+    !stripped || stripped === '/'
+      ? '/today'
+      : stripped.startsWith('/')
+        ? stripped
+        : `/${stripped}`;
+
+  const cleanSearch = (search ?? '').trim().replace(/^\?+/, '');
+  const querySuffix = cleanSearch.length > 0 ? `?${cleanSearch}` : '';
+
+  return `/${nextLocale}${normalizedSubpath}${querySuffix}`;
+}
+
+/**
  * Resolves the safe parent screen when hardware back cannot rely on WebView history (Level 3).
  */
 export function resolveParentFallbackRoute(

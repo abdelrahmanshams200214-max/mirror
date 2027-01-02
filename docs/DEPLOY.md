@@ -1,6 +1,6 @@
 # دليل النشر والتشغيل — مرآة (Mirror Deploy Runbook)
 
-> **الإصدار المستهدف:** `v1.4.0` (`APP_VERSION = '1.4.0'`, `com.mirror.app`, `mirror-shell-v5`, الهجرات `0001..0006`)  
+> **الإصدار المستهدف:** `v1.4.1` (`APP_VERSION = '1.4.1'`, `com.mirror.app`, `mirror-shell-v5`, الهجرات `0001..0006`)  
 > **وثائق مكمّلة:** [`docs/restore-drill.md`](./restore-drill.md) · [`docs/acceptance.md`](./acceptance.md) · [`docs/deferred.md`](./deferred.md)
 
 ## 1. المتغيرات البيئية المطلوبة
@@ -99,8 +99,8 @@ keytool -genkeypair -v -keystore ~/mirror-secrets/mirror-release.keystore \
 ### 6.4 إطلاق إصدار جديد والتفريق بين OTA وAPK
 - **إطلاق رسمي تلقائي (يبني ويفحص ويوقّع ويرفع إلى GitHub Releases):**
   ```bash
-  git tag v1.4.0
-  git push origin v1.4.0
+  git tag v1.4.1
+  git push origin v1.4.1
   ```
 - **اختبار جاف (`Dry Run`) دون نشر:** من تبويب **Actions → Android Release → Run workflow** مع تفعيل `dry_run = true`.
 - **تحديد نوع التحديث عبر `minNativeVersion`:**

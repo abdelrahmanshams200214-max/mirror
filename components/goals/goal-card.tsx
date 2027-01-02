@@ -211,13 +211,15 @@ export function GoalCard({
                 </p>
                 <p className="tabular-nums mt-0.5 min-w-0 break-words text-xs font-medium leading-snug text-[var(--txt)]">
                   {card.exceededByUser > 0
-                    ? tGoals('exceededText', {
+                    ? tGoals.rich('exceededText', {
                         amount: formatLatinNumber(card.exceededByUser, 2),
                         unit,
+                        bdi: (chunks) => <bdi>{chunks}</bdi>,
                       })
-                    : tGoals('remainingText', {
+                    : tGoals.rich('remainingText', {
                         amount: formatLatinNumber(card.remainingUser, 2),
                         unit,
+                        bdi: (chunks) => <bdi>{chunks}</bdi>,
                       })}
                 </p>
               </div>

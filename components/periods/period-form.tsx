@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { useMirrorData } from '@/components/providers/mirror-data-provider';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { DatePreviewHint } from '@/components/ui/date-preview-hint';
 import { ErrorRetryCard, PageSkeleton } from '@/components/ui/skeleton-blocks';
 import { addDays } from '@/lib/calc/date';
 import {
@@ -182,6 +183,11 @@ function PeriodFormInner({
                 data-testid="period-form-starts-on"
                 className={cn(INPUT_CLS, 'num-iso')}
               />
+              <DatePreviewHint
+                value={startsOn}
+                locale={locale}
+                testId="period-form-starts-on-preview"
+              />
             </label>
 
             <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
@@ -192,6 +198,11 @@ function PeriodFormInner({
                 onChange={(e) => setEndsOn(e.target.value)}
                 data-testid="period-form-ends-on"
                 className={cn(INPUT_CLS, 'num-iso')}
+              />
+              <DatePreviewHint
+                value={endsOn}
+                locale={locale}
+                testId="period-form-ends-on-preview"
               />
             </label>
           </div>

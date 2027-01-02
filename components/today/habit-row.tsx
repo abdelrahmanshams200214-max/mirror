@@ -410,10 +410,11 @@ export function HabitRow({
 
             <p className="tabular-nums min-w-0 break-words text-[11px] leading-tight text-[var(--dim)]">
               <bdi>
-                {tToday('habitMetaLine', {
+                {tToday.rich('habitMetaLine', {
                   weight: formatLatinNumber(item.weight, 2),
                   target: formatLatinNumber(item.adjustedWeeklyUser, 2),
                   unit,
+                  bdi: (chunks) => <bdi>{chunks}</bdi>,
                 })}
               </bdi>
               {item.status === 'partial' ? ` · ${statusText}` : ''}
@@ -422,12 +423,13 @@ export function HabitRow({
             {item.isQuotaAdjusted ? (
               <p className="min-w-0 break-words text-[11px] leading-tight text-[var(--dim)]">
                 <bdi>
-                  {tToday('adjustedQuotaNote', {
+                  {tToday.rich('adjustedQuotaNote', {
                     original: formatLatinNumber(item.originalWeeklyUser, 2),
                     unit,
                     adjusted: formatLatinNumber(item.adjustedWeeklyUser, 2),
                     available: formatLatinNumber(item.availableDays, 0),
                     expected: formatLatinNumber(item.expectedDays, 0),
+                    bdi: (chunks) => <bdi>{chunks}</bdi>,
                   })}
                 </bdi>
               </p>
@@ -664,7 +666,10 @@ export function HabitRow({
             <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end">
               <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-xs text-[var(--mut)]">
                 <span className="min-w-0 break-words">
-                  {tToday('directInputLabel', { unit })}
+                  {tToday.rich('directInputLabel', {
+                    unit,
+                    bdi: (chunks) => <bdi>{chunks}</bdi>,
+                  })}
                 </span>
                 <input
                   type="text"
@@ -730,7 +735,11 @@ export function HabitRow({
                         <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs">
                           <span className="tabular-nums font-semibold text-[var(--txt)]">
                             <bdi>
-                              {formatQuantityWithUnit(row.quantityUser, unit, 2)}
+                              <span className="num-iso">
+                                {formatLatinNumber(row.quantityUser, 2)}
+                              </span>
+                              {' '}
+                              <bdi>{unit}</bdi>
                             </bdi>
                           </span>
                           <Badge variant="outline" className="bg-[var(--card)]">

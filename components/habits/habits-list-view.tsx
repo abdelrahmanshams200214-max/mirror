@@ -415,10 +415,11 @@ export function HabitsListView() {
                       </div>
 
                       <p className="tabular-nums mt-0.5 min-w-0 break-words text-xs leading-snug text-[var(--dim)]">
-                        {tHabits('habitMetaCompact', {
+                        {tHabits.rich('habitMetaCompact', {
                           target: formatLatinNumber(item.weeklyTargetUser, 2),
                           unit: item.action.unit,
                           weight: formatLatinNumber(item.weight, 2),
+                          bdi: (chunks) => <bdi>{chunks}</bdi>,
                         })}
                         {' · '}
                         {tRec(item.action.recurrence)}
@@ -477,8 +478,9 @@ export function HabitsListView() {
                         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                           <label className="flex min-w-0 flex-col gap-1 text-xs text-[var(--mut)]">
                             <span className="min-w-0 break-words">
-                              {tHabits('weeklyTargetLabel', {
+                              {tHabits.rich('weeklyTargetLabel', {
                                 unit: item.action.unit,
+                                bdi: (chunks) => <bdi>{chunks}</bdi>,
                               })}
                             </span>
                             <input

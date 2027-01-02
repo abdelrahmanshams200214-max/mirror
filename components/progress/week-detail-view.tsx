@@ -364,17 +364,19 @@ export function WeekDetailView({ weekStartParam }: { weekStartParam: string }) {
                     ) : null}
                     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[var(--mut)]">
                       <span className="tabular-nums">
-                        {tDetail('actionLoggedOfTarget', {
+                        {tDetail.rich('actionLoggedOfTarget', {
                           logged: formatLatinNumber(action.loggedAmount, 2),
                           target: formatLatinNumber(action.adjustedTarget, 2),
                           unit: action.unit,
+                          bdi: (chunks) => <bdi>{chunks}</bdi>,
                         })}
                       </span>
                       {action.isAdjusted ? (
                         <span className="tabular-nums text-[var(--dim)]">
-                          {tDetail('actionRawTargetNote', {
+                          {tDetail.rich('actionRawTargetNote', {
                             raw: formatLatinNumber(action.rawTarget, 2),
                             unit: action.unit,
+                            bdi: (chunks) => <bdi>{chunks}</bdi>,
                           })}
                         </span>
                       ) : null}

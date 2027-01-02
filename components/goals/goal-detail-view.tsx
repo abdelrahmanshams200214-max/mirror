@@ -49,7 +49,6 @@ import {
   formatLocalDate,
   formatLocalDateTime,
   formatPercent,
-  formatQuantityWithUnit,
   formatShortDate,
 } from '@/lib/i18n/format';
 import { cn } from '@/lib/utils';
@@ -605,9 +604,21 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
                   </span>
                 </p>
                 <p className="tabular-nums mt-0.5 text-[11px] text-[var(--mut)]">
-                  {formatQuantityWithUnit(vm.ratio.achievedUser, unit, 2)}
+                  <bdi>
+                    <span className="num-iso">
+                      {formatLatinNumber(vm.ratio.achievedUser, 2)}
+                    </span>
+                    {' '}
+                    <bdi>{unit}</bdi>
+                  </bdi>
                   {' / '}
-                  {formatQuantityWithUnit(vm.ratio.totalUser, unit, 2)}
+                  <bdi>
+                    <span className="num-iso">
+                      {formatLatinNumber(vm.ratio.totalUser, 2)}
+                    </span>
+                    {' '}
+                    <bdi>{unit}</bdi>
+                  </bdi>
                 </p>
               </>
             )}
@@ -623,13 +634,15 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
               className="tabular-nums mt-1 min-w-0 break-words text-sm font-semibold leading-snug text-[var(--txt)]"
             >
               {vm.ratio.exceededByUser > 0
-                ? tGoals('exceededText', {
+                ? tGoals.rich('exceededText', {
                     amount: formatLatinNumber(vm.ratio.exceededByUser, 2),
                     unit,
+                    bdi: (chunks) => <bdi>{chunks}</bdi>,
                   })
-                : tGoals('remainingText', {
+                : tGoals.rich('remainingText', {
                     amount: formatLatinNumber(vm.ratio.remainingUser, 2),
                     unit,
+                    bdi: (chunks) => <bdi>{chunks}</bdi>,
                   })}
             </p>
           </div>
@@ -713,7 +726,7 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
                   data-testid="goal-rate-ok"
                   className="min-w-0 break-words font-medium"
                 >
-                  {tDetail('rateOk', {
+                  {tDetail.rich('rateOk', {
                     rate: formatLatinNumber(vm.rate.rateUserUnitsPerDay, 2),
                     unit,
                     duration: renderDurationText(
@@ -722,6 +735,7 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
                       vm.rate.durationParts.totalDays,
                     ),
                     eta: formatLocalDate(vm.rate.etaDate, locale),
+                    bdi: (chunks) => <bdi>{chunks}</bdi>,
                   })}
                 </p>
                 {vm.rate.deadlineDate ? (
@@ -863,17 +877,19 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
                     </p>
                     <p className="mt-0.5 flex min-w-0 flex-wrap gap-x-2.5 gap-y-0.5 text-xs text-[var(--dim)]">
                       <span className="tabular-nums">
-                        {tDetail('weeklyQuotaInfo', {
+                        {tDetail.rich('weeklyQuotaInfo', {
                           target: formatLatinNumber(item.weeklyTargetUser, 2),
                           unit: item.action.unit,
                           weight: formatLatinNumber(item.weight, 2),
+                          bdi: (chunks) => <bdi>{chunks}</bdi>,
                         })}
                       </span>
                       <span>{tRec(item.action.recurrence)}</span>
                       <span className="tabular-nums font-medium text-[var(--txt)]">
-                        {tDetail('thisWeekAmount', {
+                        {tDetail.rich('thisWeekAmount', {
                           amount: formatLatinNumber(item.thisWeekAmountUser, 2),
                           unit: item.action.unit,
+                          bdi: (chunks) => <bdi>{chunks}</bdi>,
                         })}
                       </span>
                     </p>
@@ -922,7 +938,13 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
                     {formatShortDate(day.date, locale)}
                   </span>
                   <span className="tabular-nums shrink-0 font-semibold text-[var(--txt)]">
-                    {formatQuantityWithUnit(day.quantityUser, unit, 2)}
+                    <bdi>
+                      <span className="num-iso">
+                        {formatLatinNumber(day.quantityUser, 2)}
+                      </span>
+                      {' '}
+                      <bdi>{unit}</bdi>
+                    </bdi>
                   </span>
                 </li>
               ))}
@@ -932,7 +954,13 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
           <p className="border-t border-[var(--line)] pt-3 text-xs text-[var(--mut)]">
             {tDetail('totalLoggedLabel')}{' '}
             <strong className="tabular-nums font-bold text-[var(--txt)]">
-              {formatQuantityWithUnit(vm.totalLoggedUser, unit, 2)}
+              <bdi>
+                <span className="num-iso">
+                  {formatLatinNumber(vm.totalLoggedUser, 2)}
+                </span>
+                {' '}
+                <bdi>{unit}</bdi>
+              </bdi>
             </strong>
           </p>
         </Card>

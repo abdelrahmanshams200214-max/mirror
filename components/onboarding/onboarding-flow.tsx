@@ -1,13 +1,13 @@
 'use client';
 
-import { ArrowRight, Globe, Sparkles } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Globe, Sparkles } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMirrorData } from '@/components/providers/mirror-data-provider';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Select } from '@/components/ui/select';
+import { SegmentedPills } from '@/components/ui/segmented-pills';
 import { ShineBorder } from '@/components/ui/shine-border';
 import { deriveUnitKey } from '@/lib/calc/units';
 import { DEFAULT_UNIT } from '@/lib/data/constants';
@@ -52,6 +52,7 @@ export function OnboardingFlow() {
   const [unit, setUnit] = useState<string>(() =>
     locale === 'ar' ? DEFAULT_UNIT : 'time',
   );
+  const [unitTouched, setUnitTouched] = useState(false);
   const [recurrence, setRecurrence] = useState<RecurrenceType>('daily');
   const [daysOfWeek, setDaysOfWeek] = useState<number[]>([0, 2, 4]);
   const [timesPerWeek, setTimesPerWeek] = useState('3');
@@ -207,6 +208,27 @@ export function OnboardingFlow() {
     );
   }
 
+  const trimmedUnit = unit.trim();
+  const derivedUnitKey = deriveUnitKey(trimmedUnit);
+  const isNonTimeDurationUnit =
+    measureType === 'duration' &&
+    trimmedUnit.length > 0 &&
+    derivedUnitKey !== 'u_hour' &&
+    derivedUnitKey !== 'u_minute';
+
+  function handleMeasureChange(next: MeasureType) {
+    setMeasureType(next);
+    if (!unitTouched || unit.trim() === '') {
+      if (next === 'duration') {
+        setUnit(tMeasure('unitSuggestions.minute'));
+      } else if (next === 'stages') {
+        setUnit(tMeasure('unitSuggestions.stage'));
+      } else {
+        setUnit(locale === 'ar' ? DEFAULT_UNIT : 'time');
+      }
+    }
+  }
+
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center gap-6 px-4 py-10 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--dim)]">
@@ -323,79 +345,86 @@ export function OnboardingFlow() {
                 />
               </label>
 
-              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                <div className="flex flex-col gap-1.5 text-xs font-medium text-[var(--mut)]">
-                  <label htmlFor="onboarding-measure-type">
-                    {tHabits('measureLabel')}
-                  </label>
-                  <Select
-                    id="onboarding-measure-type"
-                    value={measureType}
-                    onValueChange={(nextRaw) => {
-                      const next = nextRaw as MeasureType;
-                      setMeasureType(next);
-                      if (next === 'duration') {
-                        setUnit(tMeasure('unitSuggestions.minute'));
-                      } else if (next === 'stages') {
-                        setUnit(tMeasure('unitSuggestions.stage'));
-                      }
-                    }}
-                    testId="onboarding-measure-type"
-                    ariaLabel={tHabits('measureLabel')}
-                    options={[
-                      { value: 'count', label: tMeasure('count') },
-                      { value: 'duration', label: tMeasure('duration') },
-                      { value: 'stages', label: tMeasure('stages') },
-                    ]}
-                  />
+              <div className="flex flex-col gap-1.5 text-xs font-medium text-[var(--mut)]">
+                <span id="onboarding-measure-label">
+                  {tHabits('measureLabel')}
+                </span>
+                <SegmentedPills<MeasureType>
+                  value={measureType}
+                  onValueChange={handleMeasureChange}
+                  testId="onboarding-measure-type"
+                  ariaLabelledBy="onboarding-measure-label"
+                  columns={3}
+                  options={[
+                    { value: 'count', label: tMeasure('count') },
+                    { value: 'duration', label: tMeasure('duration') },
+                    { value: 'stages', label: tMeasure('stages') },
+                  ]}
+                />
+              </div>
+
+              <label className="flex flex-col gap-1.5 text-xs font-medium text-[var(--mut)]">
+                <span>{tHabits('unitLabel')}</span>
+                <input
+                  type="text"
+                  value={unit}
+                  onChange={(e) => {
+                    setUnit(e.target.value);
+                    setUnitTouched(true);
+                  }}
+                  placeholder={tOnb('unitPlaceholder')}
+                  maxLength={24}
+                  data-testid="onboarding-action-unit"
+                  className={INPUT_CLS}
+                />
+              </label>
+
+              <p className="min-w-0 break-words text-xs leading-relaxed text-[var(--dim)]">
+                {tMeasure('freeUnitHint')}
+              </p>
+
+              {isNonTimeDurationUnit ? (
+                <div
+                  role="status"
+                  data-testid="onboarding-duration-non-time-notice"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--amber)]/35 bg-[var(--amber-soft)] p-3.5 text-xs text-[var(--amber)]"
+                >
+                  <span className="flex min-w-0 flex-1 items-start gap-2 leading-relaxed">
+                    <AlertTriangle
+                      size={15}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                      className="mt-0.5 shrink-0"
+                    />
+                    <span className="min-w-0 break-words">
+                      {tMeasure.rich('nonTimeDurationNotice', {
+                        unit: trimmedUnit,
+                        bdi: (chunks) => <bdi>{chunks}</bdi>,
+                      })}
+                    </span>
+                  </span>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setMeasureType('count')}
+                    data-testid="onboarding-switch-to-count-btn"
+                    className="shrink-0 border-[var(--amber)]/40 bg-[var(--card)] text-[var(--txt)]"
+                  >
+                    {tMeasure('switchToCountBtn')}
+                  </Button>
                 </div>
-
-                <label className="flex flex-col gap-1.5 text-xs font-medium text-[var(--mut)]">
-                  <span>{tHabits('unitLabel')}</span>
-                  <input
-                    type="text"
-                    value={unit}
-                    onChange={(e) => setUnit(e.target.value)}
-                    placeholder={tOnb('unitPlaceholder')}
-                    maxLength={24}
-                    data-testid="onboarding-action-unit"
-                    className={INPUT_CLS}
-                  />
-                </label>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                {(['page', 'minute', 'hour', 'time', 'exercise'] as const).map(
-                  (sug) => {
-                    const label = tMeasure(`unitSuggestions.${sug}`);
-                    const isSelected = unit.trim() === label;
-                    return (
-                      <Button
-                        key={sug}
-                        variant={isSelected ? 'outline-accent' : 'secondary'}
-                        size="sm"
-                        onClick={() => setUnit(label)}
-                        className="rounded-full px-4"
-                      >
-                        {label}
-                      </Button>
-                    );
-                  },
-                )}
-              </div>
+              ) : null}
 
               <div className="flex flex-col gap-1.5 text-xs font-medium text-[var(--mut)]">
-                <label htmlFor="onboarding-recurrence">
+                <span id="onboarding-recurrence-label">
                   {tHabits('recurrenceLabel')}
-                </label>
-                <Select
-                  id="onboarding-recurrence"
+                </span>
+                <SegmentedPills<RecurrenceType>
                   value={recurrence}
-                  onValueChange={(next) =>
-                    setRecurrence(next as RecurrenceType)
-                  }
+                  onValueChange={setRecurrence}
                   testId="onboarding-recurrence"
-                  ariaLabel={tHabits('recurrenceLabel')}
+                  ariaLabelledBy="onboarding-recurrence-label"
+                  columns={4}
                   options={[
                     { value: 'daily', label: tRec('daily') },
                     { value: 'specific_days', label: tRec('specific_days') },

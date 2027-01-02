@@ -2,12 +2,14 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { BookmarkPlus, CheckCircle2, ExternalLink, Link2 } from 'lucide-react';
+import { AlertTriangle, BookmarkPlus, CheckCircle2, ExternalLink, Link2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMirrorData } from '@/components/providers/mirror-data-provider';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { DatePreviewHint } from '@/components/ui/date-preview-hint';
+import { SegmentedPills } from '@/components/ui/segmented-pills';
 import { Select } from '@/components/ui/select';
 import { ErrorRetryCard, PageSkeleton } from '@/components/ui/skeleton-blocks';
 import { Calc, weekStartOf } from '@/lib/calc';
@@ -147,6 +149,9 @@ function HabitFormInner({
       initialGoal?.unit ??
       (locale === 'ar' ? DEFAULT_UNIT : 'time'),
   );
+  const [unitTouched, setUnitTouched] = useState<boolean>(
+    mode === 'edit' || Boolean(initialGoal),
+  );
   const [recurrence, setRecurrence] = useState<RecurrenceType>(
     () => existingAction?.recurrence ?? 'daily',
   );
@@ -227,6 +232,7 @@ function HabitFormInner({
     setGoalId('');
     setMeasureType(applied.measure_type);
     setUnit(applied.unit);
+    setUnitTouched(true);
     setRecurrence(applied.recurrence);
     setDaysOfWeek(applied.days_of_week);
     if (applied.times_per_week !== null) {
@@ -371,12 +377,34 @@ function HabitFormInner({
   const lockMeasureInputs =
     isMeasureLocked || (mode === 'create' && Boolean(selectedGoal));
 
+  const trimmedUnit = unit.trim();
+  const derivedUnitKey = deriveUnitKey(trimmedUnit);
+  const isNonTimeDurationUnit =
+    measureType === 'duration' &&
+    trimmedUnit.length > 0 &&
+    derivedUnitKey !== 'u_hour' &&
+    derivedUnitKey !== 'u_minute';
+
+  function handleMeasureChange(next: MeasureType) {
+    setMeasureType(next);
+    if (!unitTouched || unit.trim() === '') {
+      if (next === 'duration') {
+        setUnit(tMeasure('unitSuggestions.minute'));
+      } else if (next === 'stages') {
+        setUnit(tMeasure('unitSuggestions.stage'));
+      } else {
+        setUnit(locale === 'ar' ? DEFAULT_UNIT : 'time');
+      }
+    }
+  }
+
   function handleGoalSelectChange(nextGoalId: string) {
     setGoalId(nextGoalId);
     const chosen = activeGoals.find((g) => g.id === nextGoalId);
     if (chosen) {
       setMeasureType(chosen.measure_type);
       setUnit(chosen.unit);
+      setUnitTouched(true);
     }
   }
 
@@ -622,7 +650,10 @@ function HabitFormInner({
                   className="shrink-0"
                 />
                 <span className="min-w-0 break-words">
-                  {tForm('goalUnitBadge', { unit: selectedGoal.unit })}
+                  {tForm.rich('goalUnitBadge', {
+                    unit: selectedGoal.unit,
+                    bdi: (chunks) => <bdi>{chunks}</bdi>,
+                  })}
                 </span>
               </span>
               <Link
@@ -643,46 +674,79 @@ function HabitFormInner({
 
         {/* Measure Type, Unit & Recurrence */}
         <Card className="space-y-4 p-5 sm:p-6">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
-              <label htmlFor="habit-form-measure">{tForm('measureLabel')}</label>
-              <Select
-                id="habit-form-measure"
-                value={measureType}
-                disabled={lockMeasureInputs}
-                onValueChange={(nextRaw) => {
-                  const next = nextRaw as MeasureType;
-                  setMeasureType(next);
-                  if (next === 'duration') {
-                    setUnit(tMeasure('unitSuggestions.minute'));
-                  } else if (next === 'stages') {
-                    setUnit(tMeasure('unitSuggestions.stage'));
-                  }
-                }}
-                testId="habit-form-measure"
-                ariaLabel={tForm('measureLabel')}
-                options={[
-                  { value: 'count', label: tMeasure('count') },
-                  { value: 'duration', label: tMeasure('duration') },
-                  { value: 'stages', label: tMeasure('stages') },
-                ]}
-              />
-            </div>
-
-            <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
-              <span>{tForm('unitLabel')}</span>
-              <input
-                type="text"
-                value={unit}
-                disabled={lockMeasureInputs}
-                onChange={(e) => setUnit(e.target.value)}
-                maxLength={24}
-                placeholder={tForm('unitPlaceholder')}
-                data-testid="habit-form-unit"
-                className={INPUT_CLS}
-              />
-            </label>
+          <div className="space-y-1.5 text-xs text-[var(--mut)]">
+            <span id="habit-form-measure-label" className="block">
+              {tForm('measureLabel')}
+            </span>
+            <SegmentedPills<MeasureType>
+              value={measureType}
+              disabled={lockMeasureInputs}
+              onValueChange={handleMeasureChange}
+              testId="habit-form-measure"
+              ariaLabelledBy="habit-form-measure-label"
+              columns={3}
+              options={[
+                { value: 'count', label: tMeasure('count') },
+                { value: 'duration', label: tMeasure('duration') },
+                { value: 'stages', label: tMeasure('stages') },
+              ]}
+            />
           </div>
+
+          <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
+            <span>{tForm('unitLabel')}</span>
+            <input
+              type="text"
+              value={unit}
+              disabled={lockMeasureInputs}
+              onChange={(e) => {
+                setUnit(e.target.value);
+                setUnitTouched(true);
+              }}
+              maxLength={24}
+              placeholder={tForm('unitPlaceholder')}
+              data-testid="habit-form-unit"
+              className={INPUT_CLS}
+            />
+          </label>
+
+          <p className="min-w-0 break-words text-xs leading-relaxed text-[var(--dim)]">
+            {tMeasure('freeUnitHint')}
+          </p>
+
+          {isNonTimeDurationUnit ? (
+            <div
+              role="status"
+              data-testid="habit-duration-non-time-notice"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--amber)]/35 bg-[var(--amber-soft)] p-3.5 text-xs text-[var(--amber)]"
+            >
+              <span className="flex min-w-0 flex-1 items-start gap-2 leading-relaxed">
+                <AlertTriangle
+                  size={15}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                  className="mt-0.5 shrink-0"
+                />
+                <span className="min-w-0 break-words">
+                  {tMeasure.rich('nonTimeDurationNotice', {
+                    unit: trimmedUnit,
+                    bdi: (chunks) => <bdi>{chunks}</bdi>,
+                  })}
+                </span>
+              </span>
+              {!lockMeasureInputs ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setMeasureType('count')}
+                  data-testid="habit-switch-to-count-btn"
+                  className="shrink-0 border-[var(--amber)]/40 bg-[var(--card)] text-[var(--txt)]"
+                >
+                  {tMeasure('switchToCountBtn')}
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
 
           {isMeasureLocked ? (
             <p className="min-w-0 break-words text-xs text-[var(--dim)]">
@@ -691,16 +755,16 @@ function HabitFormInner({
           ) : null}
 
           {/* Recurrence (4 types) */}
-          <div className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
-            <label htmlFor="habit-form-recurrence">
+          <div className="space-y-1.5 text-xs text-[var(--mut)]">
+            <span id="habit-form-recurrence-label" className="block">
               {tForm('recurrenceLabel')}
-            </label>
-            <Select
-              id="habit-form-recurrence"
+            </span>
+            <SegmentedPills<RecurrenceType>
               value={recurrence}
-              onValueChange={(next) => setRecurrence(next as RecurrenceType)}
+              onValueChange={setRecurrence}
               testId="habit-form-recurrence"
-              ariaLabel={tForm('recurrenceLabel')}
+              ariaLabelledBy="habit-form-recurrence-label"
+              columns={4}
               options={[
                 { value: 'daily', label: tRec('daily') },
                 { value: 'specific_days', label: tRec('specific_days') },
@@ -770,6 +834,11 @@ function HabitFormInner({
                   onChange={(e) => setIntervalAnchor(e.target.value)}
                   data-testid="habit-form-interval-anchor"
                   className={cn(INPUT_CLS, 'num-iso')}
+                />
+                <DatePreviewHint
+                  value={intervalAnchor}
+                  locale={locale}
+                  testId="habit-form-interval-anchor-preview"
                 />
               </label>
             </div>

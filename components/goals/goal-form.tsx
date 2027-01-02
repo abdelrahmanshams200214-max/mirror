@@ -2,12 +2,14 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { BookmarkPlus, CheckCircle2, Lock, Plus, Star, X } from 'lucide-react';
+import { AlertTriangle, BookmarkPlus, CheckCircle2, Lock, Plus, Star, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMirrorData } from '@/components/providers/mirror-data-provider';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { DatePreviewHint } from '@/components/ui/date-preview-hint';
+import { SegmentedPills } from '@/components/ui/segmented-pills';
 import { Select } from '@/components/ui/select';
 import { ErrorRetryCard, PageSkeleton } from '@/components/ui/skeleton-blocks';
 import { deriveUnitKey } from '@/lib/calc/units';
@@ -148,6 +150,7 @@ function GoalFormInner({
   const [unit, setUnit] = useState<string>(
     () => existingGoal?.unit ?? (locale === 'ar' ? DEFAULT_UNIT : 'page'),
   );
+  const [unitTouched, setUnitTouched] = useState<boolean>(mode === 'edit');
   const [totalTarget, setTotalTarget] = useState<string>(() =>
     existingGoal
       ? formatLatinNumber(
@@ -209,6 +212,7 @@ function GoalFormInner({
     setName(applied.name);
     setMeasureType(applied.measure_type);
     setUnit(applied.unit);
+    setUnitTouched(true);
     setTotalTarget(
       applied.measure_type === 'stages'
         ? ''
@@ -455,6 +459,27 @@ function GoalFormInner({
     }
   }
 
+  const trimmedUnit = unit.trim();
+  const derivedUnitKey = deriveUnitKey(trimmedUnit);
+  const isNonTimeDurationUnit =
+    measureType === 'duration' &&
+    trimmedUnit.length > 0 &&
+    derivedUnitKey !== 'u_hour' &&
+    derivedUnitKey !== 'u_minute';
+
+  function handleMeasureChange(next: MeasureType) {
+    setMeasureType(next);
+    if (!unitTouched || unit.trim() === '') {
+      if (next === 'duration') {
+        setUnit(tMeasure('unitSuggestions.hour'));
+      } else if (next === 'stages') {
+        setUnit(tMeasure('unitSuggestions.stage'));
+      } else {
+        setUnit(locale === 'ar' ? DEFAULT_UNIT : 'page');
+      }
+    }
+  }
+
   return (
     <div
       className="mx-auto w-full max-w-2xl space-y-5"
@@ -638,45 +663,20 @@ function GoalFormInner({
             </div>
           ) : null}
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {(['count', 'duration', 'stages'] as const).map((mType) => {
-              const selected = measureType === mType;
-              return (
-                <button
-                  key={mType}
-                  type="button"
-                  disabled={isMeasureLocked}
-                  onClick={() => {
-                    setMeasureType(mType);
-                    if (mType === 'duration') {
-                      setUnit(tMeasure('unitSuggestions.hour'));
-                    } else if (mType === 'stages') {
-                      setUnit(tMeasure('unitSuggestions.stage'));
-                    }
-                  }}
-                  data-testid={`goal-measure-${mType}`}
-                  className={cn(
-                    'flex min-h-18 min-w-0 flex-col items-start justify-center rounded-xl border p-3.5 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)] disabled:pointer-events-none disabled:opacity-45',
-                    selected
-                      ? 'border-[var(--acc)] bg-[var(--acc-soft)]'
-                      : 'border-[var(--line)] bg-[var(--card2)]/70 hover:border-[var(--mut)]',
-                  )}
-                >
-                  <span
-                    className={cn(
-                      'min-w-0 break-words text-sm font-semibold',
-                      selected ? 'text-[var(--acc-text)]' : 'text-[var(--txt)]',
-                    )}
-                  >
-                    {tMeasure(mType)}
-                  </span>
-                  <span className="mt-1 min-w-0 break-words text-xs leading-snug text-[var(--dim)]">
-                    {tMeasure(`${mType}Hint`)}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          <SegmentedPills<MeasureType>
+            value={measureType}
+            disabled={isMeasureLocked}
+            onValueChange={handleMeasureChange}
+            testId="goal-measure-group"
+            optionTestIdPrefix="goal-measure"
+            ariaLabel={tForm('measureLabel')}
+            columns={3}
+            options={(['count', 'duration', 'stages'] as const).map((mType) => ({
+              value: mType,
+              label: tMeasure(mType),
+              hint: tMeasure(`${mType}Hint`),
+            }))}
+          />
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--mut)]">
@@ -685,7 +685,10 @@ function GoalFormInner({
                 type="text"
                 value={unit}
                 disabled={isMeasureLocked}
-                onChange={(e) => setUnit(e.target.value)}
+                onChange={(e) => {
+                  setUnit(e.target.value);
+                  setUnitTouched(true);
+                }}
                 maxLength={24}
                 placeholder={tForm('unitPlaceholder')}
                 data-testid="goal-form-unit"
@@ -709,30 +712,43 @@ function GoalFormInner({
             ) : null}
           </div>
 
-          {!isMeasureLocked ? (
-            <div className="flex flex-wrap gap-2">
-              {(measureType === 'duration'
-                ? (['hour', 'minute'] as const)
-                : measureType === 'stages'
-                  ? (['stage', 'chapter'] as const)
-                  : (['page', 'verse', 'time', 'exercise'] as const)
-              ).map((sug) => {
-                const label = tMeasure(`unitSuggestions.${sug}`);
-                return (
-                  <Button
-                    key={sug}
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setUnit(label)}
-                  >
-                    {label}
-                  </Button>
-                );
-              })}
-            </div>
-          ) : null}
+          <p className="min-w-0 break-words text-xs leading-relaxed text-[var(--dim)]">
+            {tMeasure('freeUnitHint')}
+          </p>
 
-          {measureType === 'duration' ? (
+          {isNonTimeDurationUnit ? (
+            <div
+              role="status"
+              data-testid="goal-duration-non-time-notice"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--amber)]/35 bg-[var(--amber-soft)] p-3.5 text-xs text-[var(--amber)]"
+            >
+              <span className="flex min-w-0 flex-1 items-start gap-2 leading-relaxed">
+                <AlertTriangle
+                  size={15}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                  className="mt-0.5 shrink-0"
+                />
+                <span className="min-w-0 break-words">
+                  {tMeasure.rich('nonTimeDurationNotice', {
+                    unit: trimmedUnit,
+                    bdi: (chunks) => <bdi>{chunks}</bdi>,
+                  })}
+                </span>
+              </span>
+              {!isMeasureLocked ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setMeasureType('count')}
+                  data-testid="goal-switch-to-count-btn"
+                  className="shrink-0 border-[var(--amber)]/40 bg-[var(--card)] text-[var(--txt)]"
+                >
+                  {tMeasure('switchToCountBtn')}
+                </Button>
+              ) : null}
+            </div>
+          ) : measureType === 'duration' ? (
             <p className="min-w-0 break-words text-xs text-[var(--dim)]">
               {tMeasure('durationUnitNote')}
             </p>
@@ -812,6 +828,11 @@ function GoalFormInner({
                 onChange={(e) => setDeadline(e.target.value)}
                 data-testid="goal-form-deadline"
                 className={cn(INPUT_CLS, 'num-iso')}
+              />
+              <DatePreviewHint
+                value={deadline}
+                locale={locale}
+                testId="goal-form-deadline-preview"
               />
             </label>
 

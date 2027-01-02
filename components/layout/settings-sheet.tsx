@@ -66,6 +66,10 @@ import {
   type RestoreDrillResult,
 } from '@/lib/data/restore-drill';
 import {
+  parseActionTemplatePayloadSafe,
+  parseGoalTemplatePayloadSafe,
+} from '@/lib/data/template-helpers';
+import {
   snapshotsRepository,
   templatesRepository,
 } from '@/lib/data/repositories';
@@ -1402,7 +1406,12 @@ export function SettingsSheet() {
                 className="divide-y divide-[var(--line)] border-t border-[var(--line)]"
                 data-testid="settings-templates-list"
               >
-                {personalTemplates.map((tmpl) => (
+                {personalTemplates.map((tmpl) => {
+                  const unitLabel =
+                    tmpl.kind === 'goal'
+                      ? parseGoalTemplatePayloadSafe(tmpl.payload)?.unit
+                      : parseActionTemplatePayloadSafe(tmpl.payload)?.unit;
+                  return (
                   <li
                     key={tmpl.id}
                     data-testid={`settings-template-item-${tmpl.id}`}
@@ -1419,6 +1428,14 @@ export function SettingsSheet() {
                           ? tSettings('templateKindGoal')
                           : tSettings('templateKindAction')}
                       </Badge>
+                      {unitLabel ? (
+                        <Badge
+                          variant="outline"
+                          data-testid={`settings-template-unit-${tmpl.id}`}
+                        >
+                          <bdi>{unitLabel}</bdi>
+                        </Badge>
+                      ) : null}
                     </div>
                     <Button
                       variant="ghost"
@@ -1440,7 +1457,8 @@ export function SettingsSheet() {
                       <span>{tSettings('templateDeleteBtn')}</span>
                     </Button>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             )}
           </Card>

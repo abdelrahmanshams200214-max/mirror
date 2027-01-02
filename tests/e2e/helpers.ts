@@ -157,6 +157,14 @@ export async function selectCustomOption(
     typeof triggerOrTestId === 'string'
       ? page.getByTestId(triggerOrTestId)
       : triggerOrTestId;
+  await trigger.waitFor({ state: 'visible' });
+  const role = await trigger.getAttribute('role');
+  if (role === 'radiogroup') {
+    await trigger
+      .locator(`[role="radio"][data-option-value=${JSON.stringify(value)}]`)
+      .click();
+    return;
+  }
   await trigger.click();
   const listbox = page.locator('[role="listbox"]').last();
   await expect(listbox).toBeVisible();

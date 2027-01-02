@@ -1308,27 +1308,29 @@ export function SettingsSheet() {
               />
             </label>
 
-            <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-xl bg-[var(--card2)] px-4 py-3 transition-colors hover:bg-[var(--card2)]/80">
-              <span className="min-w-0 flex-1 space-y-0.5">
-                <span className="block break-words text-sm text-[var(--txt)]">
-                  {tSettings('hapticsToggleLabel')}
+            {ota.status !== 'unsupported' ? (
+              <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-xl bg-[var(--card2)] px-4 py-3 transition-colors hover:bg-[var(--card2)]/80">
+                <span className="min-w-0 flex-1 space-y-0.5">
+                  <span className="block break-words text-sm text-[var(--txt)]">
+                    {tSettings('hapticsToggleLabel')}
+                  </span>
+                  <span className="block break-words text-xs text-[var(--dim)]">
+                    {tSettings('hapticsToggleHint')}
+                  </span>
                 </span>
-                <span className="block break-words text-xs text-[var(--dim)]">
-                  {tSettings('hapticsToggleHint')}
-                </span>
-              </span>
-              <input
-                type="checkbox"
-                checked={hapticsEnabled}
-                onChange={(e) => {
-                  const next = e.target.checked;
-                  setHapticsEnabled(next);
-                  setHapticsOptimistic(next);
-                }}
-                data-testid="settings-toggle-haptics"
-                className="size-5 shrink-0 cursor-pointer accent-[var(--acc)]"
-              />
-            </label>
+                <input
+                  type="checkbox"
+                  checked={hapticsEnabled}
+                  onChange={(e) => {
+                    const next = e.target.checked;
+                    setHapticsEnabled(next);
+                    setHapticsOptimistic(next);
+                  }}
+                  data-testid="settings-toggle-haptics"
+                  className="size-5 shrink-0 cursor-pointer accent-[var(--acc)]"
+                />
+              </label>
+            ) : null}
           </Card>
 
           {/* 4.5. Personal Templates (§5.10 — strictly personal, zero public library) */}

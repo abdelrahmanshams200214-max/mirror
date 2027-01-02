@@ -305,6 +305,10 @@ export function NativeBridgeProvider({
             routerRef.current.replace(callbackHref);
           },
         );
+        if (disposed) {
+          void urlHandle.remove();
+          return;
+        }
         removers.push(() => urlHandle.remove());
 
         const backHandle = await App.addListener(
@@ -361,6 +365,10 @@ export function NativeBridgeProvider({
             }
           },
         );
+        if (disposed) {
+          void backHandle.remove();
+          return;
+        }
         removers.push(() => backHandle.remove());
 
         const stateHandle = await App.addListener(
@@ -371,6 +379,10 @@ export function NativeBridgeProvider({
             void checkForUpdatesRef.current(false);
           },
         );
+        if (disposed) {
+          void stateHandle.remove();
+          return;
+        }
         removers.push(() => stateHandle.remove());
       } catch {
         // Ignore gracefully if native plugin bridge is unavailable

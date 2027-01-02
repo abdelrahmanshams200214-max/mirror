@@ -21,6 +21,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(SystemNavBarPlugin.class);
         super.onCreate(savedInstanceState);
 
         Window window = getWindow();

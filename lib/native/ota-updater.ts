@@ -403,7 +403,11 @@ async function resolveCurrentBundleVersion(
     try {
       const curr = await updater.current();
       const bundleVersion = curr?.bundle?.version?.trim() ?? '';
-      if (bundleVersion && parseSemver(bundleVersion) !== null) {
+      if (
+        bundleVersion &&
+        parseSemver(bundleVersion) !== null &&
+        compareSemver(bundleVersion, nativeVersion) >= 0
+      ) {
         return bundleVersion;
       }
     } catch {

@@ -1,33 +1,48 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const statusBarMocks = {
-  setStyle: vi.fn(async () => undefined),
-  setBackgroundColor: vi.fn(async () => undefined),
-};
+const {
+  statusBarMocks,
+  edgeToEdgeMocks,
+  filesystemMocks,
+  shareMocks,
+  browserMocks,
+  hapticsMocks,
+  systemNavBarMocks,
+} = vi.hoisted(() => ({
+  statusBarMocks: {
+    setStyle: vi.fn(async () => undefined),
+    setBackgroundColor: vi.fn(async () => undefined),
+  },
+  edgeToEdgeMocks: {
+    setBackgroundColor: vi.fn(async () => undefined),
+  },
+  filesystemMocks: {
+    writeFile: vi.fn(async () => ({ uri: 'file:///cache/test.csv' })),
+    getUri: vi.fn(async ({ path }: { path: string }) => ({
+      uri: `file:///cache/${path}`,
+    })),
+  },
+  shareMocks: {
+    share: vi.fn(async () => ({ activityType: 'test' })),
+  },
+  browserMocks: {
+    open: vi.fn(async () => undefined),
+  },
+  hapticsMocks: {
+    impact: vi.fn(async () => undefined),
+  },
+  systemNavBarMocks: {
+    setStyle: vi.fn(async () => undefined),
+  },
+}));
 
-const edgeToEdgeMocks = {
-  setBackgroundColor: vi.fn(async () => undefined),
-};
-
-const filesystemMocks = {
-  writeFile: vi.fn(async () => ({ uri: 'file:///cache/test.csv' })),
-  getUri: vi.fn(async ({ path }: { path: string }) => ({
-    uri: `file:///cache/${path}`,
-  })),
-};
-
-const shareMocks = {
-  share: vi.fn(async () => ({ activityType: 'test' })),
-};
-
-const browserMocks = {
-  open: vi.fn(async () => undefined),
-};
-
-const hapticsMocks = {
-  impact: vi.fn(async () => undefined),
-};
+vi.mock('@capacitor/core', () => ({
+  registerPlugin: vi.fn((name: string) => {
+    if (name === 'SystemNavBar') return systemNavBarMocks;
+    return {};
+  }),
+}));
 
 vi.mock('@capacitor/status-bar', () => ({
   StatusBar: statusBarMocks,
@@ -57,6 +72,7 @@ vi.mock('@capacitor/haptics', () => ({
   ImpactStyle: { Heavy: 'HEAVY', Medium: 'MEDIUM', Light: 'LIGHT' },
 }));
 
+import capacitorConfig from '@/capacitor.config';
 import {
   clearBackOverlays,
   closeTopBackOverlay,
@@ -429,11 +445,12 @@ describe('system-bars dynamic CSS color sync', () => {
     expect(normalizeCssColorToHex('', '#080c10')).toBe('#080c10');
   });
 
-  it('reads live computed --bg and updates StatusBar + EdgeToEdge only on Native Android', async () => {
+  it('reads live computed --bg and updates StatusBar, EdgeToEdge & SystemNavBar only on Native Android', async () => {
     document.documentElement.style.setProperty('--bg', '#0b1117');
     await syncSystemBarsFromCss('dark');
     expect(statusBarMocks.setStyle).not.toHaveBeenCalled();
     expect(edgeToEdgeMocks.setBackgroundColor).not.toHaveBeenCalled();
+    expect(systemNavBarMocks.setStyle).not.toHaveBeenCalled();
 
     setNativeAndroid(true);
     await syncSystemBarsFromCss('dark');
@@ -442,6 +459,10 @@ describe('system-bars dynamic CSS color sync', () => {
       color: '#0b1117',
     });
     expect(edgeToEdgeMocks.setBackgroundColor).toHaveBeenLastCalledWith({
+      color: '#0b1117',
+    });
+    expect(systemNavBarMocks.setStyle).toHaveBeenLastCalledWith({
+      isLight: false,
       color: '#0b1117',
     });
 
@@ -454,6 +475,19 @@ describe('system-bars dynamic CSS color sync', () => {
     expect(edgeToEdgeMocks.setBackgroundColor).toHaveBeenLastCalledWith({
       color: '#f8fafc',
     });
+    expect(systemNavBarMocks.setStyle).toHaveBeenLastCalledWith({
+      isLight: true,
+      color: '#f8fafc',
+    });
+  });
+
+  it('keeps Capacitor Keyboard & Updater config hardened for EdgeToEdge and APK upgrades (P1-1, P1-3)', () => {
+    expect(capacitorConfig.plugins?.Keyboard?.resizeOnFullScreen).toBe(false);
+    expect(capacitorConfig.plugins?.CapacitorUpdater?.resetWhenUpdate).toBe(
+      true,
+    );
+    expect(capacitorConfig.plugins?.CapacitorUpdater?.autoUpdate).toBe(false);
+    expect(capacitorConfig.plugins?.CapacitorUpdater?.statsUrl).toBe('');
   });
 });
 

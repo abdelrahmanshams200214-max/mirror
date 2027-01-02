@@ -519,6 +519,27 @@ describe('OTA Updater — runtime engine', () => {
     expect(updater.download).not.toHaveBeenCalled();
   });
 
+  it('prefers newer nativeVersion over a stale older OTA bundle so 1.5.0 APK never re-downloads 1.5.0 (P1-3)', async () => {
+    const storage = createMemoryStorage();
+    const updater = createMockUpdater({
+      current: vi.fn(async () => ({
+        bundle: { id: 'bundle-141', version: '1.4.1' },
+      })),
+    });
+
+    const res = await checkAndDownloadOta({
+      isNative: true,
+      isOnline: true,
+      storage,
+      http: createMockHttp(createValidManifest({ version: '1.5.0' })),
+      updater,
+      appInfo: createMockAppInfo('1.5.0'),
+    });
+
+    expect(res).toEqual({ status: 'up_to_date', currentVersion: '1.5.0' });
+    expect(updater.download).not.toHaveBeenCalled();
+  });
+
   it('handles download failure gracefully', async () => {
     const storage = createMemoryStorage();
     const updater = createMockUpdater({

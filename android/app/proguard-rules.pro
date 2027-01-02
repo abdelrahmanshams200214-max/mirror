@@ -11,8 +11,11 @@
     @android.webkit.JavascriptInterface <methods>;
 }
 
-# Preserve Mirror app classes & Capacitor BridgeActivity hooks
+# Preserve Mirror app classes, SystemNavBarPlugin & Capacitor BridgeActivity hooks
 -keep class com.mirror.app.** { *; }
+-keep @com.getcapacitor.annotation.CapacitorPlugin class com.mirror.app.SystemNavBarPlugin {
+    @com.getcapacitor.PluginMethod public <methods>;
+}
 
 # Preserve Capacitor core & plugin reflection
 -keep class com.getcapacitor.** { *; }

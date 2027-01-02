@@ -42,9 +42,30 @@ export async function attachKeyboardListeners(): Promise<() => void> {
   let scrollTimer: ReturnType<typeof setTimeout> | null = null;
   const removers: Array<() => Promise<void> | void> = [];
 
+  const cleanup = () => {
+    disposed = true;
+    if (scrollTimer !== null) {
+      clearTimeout(scrollTimer);
+      scrollTimer = null;
+    }
+    setKeyboardOpenDataset(false);
+    while (removers.length > 0) {
+      const remove = removers.pop();
+      if (!remove) continue;
+      try {
+        void remove();
+      } catch {
+        // Ignore teardown errors
+      }
+    }
+  };
+
   try {
     const { Keyboard } = await import('@capacitor/keyboard');
-    if (disposed) return () => {};
+    if (disposed) {
+      cleanup();
+      return () => {};
+    }
 
     const showHandle = await Keyboard.addListener('keyboardWillShow', () => {
       if (disposed) return;
@@ -55,6 +76,11 @@ export async function attachKeyboardListeners(): Promise<() => void> {
         scrollActiveFieldIntoView();
       }, 120);
     });
+    if (disposed) {
+      void showHandle.remove();
+      cleanup();
+      return () => {};
+    }
     removers.push(() => showHandle.remove());
 
     const hideHandle = await Keyboard.addListener('keyboardWillHide', () => {
@@ -65,26 +91,18 @@ export async function attachKeyboardListeners(): Promise<() => void> {
       }
       setKeyboardOpenDataset(false);
     });
+    if (disposed) {
+      void hideHandle.remove();
+      cleanup();
+      return () => {};
+    }
     removers.push(() => hideHandle.remove());
   } catch {
+    cleanup();
     return () => {
       setKeyboardOpenDataset(false);
     };
   }
 
-  return () => {
-    disposed = true;
-    if (scrollTimer !== null) {
-      clearTimeout(scrollTimer);
-      scrollTimer = null;
-    }
-    setKeyboardOpenDataset(false);
-    for (const remove of removers) {
-      try {
-        void remove();
-      } catch {
-        // Ignore teardown errors
-      }
-    }
-  };
+  return cleanup;
 }

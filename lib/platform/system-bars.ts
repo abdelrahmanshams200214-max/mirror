@@ -68,22 +68,39 @@ export function readSystemBarColorsFromCss(
   return { bgHex, cardHex };
 }
 
+export interface SystemNavBarAdapter {
+  setStyle: (options: { isLight: boolean; color?: string }) => Promise<void>;
+}
+
+let cachedSystemNavBar: SystemNavBarAdapter | null = null;
+
+async function getSystemNavBarPlugin(): Promise<SystemNavBarAdapter> {
+  if (cachedSystemNavBar) return cachedSystemNavBar;
+  const { registerPlugin } = await import('@capacitor/core');
+  cachedSystemNavBar = registerPlugin<SystemNavBarAdapter>('SystemNavBar');
+  return cachedSystemNavBar;
+}
+
 /**
- * Dynamically syncs Android StatusBar style/background and Edge-to-Edge system bar
- * backdrop with the live CSS `--bg` and `--card` tokens on every theme change.
- * Strict no-op on Web/SSR.
+ * Dynamically syncs Android StatusBar style/background, NavigationBar icon contrast
+ * (`SystemNavBarPlugin`), and Edge-to-Edge backdrop with the live CSS `--bg` token
+ * on every theme change. Strict no-op on Web/SSR.
  */
 export async function syncSystemBarsFromCss(
   theme: 'dark' | 'light',
+  options?: { navBar?: SystemNavBarAdapter },
 ): Promise<void> {
   if (!isNativeAndroid()) return;
 
   const { bgHex } = readSystemBarColorsFromCss(theme);
 
   try {
-    const [{ StatusBar, Style }, { EdgeToEdge }] = await Promise.all([
+    const [{ StatusBar, Style }, { EdgeToEdge }, navBar] = await Promise.all([
       import('@capacitor/status-bar'),
       import('@capawesome/capacitor-android-edge-to-edge-support'),
+      options?.navBar
+        ? Promise.resolve(options.navBar)
+        : getSystemNavBarPlugin(),
     ]);
 
     await Promise.allSettled([
@@ -92,6 +109,7 @@ export async function syncSystemBarsFromCss(
       }),
       StatusBar.setBackgroundColor({ color: bgHex }),
       EdgeToEdge.setBackgroundColor({ color: bgHex }),
+      navBar.setStyle({ isLight: theme === 'light', color: bgHex }),
     ]);
   } catch {
     // Gracefully skip if native plugins are not attached in this runtime

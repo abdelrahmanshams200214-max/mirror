@@ -102,11 +102,13 @@ jobs:
             process.env.INPUT_DRY_RUN === 'false';
           const publishRelease = isTag || isDispatchPublish;
 
+          const isPrerelease = version.includes('-');
           const lines = [
             `VERSION=${version}`,
             `MIN_NATIVE_VERSION=${minNativeVersion}`,
             `ANDROID_VERSION_CODE=${versionCode}`,
             `PUBLISH_RELEASE=${publishRelease ? 'true' : 'false'}`,
+            `IS_PRERELEASE=${isPrerelease ? 'true' : 'false'}`,
           ];
           fs.appendFileSync(process.env.GITHUB_ENV, `${lines.join('\n')}\n`);
           console.log(lines.join(' | '));
@@ -238,7 +240,8 @@ jobs:
           tag_name: v${{ env.VERSION }}
           name: Mirror v${{ env.VERSION }}
           generate_release_notes: true
-          make_latest: true
+          prerelease: ${{ env.IS_PRERELEASE == 'true' }}
+          make_latest: ${{ env.IS_PRERELEASE != 'true' }}
           files: |
             dist-ota/mirror-v${{ env.VERSION }}-release.apk
             dist-ota/mirror-ota-v${{ env.VERSION }}.zip

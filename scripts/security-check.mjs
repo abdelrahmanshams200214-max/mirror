@@ -48,18 +48,10 @@ const BINARY_EXTENSIONS = new Set([
   '.apk',
 ]);
 
-const FORBIDDEN_ANDROID_PERMISSIONS = [
-  'CAMERA',
-  'ACCESS_FINE_LOCATION',
-  'ACCESS_COARSE_LOCATION',
-  'WRITE_EXTERNAL_STORAGE',
-  'READ_EXTERNAL_STORAGE',
-  'POST_NOTIFICATIONS',
-  'RECORD_AUDIO',
-  'READ_MEDIA_IMAGES',
-  'READ_MEDIA_VIDEO',
-  'READ_MEDIA_AUDIO',
-];
+const ALLOWED_ANDROID_PERMISSIONS = new Set([
+  'android.permission.INTERNET',
+  'android.permission.ACCESS_NETWORK_STATE',
+]);
 
 function isExcludedPath(relPath) {
   const normalized = relPath.replace(/\\/g, '/');
@@ -174,15 +166,29 @@ function checkAndroidManifestPermissions() {
     const tag = tagMatch[0];
     const nameMatch = /\bandroid:name\s*=\s*["']([^"']+)["']/i.exec(tag);
     if (!nameMatch) continue;
-    const fullName = nameMatch[1];
-    const shortName = fullName.replace(/^android\.permission\./i, '').toUpperCase();
-    if (FORBIDDEN_ANDROID_PERMISSIONS.includes(shortName)) {
+    const fullName = nameMatch[1].trim();
+    const normalized = fullName.includes('.')
+      ? fullName
+      : `android.permission.${fullName}`;
+    if (!ALLOWED_ANDROID_PERMISSIONS.has(normalized)) {
       addViolation(
         rel,
         getLineNumber(stripped, tagMatch.index),
-        `Forbidden Android permission "${fullName}" violates Zero Bloat Permissions policy (ADR-21 / §9)`,
+        `Disallowed Android permission "${fullName}" violates strict Allowlist policy (only INTERNET & ACCESS_NETWORK_STATE permitted per ADR-21 / §9)`,
       );
     }
+  }
+
+  const appTagMatch = /<application\b[^>]*>/i.exec(stripped);
+  if (
+    !appTagMatch ||
+    !/\bandroid:allowBackup\s*=\s*["']false["']/i.test(appTagMatch[0])
+  ) {
+    addViolation(
+      rel,
+      appTagMatch ? getLineNumber(stripped, appTagMatch.index) : 1,
+      'AndroidManifest.xml <application> must explicitly set android:allowBackup="false" (ADR-21 P2-1)',
+    );
   }
 }
 

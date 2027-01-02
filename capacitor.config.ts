@@ -19,7 +19,7 @@ const config: CapacitorConfig = {
     },
     Keyboard: {
       resize: KeyboardResize.Body,
-      resizeOnFullScreen: true,
+      resizeOnFullScreen: false,
     },
     StatusBar: {
       overlaysWebView: false,
@@ -31,7 +31,7 @@ const config: CapacitorConfig = {
     },
     CapacitorUpdater: {
       autoUpdate: false,
-      resetWhenUpdate: false,
+      resetWhenUpdate: true,
       statsUrl: '',
     },
   },
